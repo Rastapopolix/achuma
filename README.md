@@ -1,0 +1,30 @@
+# Achuma
+
+Phrases you grow, for the M-VAVE FM-1. Cross two cacti, hear their seedlings, keep the ones you like.
+
+**State: an early test in the browser. There is no firmware to install yet.**
+
+- A plant is a phrase. Each rib is a beat, played from the rim in, and each areole on it is a sixteenth.
+- A seedling takes whole ribs from its parents, so you can hear both of them in it. Their sounds blend.
+- Every plant carries genes you can't hear. They can come back in a later generation.
+- It starts from four species: pachanoi, scopulicola, bridgesii and peruvianus.
+
+## Play it
+
+Open `web/index.html` in a browser. Everything you hear is `src/achuma.c` running in the page, except the echo, which is the browser's.
+
+## Build it
+
+```
+make        # src/achuma.c to web/index.html (clang with wasm-ld, python3)
+make test   # the engine: inheritance, levels, no bad numbers (node)
+```
+
+`src/` is portable C11 with no libm, malloc, `double` or 64-bit division, so that the same code can run on the FM-1.
+
+## Credits
+
+By Theo Dainis (Rastapopolix), made with Claude. The firmware will stand on [Tessera](https://github.com/Rastapopolix/tessera)'s FM-1 platform, which comes
+from Melodee (keremimo) and Felucca (Leo Kuroshita, Hügelton Instruments). No connection with M-VAVE.
+
+GPL-3.0-only: see `LICENSE`.

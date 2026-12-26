@@ -1,0 +1,206 @@
+/* Achuma: plants that are phrases, bred by crossing. Portable C11 as Tessera's family wants it: no libm, no malloc,
+ * no double, no 64-bit division. GPL-3.0-only.
+ *
+ * A plant has two copies of every gene, one from its mother and one from its father. A RIB is one beat of four
+ * AREOLES (sixteenths) and is inherited whole, so a parent's motif survives a cross. Where the two copies differ the
+ * dominant one is heard; the other is carried, and can come back in the grandchildren. Sound genes blend instead. */
+typedef unsigned char u8; typedef unsigned int u32; typedef signed char i8;
+#define EXPORT(n) __attribute__((export_name(#n)))
+enum { RIBS = 8, AREOLES = 4, SOUND = 10, PLANTS = 128, PLAYERS = 4, VOICES = 14, BLOCK = 2048 };
+/* An areole: bits 0-3 degree + 4, bits 4-5 spine (0 none = a rest, 3 long = loud), bit 6 mutated in this generation */
+typedef struct { u8 ribs, crest, dom[RIBS], step[RIBS][AREOLES], sdom, sound[SOUND]; } hap_t;      /* 53 bytes */
+typedef struct { hap_t h[2]; } plant_t;
+enum { S_RATIO, S_INDEX, S_IDEC, S_DECAY, S_ATT, S_FB, S_BODY, S_OCT, S_ACC, S_ECHO };
+typedef struct { u8 ribs, crest, carries, from[RIBS], step[RIBS][AREOLES], sound[SOUND], sfrom; } look_t;
+
+#ifdef __wasm__
+void *memcpy(void *d, const void *s, unsigned long n) { u8 *a = d; const u8 *b = s; while (n--) *a++ = *b++; return d; }
+void *memset(void *d, int c, unsigned long n) { u8 *a = d; while (n--) *a++ = (u8)c; return d; }
+#endif
+static plant_t plants[PLANTS]; static look_t look;
+static u32 rng = 1;
+static u32 rnd(void) { rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5; return rng; }
+static int chance(int pct) { return (int)(rnd() >> 8) % 100 < pct; }
+
+/* ---- founders: two motifs for each copy, laid along the ribs and moved by degrees ---- */
+#define X 99
+typedef struct { u8 ribs, crest2, sound[SOUND]; i8 cell[4][4]; u8 spine[4][4]; const char *form[2]; i8 move[2][8]; } founder_t;
+static const founder_t F[] = {
+ /* pachanoi: balanced */
+ {6,1,{1,62,75,115,2,20,75,1,70,90},{{0,X,X,3},{2,X,4,X},{0,X,2,X},{X,3,X,0}},{{3,0,0,2},{2,0,1,0},{2,0,2,0},{0,2,0,1}},{"01001010","23322323"},{{0,0,-1,0,2,0,0,0},{0,0,1,0,0,-1,0,0}}},
+ /* scopulicola: sparse and round */
+ {5,0,{1,24,130,205,9,0,125,1,30,160},{{0,X,X,X},{X,X,3,X},{4,X,X,X},{X,X,X,1}},{{3,0,0,0},{0,0,2,0},{2,0,0,0},{0,0,0,2}},{"01010010","23232232"},{{0,0,2,0,-1,0,0,0},{0,0,-2,0,0,0,0,0}}},
+ /* bridgesii: long leaps and long spines */
+ {6,1,{3,135,65,155,0,60,20,2,170,120},{{0,X,X,9},{X,X,7,X},{5,X,X,0},{X,8,X,X}},{{3,0,0,3},{0,0,3,0},{3,0,0,2},{0,3,0,0}},{"01001010","23232232"},{{0,0,-1,1,0,0,-1,0},{0,0,0,1,-2,0,0,0}}},
+ /* peruvianus: dense and bold */
+ {8,0,{1,100,60,80,0,110,100,0,120,50},{{0,0,X,3},{0,X,4,3},{0,2,3,X},{X,0,5,4}},{{3,1,0,2},{3,0,2,1},{3,2,2,0},{0,2,3,1}},{"01010011","23232323"},{{0,0,0,2,0,0,-1,0},{0,0,0,0,2,0,-1,0}}},
+};
+EXPORT(founders) int founders(void) { return (int)(sizeof F / sizeof F[0]); }
+static int lim(int v, int a, int b) { return v < a ? a : v > b ? b : v; }
+
+EXPORT(founder) void founder(int i, int dst)
+{
+    const founder_t *f = &F[i]; plant_t *p = &plants[dst];
+    rng = 0x9E3779B9u * (u32)(i + 3);
+    for (int c = 0; c < 2; c++) {
+        hap_t *h = &p->h[c];
+        h->ribs = (u8)(c ? lim(f->ribs + (int)(rnd() >> 9) % 3 - 1, 4, 8) : f->ribs);
+        h->crest = (u8)(c && f->crest2);
+        for (int r = 0; r < RIBS; r++) {
+            int k = f->form[c][r] - '0';
+            h->dom[r] = (u8)((c ? 20 : 110) + (int)(rnd() >> 8) % 110);   /* the first copy usually shows: the species' own tune */
+            for (int a = 0; a < AREOLES; a++) {
+                int s = f->spine[k][a], d = f->cell[k][a] == X ? 0 : f->cell[k][a] + f->move[c][r];
+                h->step[r][a] = (u8)((s << 4) | lim(d + 4, 0, 15));
+            }
+        }
+        h->sdom = (u8)(c ? 80 : 170);
+        for (int g = 0; g < SOUND; g++) {
+            int v = f->sound[g];
+            if (c && g != S_RATIO && g != S_OCT) v = lim(v + (int)(rnd() >> 8) % 61 - 30, 0, 255);
+            if (c && g == S_RATIO) v = (int)(rnd() >> 8) % 7;
+            h->sound[g] = (u8)v;
+        }
+    }
+}
+
+/* A gamete: one copy of each gene, the parent's two copies crossing over between ribs (neighbours tend to stay together) */
+static void gamete(const plant_t *p, hap_t *o, int mut)
+{
+    int c = (int)(rnd() >> 9) & 1;
+    o->ribs = p->h[c].ribs;
+    for (int r = 0; r < RIBS; r++) {
+        if (chance(28)) c ^= 1;
+        o->dom[r] = p->h[c].dom[r];
+        for (int a = 0; a < AREOLES; a++) {
+            int s = p->h[c].step[r][a] & 0x3F;
+            if (chance(mut) && chance(30)) {
+                int d = s & 15, v = s >> 4;
+                switch ((rnd() >> 9) & 3) {
+                case 0: d = lim(d + ((rnd() >> 9) & 1 ? 1 : -1), 0, 15); if (!v) v = 1; break;
+                case 1: v = v ? 0 : 2; break;                                      /* a spine lost, or a new one */
+                case 2: v = lim(v + 1, 1, 3); break;
+                default: d = lim(d + ((rnd() >> 9) & 1 ? 2 : -2), 0, 15); if (!v) v = 1; break;
+                }
+                s = (v << 4) | d | 0x40;
+            }
+            o->step[r][a] = (u8)s;
+        }
+    }
+    c = (int)(rnd() >> 9) & 1;
+    o->crest = p->h[c].crest; if (chance(mut) && chance(3)) o->crest = 1;
+    if (chance(mut) && chance(20)) o->ribs = (u8)lim(o->ribs + ((rnd() >> 9) & 1 ? 1 : -1), 4, 8);
+    o->sdom = p->h[c].sdom;
+    for (int g = 0; g < SOUND; g++) {
+        if (chance(35)) c ^= 1;
+        if (g == S_RATIO || g == S_OCT) { o->sound[g] = p->h[c].sound[g]; continue; }
+        int v = p->h[c].sound[g]; if (chance(mut)) v += (int)(rnd() >> 8) % 81 - 40;
+        o->sound[g] = (u8)lim(v, 0, 255);
+    }
+}
+EXPORT(cross) void cross(int mother, int father, int dst, u32 seed, int mut)
+{
+    plant_t k; rng = seed ? seed : 1; for (int i = 0; i < 8; i++) rnd();
+    gamete(&plants[mother], &k.h[0], mut); gamete(&plants[father], &k.h[1], mut);
+    if (k.h[0].sdom == k.h[1].sdom) { u8 *d = &k.h[(rnd() >> 9) & 1].sdom; if (*d < 255) (*d)++; else k.h[0].sdom--; }  /* a tie: a coin toss, kept */
+    plants[dst] = k;
+}
+static void express(const plant_t *p, look_t *l)
+{
+    const hap_t *m = &p->h[0], *f = &p->h[1];
+    l->ribs = (u8)((m->ribs + f->ribs + 1) >> 1);
+    l->crest = m->crest && f->crest; l->carries = m->crest != f->crest;                    /* crested: both copies needed */
+    for (int r = 0; r < RIBS; r++) {
+        int w = f->dom[r] > m->dom[r]; l->from[r] = (u8)w;
+        for (int a = 0; a < AREOLES; a++) l->step[r][a] = p->h[w].step[r][a];
+    }
+    int w = f->sdom > m->sdom; l->sfrom = (u8)w;
+    for (int g = 0; g < SOUND; g++)
+        l->sound[g] = g == S_RATIO || g == S_OCT ? p->h[w].sound[g] : (u8)((m->sound[g] * (w ? 2 : 3) + f->sound[g] * (w ? 3 : 2)) / 5);
+    int any = 0; for (int r = 0; r < l->ribs; r++) for (int a = 0; a < AREOLES; a++) any |= l->step[r][a] & 0x30;
+    if (!any) l->step[0][0] = 0x24;                                                          /* never a silent plant */
+}
+EXPORT(see) u8 *see(int i) { express(&plants[i], &look); return (u8 *)&look; }
+EXPORT(plant) u8 *plant(int i) { return (u8 *)&plants[i]; }
+EXPORT(plant_size) int plant_size(void) { return (int)sizeof(plant_t); }
+/* A code from outside can hold anything: bring every gene into range before it is used */
+EXPORT(tidy) void tidy(int i)
+{
+    for (int c = 0; c < 2; c++) { hap_t *h = &plants[i].h[c]; h->ribs = (u8)lim(h->ribs, 4, 8); h->crest &= 1; h->sound[S_RATIO] %= 7; h->sound[S_OCT] &= 3;
+        for (int r = 0; r < RIBS; r++) for (int a = 0; a < AREOLES; a++) h->step[r][a] &= 0x7F; }
+}
+
+/* ---- the sound: two operators and a body, one shared pool of voices ---- */
+#define TAB 1024
+static float sine[TAB + 1], semi[128], rate = 44100.f, out[BLOCK * 3];   /* left, right, echo send */
+typedef struct { u32 pc, pm, pb, ic, im, ib; float amp, da, att, dat, ix, dix, fb, last, body, pan, send; int on; } voice_t;
+static voice_t v[VOICES]; static int nextv;
+static struct { int slot, on; look_t l; } pl[PLAYERS];
+static int run, key, scale; static u32 step; static float left_, spb = 6615.f;
+static const i8 SC[5][7] = {{0,3,5,7,10,X,X},{0,2,3,5,7,9,10},{0,2,3,5,7,8,10},{0,2,4,7,9,X,X},{0,1,3,5,7,8,10}}; static const int SN[5] = {5,7,7,5,7};
+static const float RATIO[7] = {.5f, 1.f, 1.f, 2.f, 3.f, 3.5f, 5.f};
+
+static float sn(u32 p) { u32 i = p >> 22; float f = (float)((p >> 6) & 0xFFFF) * (1.f / 65536.f); return sine[i] + (sine[i + 1] - sine[i]) * f; }
+EXPORT(init) void init(float sr)
+{
+    rate = sr; float s = 0.f, c = 1.f; const float w = 6.2831853f / (TAB * 16.f);               /* a rotation, small steps */
+    for (int i = 0; i <= TAB * 16; i++) { if (!(i & 15)) sine[i >> 4] = s; s += c * w; c -= s * w; }
+    float f = 8.1757989f; for (int i = 0; i < 128; i++) { semi[i] = f; f *= 1.0594631f; }
+}
+EXPORT(tempo) void tempo(float bpm) { spb = rate * 15.f / bpm; }
+EXPORT(tune) void tune(int k, int s) { key = k; scale = s; }
+EXPORT(play) void play(int p, int slot, int on) { if (on) express(&plants[slot], &pl[p].l); pl[p].slot = slot; pl[p].on = on; }
+EXPORT(go) void go(int on) { run = on; if (on) { step = 0; left_ = 0.f; } }
+EXPORT(now) int now(void) { return step ? (int)(step - 1) : -1; }
+
+static int pitch(int deg, int oct)
+{
+    int n = SN[scale], o = 0; while (deg < 0) { deg += n; o--; } while (deg >= n) { deg -= n; o++; }
+    return lim(36 + key + 12 * (o + oct) + SC[scale][deg], 0, 127);
+}
+static void note(const look_t *l, int deg, int spine, int p, float soft)
+{
+    voice_t *o = &v[nextv]; nextv = (nextv + 1) % VOICES; const u8 *g = l->sound;
+    float f = semi[pitch(deg, 1 + g[S_OCT])] / rate * 4294967296.f, vel = (float)spine * (1.f / 3.f) * soft;
+    if (f > 1.6e9f) f = 1.6e9f;
+    float fm = f * RATIO[g[S_RATIO]]; if (fm > 2.0e9f) fm = 2.0e9f;
+    o->pc = o->pm = o->pb = 0; o->ic = (u32)f; o->im = (u32)fm; o->ib = (u32)(f * 1.0035f);
+    float dec = .05f + (float)(g[S_DECAY] * g[S_DECAY]) * 3.0e-5f, id = .02f + (float)(g[S_IDEC] * g[S_IDEC]) * 1.6e-5f;
+    o->da = 1.f - 1.f / (dec * rate); o->dix = 1.f - 1.f / (id * rate);
+    o->ix = (float)g[S_INDEX] * .013f * (1.f - (float)g[S_ACC] * .003f + vel * (float)g[S_ACC] * .006f) / (g[S_RATIO] > 3 ? 2.f : 1.f);
+    o->amp = (.35f + .65f * vel) * vel * .5f; o->att = 0.f; o->dat = 1.f / ((.001f + (float)g[S_ATT] * .0012f) * rate);
+    o->fb = (float)g[S_FB] * .0022f; o->last = 0.f; o->body = (float)g[S_BODY] * .0035f;
+    o->pan = p == 0 ? .5f : p == 1 ? .32f : p == 2 ? .68f : .5f; o->send = (float)g[S_ECHO] * .003f; o->on = 1;
+}
+static void tick(void)
+{
+    for (int p = 0; p < PLAYERS; p++) if (pl[p].on) {
+        const look_t *l = &pl[p].l; int n = (int)(step % (u32)(l->ribs * AREOLES)), s = l->step[n >> 2][n & 3], spine = (s >> 4) & 3;
+        if (!spine) continue;
+        int d = (s & 15) - 4; note(l, d, spine, p, 1.f);
+        if (l->crest) { note(l, d + 2, spine, p, .7f); note(l, d + 4, spine, p, .55f); }            /* the tip fans out: a cluster */
+    }
+    step++;
+}
+EXPORT(render) float *render(int n)
+{
+    for (int i = 0; i < n * 3; i++) out[i] = 0.f;
+    for (int i = 0; i < n; ) {
+        if (run && left_ <= 0.f) { tick(); left_ += spb; }
+        int m = n - i; if (run && (float)m > left_) { m = (int)left_; if (m < 1) m = 1; }
+        for (int k = 0; k < VOICES; k++) if (v[k].on) {
+            voice_t *o = &v[k];
+            for (int j = i; j < i + m; j++) {
+                float mo = sn(o->pm + (u32)(int)(o->last * o->fb * 6.0e8f)); o->last = mo;
+                float s = sn(o->pc + ((u32)(int)(mo * o->ix * 2.67e6f) << 8)); s += sn(o->pb) * o->body;
+                o->pc += o->ic; o->pm += o->im; o->pb += o->ib;
+                if (o->att < 1.f) { o->att += o->dat; if (o->att > 1.f) o->att = 1.f; } else o->amp *= o->da;
+                o->ix *= o->dix; s *= o->amp * o->att;
+                out[j] += s * (1.f - o->pan); out[n + j] += s * o->pan; out[2 * n + j] += s * o->send;
+            }
+            if (o->amp < 1.0e-4f) o->on = 0;
+        }
+        i += m; if (run) left_ -= (float)m;
+    }
+    return out;
+}
