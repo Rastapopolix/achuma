@@ -20,12 +20,17 @@ static int text(int x, int y, const char *s, int c)
 }
 static int len(const char *s) { int n = 0; while (s[n]) n++; return n; }
 
-/* A plant from above. The beat runs from the rim in; the two outer areoles have spines, each as long as that rib's own parent is bright;
- * the core is dots only. at: the step that sounds, or -1. ink: all in one, or 0: each rib in
- * its parent's. */
+/* A plant from above, in one ink: its shape says what it is, and each part of the shape is something you hear.
+ *   ribs        beats in the phrase                    spines' length  that rib's own parent: dull, middling or bright, in three clear steps
+ *   size        how low it sings                       spines' number  the rib's loudest note: 1 to 3
+ *   fullness    how round the sound is                 dots            the sixteenths, from the rim in: a dim one is a rest
+ * In the tray a plant is only its outline, its spines and what sounds: more than that looked like snowflakes.
+ * Every rib has spines (Theo, 2026-12-27). at: the step that sounds, or -1. */
+static int spines(const plant_t *p, const look_t *l, int r) { int b = p->h[l->from[r]].sound[S_INDEX]; return b < 45 ? 0 : b < 115 ? 1 : 2; }
+static float size_of(const look_t *l) { static const float Z[4] = {1.f, .92f, .82f, .74f}; return Z[l->sound[S_OCT] & 3]; }
 static void draw_plant(int cx, int cy, float R, const plant_t *p, int at, int ink)
 {
-    look_t l; express(p, &l); int n = l.ribs, big = R > 25.f; float ux[RIBS], uy[RIBS], lut[33];
+    look_t l; express(p, &l); int n = l.ribs, big = R > 25.f; R *= size_of(&l); float ux[RIBS], uy[RIBS], lut[33];
     float body = (float)lim(l.sound[S_BODY], 0, 125), dep = .64f + .0016f * body, soft = body * .008f;
     float tmax = trn(.5f / (float)n) / cosn(.5f / (float)n);
     for (int r = 0; r < n; r++) { float t = (float)r / (float)n; ux[r] = trn(t); uy[r] = -cosn(t); }
@@ -34,30 +39,28 @@ static void draw_plant(int cx, int cy, float R, const plant_t *p, int at, int in
         lut[k] = R * (dep + (1.f - dep) * (c * (1.f - soft) + root(c) * soft));
     }
     int lit = at < 0 ? -1 : (at % (n * AREOLES)) >> 2, now_ = at < 0 ? -1 : at % (n * AREOLES), I = (int)R + 1;
-#define INK(r) (ink ? ink : l.from[r] ? INK_F : INK_M)
     for (int y = -I; y <= I; y++) for (int x = -I; x <= I; x++) {
         float fx = (float)x, fy = (float)y, best = -1.f; int r = 0;
         for (int k = 0; k < n; k++) { float d = fx * ux[k] + fy * uy[k]; if (d > best) { best = d; r = k; } }
         float cr = fx * uy[r] - fy * ux[r]; if (cr < 0.f) cr = -cr;
         int k = best > 0.f ? (int)(cr / best / tmax * 32.f) : 0; if (k > 32) k = 32;
         float e = lut[k], q = fx * fx + fy * fy; if (q >= e * e) continue;
-        int X_ = cx + x, Y_ = cy + y, c = INK(r);
+        int X_ = cx + x, Y_ = cy + y, c = ink;
         if (q > (e - 1.3f) * (e - 1.3f)) dot(X_, Y_, c);
         else if (r == lit && !((X_ + Y_) & 1)) dot(X_, Y_, c | D75);
-        else if (!(X_ & 1) && !(Y_ & 1)) dot(X_, Y_, c | D30);
+        else if ((big || R > 13.f) && !(X_ & 1) && !(Y_ & 1)) dot(X_, Y_, c | D30);
     }
-    for (int r = 0; r < n; r++) for (int a = 0; a < AREOLES; a++) {
-        int s = l.step[r][a], v_ = (s >> 4) & 3, hit = now_ == r * AREOLES + a && v_;
-        float q = R * (.22f + .245f * (float)(3 - a)), x = (float)cx + ux[r] * q, y = (float)cy + uy[r] * q;
-        int c = hit ? INK_W : (s & 0x40) && v_ ? INK_X : INK(r);
-        if (!v_) { dot(rnd0(x), rnd0(y), c | D60); continue; }
-        if (a < 2) {
-            int num = 1 + (s & 15) * 5 / 12; float br = .1f + (float)p->h[l.from[r]].sound[S_INDEX] * .011f;
-            float cap = big ? 14.f : 4.4f, L = (big ? 3.f + (float)v_ * 2.5f : 1.3f + (float)v_ * .9f) * br, fan = (float)num * .08f; if (L > cap) L = cap; if (fan > .41f) fan = .41f;
-            for (int j = 0; j < num; j++) { float t = (float)r / (float)n + (num > 1 ? ((float)j / (float)(num - 1) - .5f) * fan : 0.f); if (L >= 1.2f) ray(x, y, trn(t), -cosn(t), L, c); }
+    static const float LEN[2][3] = {{1.6f, 3.1f, 4.6f}, {4.f, 8.5f, 14.f}};
+    for (int r = 0; r < n; r++) {
+        int loud = 1; for (int a = 0; a < AREOLES; a++) { int v = l.step[r][a] >> 4 & 3; if (v > loud) loud = v; }
+        if (R < 13.f && loud > 1) loud--;                             /* small, one spine or a pair */
+        float q = R * .955f, L = LEN[big][spines(p, &l, r)];
+        for (int j = 0; j < loud; j++) { float t = (float)r / (float)n + ((float)j - (float)(loud - 1) * .5f) * (R < 13.f ? .15f : .115f); ray((float)cx + ux[r] * q, (float)cy + uy[r] * q, trn(t), -cosn(t), L, now_ == r * AREOLES && l.step[r][0] >> 4 & 3 ? INK_W : ink); }
+        for (int a = 0; a < AREOLES; a++) {
+            int v_ = l.step[r][a] >> 4 & 3, hit = now_ == r * AREOLES + a && v_, c = hit ? INK_W : v_ || R < 13.f ? ink : ink | D60, x, y;
+            q = R < 13.f && !hit ? 0.f : R * (.22f + .245f * (float)(3 - a)); x = rnd0((float)cx + ux[r] * q); y = rnd0((float)cy + uy[r] * q);
+            if (R < 13.f && !hit && (a != 3 || r)) continue;            /* small: a bare core, one dot at its middle */
+            if (hit) rect(x - 1, y - 1, 3, 3, c); else dot(x, y, c);
         }
-        if (hit || (big && a > 1)) { int z = hit ? 1 : 0; rect(rnd0(x) - z, rnd0(y) - z, 1 + 2 * z, 1 + 2 * z, c); }
-        dot(rnd0(x), rnd0(y), c);
     }
-#undef INK
 }

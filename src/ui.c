@@ -140,14 +140,14 @@ static void plant_page(void)
     int s = S.slot[who]; char h[12]; int n = 0; const char *nm = s < FOUND ? LONG_[s] : h;
     if (s >= FOUND) { for (const char *c = "NO. "; *c; c++) h[n++] = *c; int v = S.num[s - KEPT0]; if (v > 9) h[n++] = (char)('0' + v / 10); h[n++] = (char)('0' + v % 10); h[n] = 0; }
     static const char *const P_[4] = {"P1", "P2", "P3", "P4"}; frame(S.on[who] ? nm : "OFF", P_[who]);
-    if (S.on[who]) draw_plant(60, 59, 29.f, &plants[pl[who].on ? pl[who].slot : s], pl[who].on ? beat_of() : -1, s < FOUND ? INK_G : 0); else text(24, 56, "TURN PRESETS", INK_G | D75);
+    if (S.on[who]) draw_plant(60, 59, 29.f, &plants[pl[who].on ? pl[who].slot : s], pl[who].on ? beat_of() : -1, INK_G); else text(24, 56, "TURN PRESETS", INK_G | D75);
     corner(0, "LEVEL"); corner(1, "TONE"); corner(2, "DECAY"); corner(3, "ECHO");
 }
 static void cross_page(void)
 {
     frame("CROSS", ""); list(0, "MOTH", name4(0, S.mum)); list(1, "FATH", name4(1, S.dad)); dial(2, "MUT", num_(2, "", mut), mut); list(3, "SOW", "GO");
     for (int x = 0; x < SW; x += 2) dot(x, 50, INK_G | D45);
-    draw_plant(30, 80, 18.f, &plants[S.mum], -1, INK_M); draw_plant(90, 80, 18.f, &plants[S.dad], -1, INK_F);
+    draw_plant(30, 80, 18.f, &plants[S.mum], -1, INK_G); draw_plant(90, 80, 18.f, &plants[S.dad], -1, INK_G);
     for (int k = -3; k <= 3; k++) { dot(60 + k, 80 + k, INK_G); dot(60 + k, 80 - k, INK_G); }
 }
 static void tray_page(void)
@@ -156,7 +156,7 @@ static void tray_page(void)
     if (!S.ts[0]) { text(18, 50, "NOTHING SOWN.", INK_G); text(18, 62, "CROS, THEN SEL", INK_G | D75); return; }
     for (int k = 0; k < 8; k++) {
         int x = 15 + 30 * (k & 3), y = 28 + 47 * (k >> 2), on = k == S.cur;
-        if (S.ts[k] == T_GONE) text(x - 2, y - 3, "-", INK_G | D75); else draw_plant(x, y, 10.f, &plants[TRAY0 + k], on ? beat_of() : -1, 0);
+        if (S.ts[k] == T_GONE) text(x - 2, y - 3, "-", INK_G | D75); else draw_plant(x, y, 10.f, &plants[TRAY0 + k], on ? beat_of() : -1, INK_G);
         if (on) inv(x - 2, y + 18, N8[k], INK_W); else text(x - 2, y + 18, N8[k], INK_G | (S.ts[k] == T_KEPT ? 0 : D75));
         if (S.ts[k] == T_KEPT) rect(x - 4, y + 27, 9, 1, INK_G);                                                            /* kept: underlined, not by shade alone */
     }

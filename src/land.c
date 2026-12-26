@@ -33,7 +33,7 @@ static void land_back(float sky, int stars, int day, int top, int dim, int tw)
 /* a plant from the side: as wide as its sound is full, its spines as long as it is bright, a club when it is roundest. grow: 0..1 */
 static void column(int cx, int base, int hh, const plant_t *p, float grow, int dim)
 {
-    look_t l; express(p, &l); int body = lim(l.sound[S_BODY], 0, 125), w = 6 + body * 10 / 125, club = body > 110, h = (int)((float)hh * grow + .5f), g = INK_G | dim, d = INK_G | D60, top = base - h, L = (int)((.1f + (float)l.sound[S_INDEX] * .011f) * 3.6f);
+    look_t l; express(p, &l); int body = lim(l.sound[S_BODY], 0, 125), w = 6 + body * 10 / 125, club = body > 110, h = (int)((float)hh * grow + .5f), g = INK_G | dim, d = INK_G | D60, top = base - h, L = 2 + 2 * (l.sound[S_INDEX] < 45 ? 0 : l.sound[S_INDEX] < 115 ? 1 : 2); w = rnd0((float)w * size_of(&l) * 1.08f);
     if (h < 4) return;
     float hw = (float)w * .5f, prev = 0.f;
     for (int y = top; y <= base; y++) {
@@ -44,10 +44,10 @@ static void column(int cx, int base, int hh, const plant_t *p, float grow, int d
         for (int r = -3; r <= 3; r++) { float t = .03f + ((float)r + .5f) / (float)l.ribs; if (t > -.22f && t < .22f && y > top + 1) dot(rnd0((float)cx + trn(t) * (k - .5f)), y, d); }
         prev = k;
     }
-    for (int y = base - 3, n = 0; y > top + 4; y -= L > 5 ? 7 : 5, n++) for (int r = -3; r <= 3; r++) {
+    for (int y = base - 3, n = 0; y > top + 4; y -= L > 4 ? 7 : 5, n++) for (int r = -3; r <= 3; r++) {
         float t = .03f + (float)r / (float)l.ribs; if (t < -.24f || t > .24f) continue;
         int v = y - (r & 1) * 2, x = rnd0((float)cx + trn(t) * (hw - .3f)), sd = t < 0.f ? -1 : 1; if (v < top + 4) continue;
-        dot(x, v, g); if ((t < -.12f || t > .12f) && L > 1) for (int k = 1; k <= L; k++) dot(x + sd * k, v - k / 2, g);
+        dot(x, v, g); if ((t < -.12f || t > .12f)) for (int k = 1; k <= L; k++) dot(x + sd * k, v - k / 2, g);
     }
 }
 static void flower(int x, int y, float o)

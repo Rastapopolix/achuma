@@ -17,6 +17,8 @@ go(1);shot('cross');for(let a=0;a<5;a++){for(let b=0;b<5;b++){check('CROS pair')
 for(let r=0;r<40;r++){go(1);e.enc(2,r%2?1:-1);press(1);if(e.page_now()!==2)continue;for(let k=0;k<8;k++){check('TRAY');e.enc(2,1)}}
 go(1);for(let i=0;i<5;i++){e.enc(2,-1);e.enc(1,-1)}e.enc(2,1);e.enc(2,1);e.enc(1,1);press(1);beats(4);e.enc(2,1);e.enc(2,1);wait(2);const before=check('TRAY');press(1);wait(2);shot('tray-kept');press(12,1);wait(2);{const a=check('TRAY'),d=[...a.keys()].filter(i=>a[i]!==before[i]).map(i=>[i%120,i/120|0,before[i],a[i]].join(','));assert.equal(d.length,0,'undo a keep: '+d.slice(0,12).join(' | '))};press(11);wait(2);press(1);wait(.1);shot('tray');wait(2);
 for(let i=0;i<30;i++){go(1);press(1);press(1);check('TRAY keep');wait(.1)}wait(2);shot('tray-full');
+// a tray of each pair, to look at
+for(const[a,b]of[[0,1],[0,3],[2,3],[1,3],[2,0]]){go(1);for(let i=0;i<30;i++){e.enc(2,-1);e.enc(1,-1)}for(let i=0;i<a;i++)e.enc(2,1);for(let i=0;i<b;i++)e.enc(1,1);press(1);wait(2);shot('pair')}
 // the kept plants on PLNT, long numbers and all
 go(0);for(let i=0;i<30;i++){check('PLNT kept');e.enc(2,1);beats(1)}shot('kept');for(let p=0;p<4;p++){e.enc(1,1);check('PLNT player');shot('player');e.enc(2,1);check('PLNT player');beats(1)}
 // LAND: all four knobs, day and night
