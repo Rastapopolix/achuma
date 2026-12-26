@@ -204,3 +204,5 @@ EXPORT(render) float *render(int n)
     }
     return out;
 }
+
+#include "screen.c"

@@ -1,3 +1,5 @@
+<img src="docs/img/logo.svg" width="96" height="96" alt="">
+
 # Achuma
 
 Phrases you grow, for the M-VAVE FM-1. Cross two cacti, hear their seedlings, keep the ones you like.
