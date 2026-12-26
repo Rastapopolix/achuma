@@ -4,7 +4,7 @@ const {instance:{exports:e}}=await WebAssembly.instantiate(fs.readFileSync(new U
 const mem=()=>new Uint8Array(e.memory.buffer);e.init(44100);const N=e.founders();assert.equal(N,4);assert.equal(e.plant_size(),116);
 for(let i=0;i<N;i++)e.founder(i,i);
 const see=i=>{const p=e.see(i),m=mem();return{ribs:m[p],crest:m[p+1],from:[...m.slice(p+3,p+12)],step:[...m.slice(p+12,p+48)],snd:[...m.slice(p+48,p+58)],lead:m[p+58],kind:m[p+59],pale:m[p+60]|m[p+61]<<8}};
-assert.deepEqual([0,1,2,3].map(i=>see(i).ribs),[7,5,6,8]);
+assert.deepEqual([0,1,2,3].map(i=>see(i).ribs),[6,5,6,8]);
 const raw=i=>[...mem().slice(e.plant(i),e.plant(i)+116)];
 // without mutation, every rib a seedling has is one of its parent's two copies, whole
 for(let k=0;k<600;k++){const a=k%4,b=(k+1+(k>>2)%3)%4;e.cross(a,b,20,k*31+7,0);const c=raw(20),P=[raw(a),raw(b)];

@@ -31,7 +31,7 @@ static int chance(int pct) { return (int)(rnd() >> 8) % 100 < pct; }
 typedef struct { u8 ribs, crest2, sound[SOUND]; i8 cell[4][4]; u8 spine[4][4]; const char *form[2]; i8 move[2][8]; u8 wild[6]; } founder_t;      /* wild: of a hundred plants, how many have 4, 5 .. 9 ribs (Theo, 2026-12-27) */
 static const founder_t F[] = {                               /* the four on the bench are each one plant of its species, with an everyday rib count */
  /* pachanoi: balanced */
- {7,1,{1,62,75,115,2,20,75,1,70,90},{{0,X,X,3},{2,X,4,X},{0,X,2,X},{X,3,X,0}},{{3,0,0,2},{2,0,1,0},{2,0,2,0},{0,2,0,1}},{"01001010","23322323"},{{0,0,-1,0,2,0,0,0},{0,0,1,0,0,-1,0,0}},{0,17,38,34,8,3}},
+ {6,1,{1,62,75,115,2,20,75,1,70,90},{{0,X,X,3},{2,X,4,X},{0,X,2,X},{X,3,X,0}},{{3,0,0,2},{2,0,1,0},{2,0,2,0},{0,2,0,1}},{"01001010","23322323"},{{0,0,-1,0,2,0,0,0},{0,0,1,0,0,-1,0,0}},{0,27,41,22,7,3}},
  /* scopulicola: sparse and round */
  {5,0,{1,24,130,205,9,0,125,1,30,160},{{0,X,X,X},{X,X,3,X},{4,X,X,X},{X,X,X,1}},{{3,0,0,0},{0,0,2,0},{2,0,0,0},{0,0,0,2}},{"01010010","23232232"},{{0,0,2,0,-1,0,0,0},{0,0,-2,0,0,0,0,0}},{6,40,37,17,0,0}},
  /* bridgesii: long leaps and long spines */

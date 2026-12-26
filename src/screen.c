@@ -109,7 +109,7 @@ static void draw_plant(int cx, int cy, float R, const plant_t *p, int at, int in
     }
     for (int y = -I; y <= I; y++) for (int x = -I; x <= I; x++) {
         int c = SHAPE(x, y), r = c - 1, X_ = cx + x, Y_ = cy + y, even = !((X_ + Y_) & 1); if (r < 0) continue;
-        int pale = l.pale >> r & 1; if (varie && big && mix_((u32)((x + 64) >> 1) * 73u + (u32)((y + 64) >> 1) * 179u) % 9u == 0) pale ^= 1;
+        int pale = l.pale >> r & 1; if (varie && big && mix_((u32)((x + 64) >> 1) * 73u + (u32)((y + 64) >> 1) * 179u) % 9u == 0) pale ^= 1; if (big && x * x + y * y < (int)(R * R * .1f)) pale = 0;             /* (the new growth in the middle is green) */
         if (!SHAPE(x - 1, y) || !SHAPE(x + 1, y) || !SHAPE(x, y - 1) || !SHAPE(x, y + 1)) dot(X_, Y_, ink);
         else if (r == lit && even) dot(X_, Y_, ink | D75);
         else if (!small && (SHAPE(x + 1, y) != c || SHAPE(x, y + 1) != c) && (!monst || x * x + y * y > (int)(R * R * .3f))) dot(X_, Y_, ink | D75);      /* the grooves, a star from the growing point; monstrose, only near the rim */
@@ -124,6 +124,9 @@ static void draw_plant(int cx, int cy, float R, const plant_t *p, int at, int in
         if (small && loud > 1) loud--; if (small && monst) loud = 1;                                   /* small: one spine or a pair */
         float e = R * (ln[r] < .58f ? .58f : ln[r]), q = e * .955f, L = LEN[big][spines(p, &l, r)] * (small && monst ? .72f : 1.f), ox = ux[r], oy = uy[r];
         for (int j = 0; j < loud; j++) { float t = tn[r] + ((float)j - (float)(loud - 1) * .5f) * (small ? .15f : .115f); ray((float)cx + ox * q, (float)cy + oy * q, trn(t), -cosn(t), L, r == lit && !a_ && l.step[r][0] >> 4 & 3 ? INK_W : ink); }
+        if (big && !monst && spines(p, &l, r) == 1) for (float k = -1.f; k <= 1.f; k += .03f) {      /* pachanoi's shoulder: a notch above the areole, on every rib with its middling spines */
+            float t = tn[r] + k * .5f / (float)n, d = e * (.4f + .2f * cosn(k * .25f)); dot(rnd0((float)cx + trn(t) * d), rnd0((float)cy - cosn(t) * d), ink | D75);
+        }
         for (int a = 0; a < AREOLES; a++) {
             int v_ = l.step[r][a] >> 4 & 3, hit = r == lit && a == a_ && v_, c = hit ? INK_W : v_ ? ink : ink | D60, x, y; if (small && !hit) continue;
             q = e * (.22f + .245f * (float)(3 - a)); x = rnd0((float)cx + ox * q); y = rnd0((float)cy + oy * q);
