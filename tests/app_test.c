@@ -1,0 +1,62 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * The whole FM-1 firmware on the PC (tests/app_host.py): booted, played from the matrix, its sound and screen read back. The panel and the
+ * sound are pulled apart here as an interrupt would: the audio runs between any two frames. */
+#include <stdio.h>
+#include <sys/mman.h>
+#define _STDINT_H 1
+#define _GCC_STDINT_H 1
+#define _GCC_WRAP_STDINT_H 1                              /* (the platform has its own) */
+static unsigned char chip[1 << 20]; static unsigned writes; unsigned sim_room = 100000;
+int sim_erase(unsigned o) { (void)o; writes++; return 0; }
+int sim_prog(unsigned o, const unsigned char *s, unsigned n) { (void)o; (void)s; (void)n; writes++; return 0; }
+int sim_read(unsigned o, unsigned char *d, unsigned n) { unsigned i; for (i = 0; i < n; i++) d[i] = chip[(o + i) & 0xFFFFF]; return 0; }
+static unsigned short scr[240 * 240]; static unsigned blits;
+void sim_blit(unsigned x, unsigned y, unsigned w, unsigned h, const unsigned short *px)
+{ unsigned i, j; blits++; for (j = 0; j < h; j++) for (i = 0; i < w; i++) scr[(y + j) * 240 + x + i] = px[j * w + i]; }
+static int bad; static void ok(const char *n, int v) { printf("%s %s\n", v ? "ok  " : "FAIL", n); if (!v) bad = 1; }
+static float peak; static int wide;
+enum { N_ = 32 };
+static void audio(unsigned ms_)
+{
+    int32_t o[2 * N_]; unsigned n = ms_ * 441u / (10u * N_), i, k;
+    for (k = 0; k < n; k++) { app_audio_block(o, N_, 0); for (i = 0; i < 2 * N_; i++) { float a = (float)o[i] / 32768.f; if (a < 0) a = -a; if (a > peak) peak = a; if (!(a < 1.f)) bad = 1; if (i & 1 && o[i] != o[i - 1]) wide = 1; } }
+    fm1_ms += ms_;
+}
+static void run(unsigned ms_) { unsigned k; for (k = 0; k < ms_; k += 40) { audio(40); app_frame(fm1_ms); } }
+static void hold(unsigned id) { fm1_in.pressed |= 1u << id; fm1_in.buttons |= 1u << id; app_frame(fm1_ms += 40); }
+static void let(unsigned id) { fm1_in.buttons &= ~(1u << id); app_frame(fm1_ms += 40); }
+static void btn(unsigned id) { hold(id); let(id); }
+static void key(unsigned k) { fm1_in.notes_pressed |= 1u << k; fm1_in.notes |= 1u << k; app_frame(fm1_ms += 40); fm1_in.notes &= ~(1u << k); app_frame(fm1_ms += 40); }
+static void enc(unsigned id, int d) { fm1_in.enc_steps[id] = (int16_t)d; app_frame(fm1_ms += 40); }
+enum { FX_, SEL_, ENV_, LFO_, EDIT_, GLO_, HOME_, SAVE_, ARP_, SEQ_, PLAY_, REC_, OD_, OU_ };
+static const unsigned ID[14] = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 0, 1};   /* the matrix's own numbers */
+static void shot(const char *n) { char p[80]; FILE *f; unsigned i; snprintf(p, sizeof p, "build/app-%s.ppm", n); if (!(f = fopen(p, "wb"))) return; fprintf(f, "P6 240 240 255\n"); for (i = 0; i < 240 * 240; i++) { unsigned c = swap16(scr[i]); fputc((c >> 11) << 3, f); fputc((c >> 5 & 63) << 2, f); fputc((c & 31) << 3, f); } fclose(f); }
+int main(void)
+{
+    unsigned i, lit = 0, r = 7;
+    if (mmap((void *)0x10000, 0x200000, 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0) == MAP_FAILED) { puts("no low memory"); return 1; }
+    memset((void *)0x10000, 0xFF, 0x200000);                                    /* the chip's registers: plain memory, the SPI always done */
+    app_boot_settings(); app_boot_state(); app_master(1024);
+    ok("the identity is Achuma's", !strcmp(MELODEE_ID, "FM-1_224"));
+    for (i = 0; i < 40; i++) app_frame(fm1_ms += 34);
+    for (i = 0; i < 240 * 240; i++) lit += scr[i] != 0; ok("the power-on is drawn", blits >= 60 && lit > 3000); shot("boot");
+    run(1500); ok("then HOME", ac_page_ == ac_PG_HOME); shot("home"); ok("  and silence", peak == 0);
+    btn(ID[PLAY_]); run(4000); ok("PLAY: a plant is heard", peak > .05f && peak < 1.f); ok("  PLAY lit", ac_lights()[PLAY_] == 2);
+    enc(1, 1); enc(6, 1); run(2500); ok("ALGORITHM, PRESETS: a second player, and the two apart in the stereo", ac_S.on[1] && wide);
+    btn(ID[SEQ_]); ok("SEQ: CROS", ac_page_ == ac_PG_CROSS); shot("cross"); btn(ID[OU_]); run(3000); ok("OCT+: eight seedlings", ac_page_ == ac_PG_TRAY && ac_S.ts[0] && ac_S.ts[7]); shot("tray");
+    key(4); run(1000); ok("a white key: the third seedling", ac_S.cur == 2); btn(ID[OU_]); run(200); ok("OCT+: it is kept", ac_S.count == 1);
+    hold(ID[SAVE_]); btn(ID[OD_]); let(ID[SAVE_]); ok("SAVE held, OCT-: undone", ac_S.count == 0);
+    hold(ID[SAVE_]); btn(ID[GLO_]); let(ID[SAVE_]); run(200); ok("SAVE held, GLO: day", ac_is_day() && swap16(scr[0]) > 0xE000u); shot("day");
+    hold(ID[OU_]); run(600); ok("OCT+ held: help", 1); shot("help"); let(ID[OU_]);
+    /* a hundred seconds of anything at all, the sound cutting in between */
+    peak = 0; for (i = 0; i < 6000; i++) { r = r * 1664525u + 1013904223u; unsigned q = r >> 8; if (q % 5 == 0) btn(ID[(q >> 4) % 14]); else if (q % 5 == 1) key((q >> 4) % 27); else enc((q >> 4) % 7, (q >> 9 & 1) ? 1 + (int)(q >> 10) % 4 : -1); audio(17); }
+    ok("6,000 things done at random: the sound stays inside its limits", !bad && peak > .05f && peak < 1.f);
+    app_quiet(); audio(60000); peak = 0; audio(300); ok("an update begins: it stops, and the echoes die, however long", !ac_run && peak < .02f);
+#ifdef TIMES
+    { extern int clock_gettime(int, long *); long a_[2], b_[2]; double t; int p, k; static const char *P[] = {"HOME", "PLNT", "TONE", "ENV", "ECHO", "SCAL", "OPEN", "CROS", "TRAY", "KEPT", "MIX", "LAND"};
+      for (p = 0; p < 12; p++) { ac_page_to(p); clock_gettime(1, a_); for (k = 0; k < 300; k++) ac_draw(.03f); clock_gettime(1, b_); t = ((b_[0] - a_[0]) * 1e9 + (b_[1] - a_[1])) / 300e3; printf("     .. %s %.0f us\n", P[p], t); }
+      ac_go(1); for (p = 0; p < 4; p++) { ac_S.on[p] = 1; ac_S.slot[p] = 3; } ac_sound(); audio(3000); clock_gettime(1, a_); audio(20000); clock_gettime(1, b_); t = ((b_[0] - a_[0]) * 1e9 + (b_[1] - a_[1])); printf("     .. sound: %.2f %% of real time\n", t / 20e9 * 100); }
+#endif
+    app_uboot_screen("UPDATE", 0); ok("nothing written to flash", writes == 0);
+    printf("     .. undo: %u B, echo: %u B\n", (unsigned)sizeof ac_U, (unsigned)(ac_RING * sizeof(short))); printf(bad ? "FAILED\n" : "all passed\n"); return bad;
+}

@@ -4,7 +4,8 @@
 
 Phrases you grow, for the M-VAVE FM-1. Cross two cacti, hear their seedlings, keep the ones you like.
 
-**State: an early test in the browser. There is no firmware to install yet.**
+**State: a first test build.** [Install it](https://rastapopolix.github.io/achuma/install/) on an FM-1 from Chrome or Edge, or play it in the browser. It doesn't save
+your plants yet, and MIDI doesn't reach it yet.
 
 - A plant is a phrase. Each rib is a beat, played from the rim in, and each areole on it is a sixteenth.
 - A seedling takes whole ribs from its parents, so you can hear both of them in it. Their sounds blend.
@@ -21,13 +22,17 @@ running in the page.
 ```
 make        # src/achuma.c to web/try.html and the site in docs/ (clang with wasm-ld, python3)
 make test   # the engine: inheritance, levels, no bad numbers (node)
+./build.sh  # the FM-1 package (JieLi's toolchain and SDK: see Tessera's BUILDING.md), as GitHub builds it
+python3 tests/app_host.py tests/app_test.c build/app_test && build/app_test     # the whole firmware, booted and played on a PC (needs tessera/, which build.sh fetches)
 ```
+
+`app/app.c` is the FM-1's side: `src/achuma.c` in one unit with Tessera's platform. After adding a function or a variable to `src/`, run `tools/names.py`.
 
 `src/` is portable C11 with no libm, malloc, `double` or 64-bit division, so that the same code can run on the FM-1.
 
 ## Credits
 
-By Theo Dainis (Rastapopolix), made with Claude. The firmware will stand on [Tessera](https://github.com/Rastapopolix/tessera)'s FM-1 platform, which comes
+By Theo Dainis (Rastapopolix), made with Claude. The firmware stands on [Tessera](https://github.com/Rastapopolix/tessera)'s FM-1 platform, which comes
 from Melodee (keremimo) and Felucca (Leo Kuroshita, Hügelton Instruments). No connection with M-VAVE.
 
 GPL-3.0-only: see `LICENSE`.
