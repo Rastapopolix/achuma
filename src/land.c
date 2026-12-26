@@ -1,6 +1,7 @@
 /* The landscape: the night scene of the power-on mock-up Theo approved (2026-12-26) and asked to have back (2026-12-27), dot for dot:
  * its hills, stars, moon and soil, and plants in plain outline. What moves says something: the moon, or by day the sun, crosses once in
- * sixteen bars, stars come out when nothing plays, and a flower is open on each plant that plays. */
+ * sixteen bars, stars come out when nothing plays, and a flower is open on each plant that plays,
+ * but for the crested ones, which rarely flower (Theo). */
 static const u8 RIDGE[SW] = {16,18,19,20,21,23,24,24,25,26,27,27,27,27,27,27,27,27,26,25,25,24,23,23,23,23,23,23,23,23,22,22,21,20,19,19,18,17,16,15,13,12,11,11,10,11,12,13,15,16,17,18,19,20,21,21,22,23,23,24,24,24,24,24,24,24,24,24,25,26,26,27,27,27,27,27,27,26,26,25,24,24,23,21,20,19,18,16,15,15,15,15,14,14,14,14,14,14,14,15,15,16,16,17,17,18,18,18,18,18,19,20,21,22,23,24,25,26,27,27};      /* the hills, dots above the ground */
 static const i8 SOIL[SW] = {0,0,0,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,1,1,1,1,1,1,0,0,0,0,-1,-1,-1,-1,-1,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-1,-1,-1,-1,-1,-1,0,0,0,0,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,1,1,1,1,1,0,0,0,0,0,-1,-1,-1,-1,-1,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-1,-1,-1,-1,-1,0,0,0,0,0,1,1,1,1};      /* the ground's own rise and fall */
 static int ground(int top) { return top ? top + 72 : 70; }               /* a page with a header and a foot, or the whole screen */
