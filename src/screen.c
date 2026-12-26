@@ -30,7 +30,7 @@ static int spines(const plant_t *p, const look_t *l, int r) { int b = p->h[l->fr
 static float size_of(const look_t *l) { static const float Z[4] = {1.f, .92f, .82f, .74f}; return Z[l->sound[S_OCT] & 3]; }
 static u32 mix_(u32 h) { h ^= h >> 15; h *= 0x2C1B3C6Du; h ^= h >> 13; return h; }
 static u8 shape_[96 * 96];                                               /* the plant being drawn: each dot's rib + 1, 0 outside */
-static const float LEN[2][3] = {{1.6f, 3.1f, 4.6f}, {4.f, 8.5f, 14.f}};    /* spines: small, big; short, middling, long */
+static const float LEN[2][3] = {{1.6f, 3.1f, 4.6f}, {2.6f, 8.5f, 14.f}};    /* spines: small, big; short, middling, long */
 /* CRESTED, from above, after Theo's photographs: the growing point has become a seam, and the ribs are fingers lying out from it on both sides,
  * short ones wedged in between. Clockwise as ever: the first half of the beats go down the right, the rest up the left. Large, a rib is two
  * fingers. Variegated, the seam parts the dark side from the pale. */
@@ -91,7 +91,7 @@ static void draw_plant(int cx, int cy, float R, const plant_t *p, int at, int in
     u32 h = 0x41u; for (int r = 0; r < RIBS; r++) h = mix_(h * 31u + p->h[0].dom[r] + ((u32)p->h[1].dom[r] << 8));
     for (int r = 0; r < n; r++) {
         h = mix_(h + 0x9E3779B1u); float off = monst ? ((float)(h >> 8 & 255u) / 255.f - .5f) * .55f : 0.f; ln[r] = monst ? .62f + .4f * (float)(h >> 20 & 255u) / 255.f : 1.f; if (monst && small) ln[r] += .06f;
-        tn[r] = ((float)r + off) / (float)n + 1.f; ux[r] = trn(tn[r]); uy[r] = -cosn(tn[r]);
+        tn[r] = ((float)r + off + (n == 4 ? .5f : 0.f)) / (float)n + 1.f;                        /* four ribs sit square, a cushion */ ux[r] = trn(tn[r]); uy[r] = -cosn(tn[r]);
     }
     for (int k = 0; k <= 32; k++) {                                      /* the rib's outline, by the tangent of the angle from its middle */
         float t = tmax * (float)k / 32.f, a = t / (1.f + .28f * t * t) * .1591549f, c = cosn(a * (float)n * .5f); if (c < 0.f) c = 0.f;
