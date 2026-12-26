@@ -16,6 +16,8 @@ typedef struct { u8 ribs, crest, carries, from[RIBS], step[RIBS][AREOLES], sound
 #ifdef __wasm__
 void *memcpy(void *d, const void *s, unsigned long n) { u8 *a = d; const u8 *b = s; while (n--) *a++ = *b++; return d; }
 void *memset(void *d, int c, unsigned long n) { u8 *a = d; while (n--) *a++ = (u8)c; return d; }
+#else
+void *memcpy(void *, const void *, __SIZE_TYPE__); void *memset(void *, int, __SIZE_TYPE__);
 #endif
 static plant_t plants[PLANTS]; static look_t look;
 static u32 rng = 1;
@@ -135,12 +137,12 @@ EXPORT(tidy) void tidy(int i)
 static float sine[TAB + 1], semi[128], rate = 44100.f, out[BLOCK * 3];   /* left, right, echo send */
 typedef struct { u32 pc, pm, pb, ic, im, ib; float amp, da, att, dat, ix, dix, fb, last, body, pan, send; int on; } voice_t;
 static voice_t v[VOICES]; static int nextv;
-static struct { int slot, on; look_t l; } pl[PLAYERS];
+static struct { int slot, on, next, oct; u8 trim[4]; look_t l; } pl[PLAYERS];           /* trim: LEVEL, TONE, DECAY, ECHO, 50 as it grew; next: a slot + 1 */
 static int run, key, scale; static u32 step; static float left_, spb = 6615.f;
 static const i8 SC[5][7] = {{0,3,5,7,10,X,X},{0,2,3,5,7,9,10},{0,2,3,5,7,8,10},{0,2,4,7,9,X,X},{0,1,3,5,7,8,10}}; static const int SN[5] = {5,7,7,5,7};
 static const float RATIO[7] = {.5f, 1.f, 1.f, 2.f, 3.f, 3.5f, 5.f};
 
-static float sn(u32 p) { u32 i = p >> 22; float f = (float)((p >> 6) & 0xFFFF) * (1.f / 65536.f); return sine[i] + (sine[i + 1] - sine[i]) * f; }
+static inline __attribute__((always_inline)) float sn(u32 p) { u32 i = p >> 22; float f = (float)((p >> 6) & 0xFFFF) * (1.f / 65536.f); return sine[i] + (sine[i + 1] - sine[i]) * f; }
 EXPORT(init) void init(float sr)
 {
     rate = sr; float s = 0.f, c = 1.f; const float w = 6.2831853f / (TAB * 16.f);               /* a rotation, small steps */
@@ -149,7 +151,13 @@ EXPORT(init) void init(float sr)
 }
 EXPORT(tempo) void tempo(float bpm) { spb = rate * 15.f / bpm; }
 EXPORT(tune) void tune(int k, int s) { key = k; scale = s; }
-EXPORT(play) void play(int p, int slot, int on) { if (on) express(&plants[slot], &pl[p].l); pl[p].slot = slot; pl[p].on = on; }
+static void load(int p, int slot)                                /* a plant to a player, its knobs over what was bred */
+{
+    static const u8 G[4] = {S_ACC, S_INDEX, S_DECAY, S_ECHO}; look_t *l = &pl[p].l; express(&plants[slot], l); pl[p].slot = slot; pl[p].next = 0;
+    for (int k = 1; k < 4; k++) if (pl[p].trim[k]) l->sound[G[k]] = (u8)lim(l->sound[G[k]] + (pl[p].trim[k] - 51) * 5 / 2, 0, 255);     /* (kept as value + 1; 0: never set) */
+}
+EXPORT(play) void play(int p, int slot, int on) { if (on) load(p, slot); pl[p].slot = slot; pl[p].on = on; }
+static void play_soon(int p, int slot) { if (run && pl[p].on) pl[p].next = slot + 1; else { load(p, slot); pl[p].on = 1; } }
 EXPORT(go) void go(int on) { run = on; if (on) { step = 0; left_ = 0.f; } }
 EXPORT(now) int now(void) { return step ? (int)(step - 1) : -1; }
 
@@ -161,20 +169,21 @@ static int pitch(int deg, int oct)
 static void note(const look_t *l, int deg, int spine, int p, float soft)
 {
     voice_t *o = &v[nextv]; nextv = (nextv + 1) % VOICES; const u8 *g = l->sound;
-    float f = semi[pitch(deg, 1 + g[S_OCT])] / rate * 4294967296.f, vel = (float)spine * (1.f / 3.f) * soft;
+    float f = semi[pitch(deg, 1 + g[S_OCT] + pl[p].oct)] / rate * 4294967296.f, vel = (float)spine * (1.f / 3.f) * soft, lv = pl[p].trim[0] ? (float)(pl[p].trim[0] - 1) * .02f : 1.f;
     if (f > 1.6e9f) f = 1.6e9f;
     float fm = f * RATIO[g[S_RATIO]]; if (fm > 2.0e9f) fm = 2.0e9f;
     o->pc = o->pm = o->pb = 0; o->ic = (u32)f; o->im = (u32)fm; o->ib = (u32)(f * 1.0035f);
     float dec = .05f + (float)(g[S_DECAY] * g[S_DECAY]) * 3.0e-5f, id = .02f + (float)(g[S_IDEC] * g[S_IDEC]) * 1.6e-5f;
     o->da = 1.f - 1.f / (dec * rate); o->dix = 1.f - 1.f / (id * rate);
     o->ix = (float)g[S_INDEX] * .013f * (1.f - (float)g[S_ACC] * .003f + vel * (float)g[S_ACC] * .006f) / (g[S_RATIO] > 3 ? 2.f : 1.f);
-    o->amp = (.35f + .65f * vel) * vel * .5f; o->att = 0.f; o->dat = 1.f / ((.001f + (float)g[S_ATT] * .0012f) * rate);
+    o->amp = (.35f + .65f * vel) * vel * .5f * lv; o->att = 0.f; o->dat = 1.f / ((.001f + (float)g[S_ATT] * .0012f) * rate);
     o->fb = (float)g[S_FB] * .0022f; o->last = 0.f; o->body = (float)g[S_BODY] * .0035f;
     o->pan = p == 0 ? .5f : p == 1 ? .32f : p == 2 ? .68f : .5f; o->send = (float)g[S_ECHO] * .003f; o->on = 1;
 }
 static void tick(void)
 {
     for (int p = 0; p < PLAYERS; p++) if (pl[p].on) {
+        if (pl[p].next && !(step & 3)) load(p, pl[p].next - 1);
         const look_t *l = &pl[p].l; int n = (int)(step % (u32)(l->ribs * AREOLES)), s = l->step[n >> 2][n & 3], spine = (s >> 4) & 3;
         if (!spine) continue;
         int d = (s & 15) - 4; note(l, d, spine, p, 1.f);
@@ -205,4 +214,21 @@ EXPORT(render) float *render(int n)
     return out;
 }
 
+/* the echo, a dotted quarter late: 16-bit, so it fits the FM-1's audio arena. After render(): out's first two parts, the echo added */
+static short ring[50000]; static int rp; static float lp_, echo_ = .8f;
+EXPORT(mix) float *mix(int n)
+{
+    render(n); int d = (int)(spb * 3.f); if (d > 49999) d = 49999;
+    for (int i = 0; i < n; i++) {
+        int q = rp - d; if (q < 0) q += 50000;
+        lp_ += ((float)ring[q] * (1.f / 32767.f) - lp_) * .29f;
+        float w = out[2 * n + i] + lp_ * .52f; w = w > .99f ? .99f : w < -.99f ? -.99f : w;
+        ring[rp] = (short)(w * 32767.f); if (++rp == 50000) rp = 0;
+        for (int c = 0; c < 2; c++) { float y = out[c * n + i] + lp_ * echo_; if (y > .7f) y = .7f + (y - .7f) / (1.f + (y - .7f) * 3.4f); else if (y < -.7f) y = -.7f + (y + .7f) / (1.f - (y + .7f) * 3.4f); out[c * n + i] = y; }   /* (soft above .7, never past 1) */
+    }
+    return out;
+}
+
 #include "screen.c"
+#include "land.c"
+#include "ui.c"
