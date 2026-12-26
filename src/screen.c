@@ -11,10 +11,10 @@ static int rnd0(float v) { return v < 0.f ? -(int)(.5f - v) : (int)(v + .5f); }
 static void dot(int x, int y, int c) { if (x >= 0 && y >= 0 && x < SW && y < SW) fb[y * SW + x] = (u8)c; }
 static void rect(int x, int y, int w, int h, int c) { for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) dot(x + i, y + j, c); }
 static void ray(float x, float y, float dx, float dy, float len, int c) { int n = (int)(len + 1.f); for (int i = 0; i <= n; i++) { float k = len * (float)i / (float)n; dot(rnd0(x + dx * k), rnd0(y + dy * k), c); } }
-static struct { u8 x, y, n, c; const char *s; } tx_[64]; static int txn; static char pool[384]; static int pooln;     /* what was written, for lint() */
+static struct { u8 x, y, n, c; const char *s; } tx_[64]; static int txn; static char pool[512]; static int pooln;     /* what was written, for lint() */
 static int text(int x, int y, const char *s, int c)
 {
-    if (txn < 64) { int k = 0; tx_[txn].s = pool + pooln; while (s[k] && pooln < 383) pool[pooln++] = s[k++]; if (pooln < 383) pool[pooln++] = 0; tx_[txn].x = (u8)x; tx_[txn].y = (u8)y; tx_[txn].n = (u8)k; tx_[txn++].c = (u8)c; }
+    if (*s && txn < 64) { int k = 0; tx_[txn].s = pool + pooln; while (s[k] && pooln < 511) pool[pooln++] = s[k++]; if (pooln < 511) pool[pooln++] = 0; tx_[txn].x = (u8)x; tx_[txn].y = (u8)y; tx_[txn].n = (u8)k; tx_[txn++].c = (u8)c; }
     for (; *s; s++, x += 6) for (int r = 0; r < 7; r++) for (int k = 0; k < 5; k++) if (FONT[*s - 32][r] >> (4 - k) & 1) dot(x + k, y + r, c);
     return x;
 }
