@@ -54,8 +54,8 @@ static float side_(float dy, float hw, int h, int club)
 /* a plant from the side: as wide as its sound is full, its spines those of its species. grow: 0..1 */
 static void column(int cx, int base, int hh, int w, const plant_t *p, float grow, int dim)
 {
-    look_t l; express(p, &l); int h = (int)((float)hh * grow + .5f), n = l.ribs, a_ = p->h[0].sound[S_INDEX], b_ = p->h[1].sound[S_INDEX], sp = l.sound[S_INDEX] < 45 ? 0 : l.sound[S_INDEX] < 115 ? 1 : 2;
-    int brush = sp == 2 && l.sound[S_FB] > 72, pure = (a_ < 45 && b_ < 45) || (a_ >= 45 && a_ < 115 && b_ >= 45 && b_ < 115), club = l.sound[S_BODY] > 110, st = club ? 8 : l.kind & MONST ? 9 : brush ? 6 : sp == 2 ? 7 : 5;
+    look_t l; express(p, &l); int h = (int)((float)hh * grow + .5f), n = l.ribs, sp = l.sound[S_INDEX] < 45 ? 0 : l.sound[S_INDEX] < 115 ? 1 : 2;
+    int brush = sp == 2 && l.sound[S_FB] > 72, club = l.sound[S_BODY] > 110, st = club ? 8 : 9;
     int top = base - h, g = INK_G | dim, d = INK_G | (dim ? dim : D60); float hw = (float)w * .5f, prev = 0.f;
     if (h < 3) return;
     if (l.kind & CREST) { crest_(cx, base, h, &l, sunken(p) ? 0 : 1 + spines(p, &l, 0), mix_((u32)p->h[0].dom[1] * 31u + p->h[1].dom[2] + 7u), dim); return; }
@@ -68,16 +68,32 @@ static void column(int cx, int base, int hh, int w, const plant_t *p, float grow
     }
     for (int y = base - 3; y > top + 3; y -= st) for (int r = -5; r < 6; r++) {
         float t = .0255f + (float)r / (float)n; if (t < -.2387f || t > .2387f) continue;
-        float k = SIDE(y); int x = rnd0((float)cx + trn(t + 1.f) * (k - .3f)), v = y - (r & 1) * (st >> 1), s = t >= 0.f ? 1 : -1; if (v < top + 3) continue;
+        float k = SIDE(y); int x = rnd0((float)cx + trn(t + 1.f) * (k - .3f)), v = y - (r & 1) * (st >> 1); if (v < top + 3) continue;
         dot(x, v, g);
-        if (sp == 2 && !brush) { if (t > .08f || t < -.08f) for (int q = 1; q <= (l.kind & MONST ? 3 : 5); q++) dot(x + s * q, v - rnd0((float)q * .6f), g); }
-        else if (t > .127f || t < -.127f) { if (brush) { ray((float)x, (float)v, (float)s, -1.f, 2.f, g); ray((float)x, (float)v, (float)s, 0.f, 3.f, g); ray((float)x, (float)v, (float)s, 1.f, 2.f, g); } else if (!pure) dot(x + s, v, g); }      /* (a cross always shows some) */
     }
+    /* in outline, an open cluster at each areole, its spines at different angles (Theo): bridgesii's leads with one long one, peruvianus' are
+     * a star, the rest have short ones, and pure scopulicola's are sunk. Dot by dot: rays this short only clot */
+    static const i8 BR[] = {1,0, 2,-1, 3,-1, 4,-2, 5,-2, 1,-2, 2,-3, 2,1, 3,2, 1,3}, PE[] = {1,0, 2,0, 3,0, 4,0, 1,-2, 2,-3, 3,-4, 1,2, 2,3, 3,4}, SH[] = {1,0, 2,-1, 2,1};
+    const i8 *sh = l.kind & MONST || sp < 2 ? SH : brush ? PE : BR; int ns = sh == SH ? 3 : 10;
+    for (int e = -1; e <= 1 && !sunken(p); e += 2) for (int y = base - (e > 0 ? 4 : 8); y > top + 4; y -= 9) for (int q = 0; q < ns; q++) dot(cx + e * (rnd0(SIDE(y)) + sh[2 * q]), y + sh[2 * q + 1], g);
 #undef SIDE
 }
-static void flower(int x, int y, float o)
+/* a flower, after Theo's own on the night he was pollinating them: as wide as the plant or wider, white, pointed petals round a green throat
+ * with yellow stamens, at the end of a hairy tube. (x0, y0): the areole it comes from */
+static void flower(int x0, int y0, int x, int y, float o)
 {
     if (o <= 0.f) return;
-    float l = o > 1.f ? 7.f : 7.f * o; for (int q = 0; q < 12; q++) ray((float)x, (float)y, cosn((float)q / 12.f), trn((float)q / 12.f), q & 1 ? l : l * .7f, INK_W);
-    rect(x - 1, y - 1, 3, 3, INK_M);
+    if (o > 1.f) o = 1.f;
+    float dx = (float)(x - x0), dy = (float)(y - y0), m = root(dx * dx + dy * dy), R = 2.f + 7.5f * o; if (m < 1.f) m = 1.f;
+    for (int e = -1; e <= 1; e++) ray((float)x0 + (float)e * dy / m, (float)y0 - (float)e * dx / m, dx / m, dy / m, m, e ? INK_G : INK_G | D45);
+    for (int q = 1; q < (int)m; q += 2) { int e = q & 2 ? 2 : -2; dot(rnd0((float)x0 + dx * (float)q / m + (float)e * dy / m), rnd0((float)y0 + dy * (float)q / m - (float)e * dx / m), INK_G | D60); }
+    for (int j = -11; j <= 11; j++) for (int i = -11; i <= 11; i++) {
+        float fx = (float)i, fy = (float)j * 1.12f, d2 = fx * fx + fy * fy, best = -99.f, cr = 0.f; if (d2 > R * R) continue;
+        for (int q = 0; q < 11; q++) { float ux = cosn((float)q / 11.f + .02f), uy = trn((float)q / 11.f + .02f), a = fx * ux + fy * uy; if (a > best) { best = a; cr = fx * uy - fy * ux; } }
+        if (cr < 0.f) cr = -cr;
+        float w = (R - best) * .62f; if (w > 2.4f) w = 2.4f;                /* a petal: as wide as its place, then to a point */
+        if (cr > w) { if (d2 < R * R * .5f) dot(x + i, y + j, INK_W | D45); continue; }
+        dot(x + i, y + j, cr > best * .245f && best > 3.f ? INK_W | D45 : INK_W);
+    }
+    if (o > .5f) { rect(x - 2, y - 2, 5, 4, INK_G | D45); rect(x - 1, y - 2, 3, 1, 0); dot(x - 2, y, INK_M); dot(x, y, INK_M); dot(x + 2, y, INK_M); rect(x - 1, y + 1, 3, 1, INK_M); dot(x + 1, y + 2, INK_M); }
 }

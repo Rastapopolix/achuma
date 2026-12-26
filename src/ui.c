@@ -179,6 +179,7 @@ static void stand(float grow, float bloom, int all, int dim)            /* the f
         }
         n = 0; for (int i = 0; i < KEEP; i++) if (in[i]) id[n++] = KEPT0 + i;
     }
+    int fl[6][4], nf = 0;
     int all_w = 0, at_ = 0, gy = ground(all ? 0 : 10); for (int k = 0; k < n; k++) all_w += place(id[k]);
     for (int k = 0; k < n; k++) {
         static const u8 FX[4] = {43, 74, 16, 103}, FB[4] = {24, 20, 17, 23}, FH[4] = {58, 46, 64, 52}, FW[4] = {13, 19, 8, 12};      /* the four species, as in the mock-up */
@@ -187,8 +188,12 @@ static void stand(float grow, float bloom, int all, int dim)            /* the f
         float f = grow * 2.2f - 1.2f * (float)k / (float)(n > 4 ? n - 1 : 3); f = f < 0.f ? 0.f : f > 1.f ? 1.f : f; f = 1.f - (1.f - f) * (1.f - f) * (1.f - f);
         column(x, b, h, w, p, f, dim);
         int on = 0; for (int q = 0; q < PLAYERS; q++) on |= run && pl[q].on && pl[q].slot == id[k];
-        if (bloom > 0.f && (all == 2 || (all == 1 ? k == 1 : on))) { int fx = lim(x + (l.kind & CREST ? 4 : w / 2 + 3), 0, 112), fy = b - h + (l.kind & CREST ? -4 : w < 10 ? 6 : 3); ray((float)fx - 3.f, (float)fy + 5.f, .51f, -.86f, 5.f, INK_G | dim); flower(fx, fy, bloom); }
+        if (bloom > 0.f && (all == 2 || (all == 1 ? k == 1 : on))) {
+            int crest = l.kind & CREST, x0 = crest ? x : x + w / 2, y0 = b - h + (crest ? 3 : 9), fx = crest ? x + 5 : x0 + 9, fy = crest ? y0 - 11 : y0 - 4; if (fx > 109) fx = 109, fy -= 8;      /* (no room at the side: over the top) */
+            fl[nf][0] = x0; fl[nf][1] = y0; fl[nf][2] = fx; fl[nf++][3] = fy;
+        }
     }
+    for (int k = 0; k < nf; k++) flower(fl[k][0], fl[k][1], fl[k][2], fl[k][3], bloom);                /* in front of every plant */
 }
 static void land_page(void)
 {
