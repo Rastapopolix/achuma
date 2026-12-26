@@ -28,39 +28,55 @@ static int len(const char *s) { int n = 0; while (s[n]) n++; return n; }
  * Every rib has spines (Theo, 2026-12-27). at: the step that sounds, or -1. */
 static int spines(const plant_t *p, const look_t *l, int r) { int b = p->h[l->from[r]].sound[S_INDEX]; return b < 45 ? 0 : b < 115 ? 1 : 2; }
 static float size_of(const look_t *l) { static const float Z[4] = {1.f, .92f, .82f, .74f}; return Z[l->sound[S_OCT] & 3]; }
+static u32 mix_(u32 h) { h ^= h >> 15; h *= 0x2C1B3C6Du; h ^= h >> 13; return h; }
+static u8 shape_[96 * 96];                                               /* the plant being drawn: each dot's rib + 1, 0 outside */
+/* CRESTED is drawn as the fan it is, wide and low with a winding ridge. MONSTROSE: ribs of any length, out of line. VARIEGATED: some
+ * ribs pale and some dark, with flecks where they meet. */
 static void draw_plant(int cx, int cy, float R, const plant_t *p, int at, int ink)
 {
-    look_t l; express(p, &l); int n = l.ribs, big = R > 25.f; R *= size_of(&l); float ux[RIBS], uy[RIBS], lut[33];
-    float body = (float)lim(l.sound[S_BODY], 0, 125), dep = .64f + .0016f * body, soft = body * .008f;
-    float tmax = trn(.5f / (float)n) / cosn(.5f / (float)n);
-    for (int r = 0; r < n; r++) { float t = (float)r / (float)n; ux[r] = trn(t); uy[r] = -cosn(t); }
+    look_t l; express(p, &l); int n = l.ribs, big = R > 25.f, small = R < 13.f, crest = l.kind & CREST, monst = l.kind & MONST, varie = l.kind & VARIE; { float z = size_of(&l); R *= small && (crest || monst) && z < .95f ? .95f : z; }
+    float ux[RIBS], uy[RIBS], tn[RIBS], ln[RIBS], lut[33], sx = crest ? 1.08f : 1.f, sy = crest ? small ? .7f : .56f : 1.f;
+    float body = (float)lim(l.sound[S_BODY], 0, 125), dep = .64f + .0016f * body, soft = body * .008f, tmax = trn(.5f / (float)n) / cosn(.5f / (float)n);
+    u32 h = 0x41u; for (int r = 0; r < RIBS; r++) h = mix_(h * 31u + p->h[0].dom[r] + ((u32)p->h[1].dom[r] << 8));
+    for (int r = 0; r < n; r++) {
+        h = mix_(h + 0x9E3779B1u); float off = monst ? ((float)(h >> 8 & 255u) / 255.f - .5f) * .55f : 0.f; ln[r] = monst ? .62f + .4f * (float)(h >> 20 & 255u) / 255.f : 1.f; if (monst && small) ln[r] += .06f;
+        tn[r] = ((float)r + off) / (float)n + 1.f; ux[r] = trn(tn[r]); uy[r] = -cosn(tn[r]);
+    }
     for (int k = 0; k <= 32; k++) {                                      /* the rib's outline, by the tangent of the angle from its middle */
         float t = tmax * (float)k / 32.f, a = t / (1.f + .28f * t * t) * .1591549f, c = cosn(a * (float)n * .5f); if (c < 0.f) c = 0.f;
-        lut[k] = R * (dep + (1.f - dep) * (c * (1.f - soft) + root(c) * soft));
+        lut[k] = dep + (1.f - dep) * (c * (1.f - soft) + root(c) * soft);
     }
-    int lit = at < 0 ? -1 : (at % (n * AREOLES)) >> 2, now_ = at < 0 ? -1 : at % (n * AREOLES), I = (int)R + 1;
-    for (int y = -I; y <= I; y++) for (int x = -I; x <= I; x++) {
-        float fx = (float)x, fy = (float)y, best = -1.f; int r = 0;
+    int lit = at < 0 ? -1 : rib_at(&l, (u32)at), a_ = at & 3, I = lim((int)(R * sx) + 2, 0, 46);
+#define SHAPE(x, y) shape_[((y) + 47) * 96 + (x) + 47]
+    for (int y = -I - 1; y <= I + 1; y++) for (int x = -I - 1; x <= I + 1; x++) {
+        float fx = (float)x / sx, fy = (float)y / sy, best = -1.f; int r = 0; if (crest) fy += trn((float)x / R * .8f) * R * .1f;
         for (int k = 0; k < n; k++) { float d = fx * ux[k] + fy * uy[k]; if (d > best) { best = d; r = k; } }
         float cr = fx * uy[r] - fy * ux[r]; if (cr < 0.f) cr = -cr;
         int k = best > 0.f ? (int)(cr / best / tmax * 32.f) : 0; if (k > 32) k = 32;
-        float e = lut[k], q = fx * fx + fy * fy; if (q >= e * e) continue;
-        int X_ = cx + x, Y_ = cy + y, c = ink;
-        if (q > (e - 1.3f) * (e - 1.3f)) dot(X_, Y_, c);
-        else if (r == lit && !((X_ + Y_) & 1)) dot(X_, Y_, c | D75);
-        else if ((big || R > 13.f) && !(X_ & 1) && !(Y_ & 1)) dot(X_, Y_, c | D30);
+        float e = lut[k] * R * ln[r]; if (monst && e < R * .52f) e = R * .52f;
+        SHAPE(x, y) = fx * fx + fy * fy < e * e ? (u8)(r + 1) : 0;
     }
+    for (int y = -I; y <= I; y++) for (int x = -I; x <= I; x++) {
+        int r = SHAPE(x, y) - 1, X_ = cx + x, Y_ = cy + y, even = !((X_ + Y_) & 1); if (r < 0) continue;
+        int pale = l.pale >> r & 1; if (varie && big && mix_((u32)((x + 64) >> 1) * 73u + (u32)((y + 64) >> 1) * 179u) % 9u == 0) pale ^= 1;
+        if (!SHAPE(x - 1, y) || !SHAPE(x + 1, y) || !SHAPE(x, y - 1) || !SHAPE(x, y + 1)) dot(X_, Y_, ink);
+        else if (r == lit && even) dot(X_, Y_, ink | D75);
+        else if (varie) { if (!pale && even) dot(X_, Y_, ink | D60); }
+        else if (!small && !(X_ & 1) && !(Y_ & 1)) dot(X_, Y_, ink | D30);
+    }
+#undef SHAPE
+    if (crest) for (float x = -.62f; x <= .62f; x += .6f / R) dot(rnd0((float)cx + x * R * sx), rnd0((float)cy + trn(x * (small ? 1.6f : 2.2f)) * R * (small ? .2f : .12f)), ink);      /* the ridge it grows along */
     static const float LEN[2][3] = {{1.6f, 3.1f, 4.6f}, {4.f, 8.5f, 14.f}};
     for (int r = 0; r < n; r++) {
         int loud = 1; for (int a = 0; a < AREOLES; a++) { int v = l.step[r][a] >> 4 & 3; if (v > loud) loud = v; }
-        if (R < 13.f && loud > 1) loud--;                             /* small, one spine or a pair */
-        float q = R * .955f, L = LEN[big][spines(p, &l, r)];
-        for (int j = 0; j < loud; j++) { float t = (float)r / (float)n + ((float)j - (float)(loud - 1) * .5f) * (R < 13.f ? .15f : .115f); ray((float)cx + ux[r] * q, (float)cy + uy[r] * q, trn(t), -cosn(t), L, now_ == r * AREOLES && l.step[r][0] >> 4 & 3 ? INK_W : ink); }
+        if (small && loud > 1) loud--; if (small && (crest || monst)) loud = 1;                                   /* small: one spine or a pair */
+        float e = R * (ln[r] < .52f ? .52f : ln[r]), q = e * .955f, L = LEN[big][spines(p, &l, r)] * (small && (crest || monst) ? .72f : 1.f), ox = ux[r] * sx, oy = uy[r] * sy;
+        for (int j = 0; j < loud; j++) { float t = tn[r] + ((float)j - (float)(loud - 1) * .5f) * (small ? .15f : .115f); ray((float)cx + ox * q, (float)cy + oy * q, trn(t), -cosn(t), L, r == lit && !a_ && l.step[r][0] >> 4 & 3 ? INK_W : ink); }
         for (int a = 0; a < AREOLES; a++) {
-            int v_ = l.step[r][a] >> 4 & 3, hit = now_ == r * AREOLES + a && v_, c = hit ? INK_W : v_ || R < 13.f ? ink : ink | D60, x, y;
-            q = R < 13.f && !hit ? 0.f : R * (.22f + .245f * (float)(3 - a)); x = rnd0((float)cx + ux[r] * q); y = rnd0((float)cy + uy[r] * q);
-            if (R < 13.f && !hit && (a != 3 || r)) continue;            /* small: a bare core, one dot at its middle */
+            int v_ = l.step[r][a] >> 4 & 3, hit = r == lit && a == a_ && v_, c = hit ? INK_W : v_ ? ink : ink | D60, x, y; if (small && !hit) continue;
+            q = e * (.22f + .245f * (float)(3 - a)); x = rnd0((float)cx + ox * q); y = rnd0((float)cy + oy * q);
             if (hit) rect(x - 1, y - 1, 3, 3, c); else dot(x, y, c);
         }
     }
+    if (small && !crest) dot(cx, cy, ink);                               /* small: a bare core, one dot at its middle */
 }

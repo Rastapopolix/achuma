@@ -8,10 +8,12 @@ typedef unsigned char u8; typedef unsigned int u32; typedef signed char i8;
 #define EXPORT(n) __attribute__((export_name(#n)))
 enum { RIBS = 8, AREOLES = 4, SOUND = 10, PLANTS = 128, PLAYERS = 4, VOICES = 14, BLOCK = 2048 };
 /* An areole: bits 0-3 degree + 4, bits 4-5 spine (0 none = a rest, 3 long = loud), bit 6 mutated in this generation */
+/* crest, by its bits: CREST and MONST show when both copies have them; VARIE is the mother's to give, and sits in the first copy only */
+enum { CREST = 1, MONST = 2, VARIE = 4 };
 typedef struct { u8 ribs, crest, dom[RIBS], step[RIBS][AREOLES], sdom, sound[SOUND]; } hap_t;      /* 53 bytes */
 typedef struct { hap_t h[2]; } plant_t;
 enum { S_RATIO, S_INDEX, S_IDEC, S_DECAY, S_ATT, S_FB, S_BODY, S_OCT, S_ACC, S_ECHO };
-typedef struct { u8 ribs, crest, carries, from[RIBS], step[RIBS][AREOLES], sound[SOUND], sfrom; } look_t;
+typedef struct { u8 ribs, crest, carries, from[RIBS], step[RIBS][AREOLES], sound[SOUND], sfrom, kind, pale, alt[SOUND]; } look_t;      /* kind: the three that show; pale: a variegated plant's ribs of the other sound, alt */
 
 #ifdef __wasm__
 void *memcpy(void *d, const void *s, unsigned long n) { u8 *a = d; const u8 *b = s; while (n--) *a++ = *b++; return d; }
@@ -33,9 +35,9 @@ static const founder_t F[] = {
  /* scopulicola: sparse and round */
  {5,0,{1,24,130,205,9,0,125,1,30,160},{{0,X,X,X},{X,X,3,X},{4,X,X,X},{X,X,X,1}},{{3,0,0,0},{0,0,2,0},{2,0,0,0},{0,0,0,2}},{"01010010","23232232"},{{0,0,2,0,-1,0,0,0},{0,0,-2,0,0,0,0,0}}},
  /* bridgesii: long leaps and long spines */
- {6,1,{3,135,65,155,0,60,20,2,170,120},{{0,X,X,9},{X,X,7,X},{5,X,X,0},{X,8,X,X}},{{3,0,0,3},{0,0,3,0},{3,0,0,2},{0,3,0,0}},{"01001010","23232232"},{{0,0,-1,1,0,0,-1,0},{0,0,0,1,-2,0,0,0}}},
+ {6,3,{3,135,65,155,0,60,20,2,170,120},{{0,X,X,9},{X,X,7,X},{5,X,X,0},{X,8,X,X}},{{3,0,0,3},{0,0,3,0},{3,0,0,2},{0,3,0,0}},{"01001010","23232232"},{{0,0,-1,1,0,0,-1,0},{0,0,0,1,-2,0,0,0}}},
  /* peruvianus: dense and bold */
- {8,0,{1,100,60,80,0,110,100,0,120,50},{{0,0,X,3},{0,X,4,3},{0,2,3,X},{X,0,5,4}},{{3,1,0,2},{3,0,2,1},{3,2,2,0},{0,2,3,1}},{"01010011","23232323"},{{0,0,0,2,0,0,-1,0},{0,0,0,0,2,0,-1,0}}},
+ {8,2,{1,100,60,80,0,110,100,0,120,50},{{0,0,X,3},{0,X,4,3},{0,2,3,X},{X,0,5,4}},{{3,1,0,2},{3,0,2,1},{3,2,2,0},{0,2,3,1}},{"01010011","23232323"},{{0,0,0,2,0,0,-1,0},{0,0,0,0,2,0,-1,0}}},
 };
 EXPORT(founders) int founders(void) { return (int)(sizeof F / sizeof F[0]); }
 static int lim(int v, int a, int b) { return v < a ? a : v > b ? b : v; }
@@ -47,7 +49,7 @@ EXPORT(founder) void founder(int i, int dst)
     for (int c = 0; c < 2; c++) {
         hap_t *h = &p->h[c];
         h->ribs = (u8)(c ? lim(f->ribs + (int)(rnd() >> 9) % 3 - 1, 4, 8) : f->ribs);
-        h->crest = (u8)(c && f->crest2);
+        h->crest = c ? f->crest2 : 0;
         for (int r = 0; r < RIBS; r++) {
             int k = f->form[c][r] - '0';
             h->dom[r] = (u8)((c ? 20 : 110) + (int)(rnd() >> 8) % 110);   /* the first copy usually shows: the species' own tune */
@@ -90,7 +92,7 @@ static void gamete(const plant_t *p, hap_t *o, int mut)
         }
     }
     c = (int)(rnd() >> 9) & 1;
-    o->crest = p->h[c].crest; if (chance(mut) && chance(3)) o->crest = 1;
+    o->crest = p->h[c].crest & CREST; if (chance(mut) && chance(3)) o->crest = 1;
     if (chance(mut) && chance(20)) o->ribs = (u8)lim(o->ribs + ((rnd() >> 9) & 1 ? 1 : -1), 4, 8);
     o->sdom = p->h[c].sdom;
     for (int g = 0; g < SOUND; g++) {
@@ -105,13 +107,16 @@ EXPORT(cross) void cross(int mother, int father, int dst, u32 seed, int mut)
     plant_t k; rng = seed ? seed : 1; for (int i = 0; i < 8; i++) rnd();
     gamete(&plants[mother], &k.h[0], mut); gamete(&plants[father], &k.h[1], mut);
     if (k.h[0].sdom == k.h[1].sdom) { u8 *d = &k.h[(rnd() >> 9) & 1].sdom; if (*d < 255) (*d)++; else k.h[0].sdom--; }  /* a tie: a coin toss, kept */
+    /* drawn last, so that a seed from before these two still gives the plant it gave */
+    for (int i = 0; i < 2; i++) { const plant_t *p = &plants[i ? father : mother]; k.h[i].crest |= p->h[(rnd() >> 9) & 1].crest & MONST; if (chance(mut) && chance(3)) k.h[i].crest |= MONST; }
+    int coin = (int)(rnd() >> 9) & 1; if (((plants[mother].h[0].crest & VARIE) && coin) || (chance(mut) && chance(10))) k.h[0].crest |= VARIE;     /* half of a variegated mother's seedlings; a father gives none */
     plants[dst] = k;
 }
 static void express(const plant_t *p, look_t *l)
 {
     const hap_t *m = &p->h[0], *f = &p->h[1];
     l->ribs = (u8)((m->ribs + f->ribs + 1) >> 1);
-    l->crest = m->crest && f->crest; l->carries = m->crest != f->crest;                    /* crested: both copies needed */
+    l->kind = (u8)((m->crest & f->crest & (CREST | MONST)) | (m->crest & VARIE)); l->crest = l->kind & CREST; l->carries = (m->crest ^ f->crest) & 1;                    /* crested: both copies needed */
     for (int r = 0; r < RIBS; r++) {
         int w = f->dom[r] > m->dom[r]; l->from[r] = (u8)w;
         for (int a = 0; a < AREOLES; a++) l->step[r][a] = p->h[w].step[r][a];
@@ -119,6 +124,12 @@ static void express(const plant_t *p, look_t *l)
     int w = f->sdom > m->sdom; l->sfrom = (u8)w;
     for (int g = 0; g < SOUND; g++)
         l->sound[g] = g == S_RATIO || g == S_OCT ? p->h[w].sound[g] : (u8)((m->sound[g] * (w ? 2 : 3) + f->sound[g] * (w ? 3 : 2)) / 5);
+    l->pale = 0; for (int g = 0; g < SOUND; g++) l->alt[g] = l->sound[g];
+    if (l->kind & VARIE) {                                                                   /* two tissues in one plant: each rib keeps its parent's sound, unblended */
+        for (int r = 0; r < l->ribs; r++) if (l->from[r] != w) l->pale |= (u8)(1 << r);
+        if (!l->pale || l->pale == (1 << l->ribs) - 1) l->pale = (u8)(0x5A & ((1 << l->ribs) - 1));
+        for (int g = 0; g < SOUND; g++) { l->sound[g] = p->h[w].sound[g]; l->alt[g] = p->h[1 - w].sound[g]; }
+    }
     int any = 0; for (int r = 0; r < l->ribs; r++) for (int a = 0; a < AREOLES; a++) any |= l->step[r][a] & 0x30;
     if (!any) l->step[0][0] = 0x24;                                                          /* never a silent plant */
 }
@@ -128,7 +139,7 @@ EXPORT(plant_size) int plant_size(void) { return (int)sizeof(plant_t); }
 /* A code from outside can hold anything: bring every gene into range before it is used */
 EXPORT(tidy) void tidy(int i)
 {
-    for (int c = 0; c < 2; c++) { hap_t *h = &plants[i].h[c]; h->ribs = (u8)lim(h->ribs, 4, 8); h->crest &= 1; h->sound[S_RATIO] %= 7; h->sound[S_OCT] &= 3;
+    for (int c = 0; c < 2; c++) { hap_t *h = &plants[i].h[c]; h->ribs = (u8)lim(h->ribs, 4, 8); h->crest &= c ? 3 : 7; h->sound[S_RATIO] %= 7; h->sound[S_OCT] &= 3;
         for (int r = 0; r < RIBS; r++) for (int a = 0; a < AREOLES; a++) h->step[r][a] &= 0x7F; }
 }
 
@@ -154,7 +165,7 @@ EXPORT(tune) void tune(int k, int s) { key = k; scale = s; }
 static void load(int p, int slot)                                /* a plant to a player, its knobs over what was bred */
 {
     static const u8 G[4] = {S_ACC, S_INDEX, S_DECAY, S_ECHO}; look_t *l = &pl[p].l; express(&plants[slot], l); pl[p].slot = slot; pl[p].next = 0;
-    for (int k = 1; k < 4; k++) if (pl[p].trim[k]) l->sound[G[k]] = (u8)lim(l->sound[G[k]] + (pl[p].trim[k] - 51) * 5 / 2, 0, 255);     /* (kept as value + 1; 0: never set) */
+    for (int k = 1; k < 4; k++) if (pl[p].trim[k]) { int d = (pl[p].trim[k] - 51) * 5 / 2; l->sound[G[k]] = (u8)lim(l->sound[G[k]] + d, 0, 255); l->alt[G[k]] = (u8)lim(l->alt[G[k]] + d, 0, 255); }     /* (kept as value + 1; 0: never set) */
 }
 EXPORT(play) void play(int p, int slot, int on) { if (on) load(p, slot); pl[p].slot = slot; pl[p].on = on; }
 static void play_soon(int p, int slot) { if (run && pl[p].on) pl[p].next = slot + 1; else { load(p, slot); pl[p].on = 1; } }
@@ -166,9 +177,17 @@ static int pitch(int deg, int oct)
     int n = SN[scale], o = 0; while (deg < 0) { deg += n; o--; } while (deg >= n) { deg -= n; o++; }
     return lim(36 + key + 12 * (o + oct) + SC[scale][deg], 0, 127);
 }
-static void note(const look_t *l, int deg, int spine, int p, float soft)
+/* the rib that sounds at a step. A monstrose plant has lost its order: after the first, its ribs come differently each time round */
+static int rib_at(const look_t *l, u32 at)
 {
-    voice_t *o = &v[nextv]; nextv = (nextv + 1) % VOICES; const u8 *g = l->sound;
+    u32 n = l->ribs, k = at / AREOLES % n, h = at / (n * AREOLES) * 0x9E3779B1u + 0x2C1B3C6Du; if (!(l->kind & MONST) || !k) return (int)k;
+    u8 o[RIBS]; for (u32 i = 0; i < n; i++) o[i] = (u8)i;
+    for (u32 i = n - 1; i > 1; i--) { h ^= h >> 15; h *= 0x2C1B3C6Du; h ^= h >> 13; u32 j = 1 + (h >> 8) % i; u8 t = o[i]; o[i] = o[j]; o[j] = t; }
+    return o[k];
+}
+static void note(const u8 *g, int deg, int spine, int p, float soft)
+{
+    voice_t *o = &v[nextv]; nextv = (nextv + 1) % VOICES;
     float f = semi[pitch(deg, 1 + g[S_OCT] + pl[p].oct)] / rate * 4294967296.f, vel = (float)spine * (1.f / 3.f) * soft, lv = pl[p].trim[0] ? (float)(pl[p].trim[0] - 1) * .02f : 1.f;
     if (f > 1.6e9f) f = 1.6e9f;
     float fm = f * RATIO[g[S_RATIO]]; if (fm > 2.0e9f) fm = 2.0e9f;
@@ -184,10 +203,10 @@ static void tick(void)
 {
     for (int p = 0; p < PLAYERS; p++) if (pl[p].on) {
         if (pl[p].next && !(step & 3)) load(p, pl[p].next - 1);
-        const look_t *l = &pl[p].l; int n = (int)(step % (u32)(l->ribs * AREOLES)), s = l->step[n >> 2][n & 3], spine = (s >> 4) & 3;
+        const look_t *l = &pl[p].l; int r = rib_at(l, step), s = l->step[r][step & 3], spine = (s >> 4) & 3;
         if (!spine) continue;
-        int d = (s & 15) - 4; note(l, d, spine, p, 1.f);
-        if (l->crest) { note(l, d + 2, spine, p, .7f); note(l, d + 4, spine, p, .55f); }            /* the tip fans out: a cluster */
+        const u8 *g = l->pale >> r & 1 ? l->alt : l->sound; int d = (s & 15) - 4; note(g, d, spine, p, 1.f);
+        if (l->crest) { note(g, d + 2, spine, p, .7f); note(g, d + 4, spine, p, .55f); }            /* the tip fans out: a cluster */
     }
     step++;
 }

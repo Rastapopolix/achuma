@@ -19,6 +19,11 @@ static int gen_of(int s) { return s < FOUND ? 0 : S.gen[s - KEPT0]; }
 static int exists(int s) { return s < FOUND || (s < SLOTS && S.num[s - KEPT0]); }
 static int nudge(int s, int d) { for (int k = 1; k <= SLOTS; k++) { int q = s + d * k; if (q < 0 || q >= SLOTS) return s; if (exists(q)) return q; } return s; }
 static void told(const char *s) { say_ = s; say_t = 1.6f; }
+static void kin(int s)                                                  /* what is rare about a plant, said when it is chosen */
+{
+    static const char *const W[8] = {"", "CRESTED", "MONSTROSE", "CREST, MONSTROSE", "VARIEGATED", "CRESTED, VARIEGATED", "MONSTR, VARIEGATED", "CREST MONSTR VARIEG"};
+    look_t l; express(&plants[s], &l); if (l.kind) told(W[l.kind & 7]); else say_t = 0.f;
+}
 static void keepu(void) { if (un == UNDOS) { for (int i = 1; i < UNDOS; i++) U[i - 1] = U[i]; un--; } U[un++] = S; }
 
 static void put(void)                                                   /* the bed's plants to where the engine reads them */
@@ -38,7 +43,7 @@ static void sow(void)
     if (S.mum == S.dad) { told("TWO PLANTS, PLEASE"); return; }
     keepu(); int a = gen_of(S.mum), b = gen_of(S.dad); S.tgen = (u8)lim((a > b ? a : b) + 1, 1, 99); S.tm = S.mum; S.tf = S.dad;
     for (int k = 0; k < 8; k++) { stir_ = stir_ * 1664525u + 1013904223u + (u32)(now_t * 1000.f); cross(S.mum, S.dad, TRAY0 + k, stir_ >> 3 | 1u, mut); S.tray[k] = plants[TRAY0 + k]; S.ts[k] = T_NEW; S.tslot[k] = 0; }
-    S.cur = 0; page_ = PG_TRAY; sound();
+    S.cur = 0; page_ = PG_TRAY; sound(); kin(TRAY0);
 }
 static void keep(void)
 {
@@ -72,12 +77,12 @@ EXPORT(enc) void enc(int e, int d)
     if (e == 0) { page_ = lim(page_ + s, 0, 3); hot_t = 0.f; sound(); return; }
     if (e == 1) { if (page_ == PG_PLANT) { who = lim(who + s, 0, PLAYERS - 1); } else if (page_ == PG_CROSS) S.dad = (u8)nudge(S.dad, s); return; }
     if (e == 2) {
-        if (page_ == PG_PLANT) { if (!S.on[who]) { if (s > 0) S.on[who] = 1; } else if (s < 0 && !S.slot[who] && who) S.on[who] = 0; else S.slot[who] = (u8)nudge(S.slot[who], s); sound(); }     /* (below the first plant: off) */
-        else if (page_ == PG_CROSS) S.mum = (u8)nudge(S.mum, s); else if (page_ == PG_TRAY && S.ts[0]) { S.cur = (u8)lim(S.cur + s, 0, 7); sound(); }
+        if (page_ == PG_PLANT) { if (!S.on[who]) { if (s > 0) S.on[who] = 1; } else if (s < 0 && !S.slot[who] && who) S.on[who] = 0; else S.slot[who] = (u8)nudge(S.slot[who], s); sound(); kin(S.slot[who]); }     /* (below the first plant: off) */
+        else if (page_ == PG_CROSS) S.mum = (u8)nudge(S.mum, s); else if (page_ == PG_TRAY && S.ts[0]) { S.cur = (u8)lim(S.cur + s, 0, 7); sound(); kin(TRAY0 + S.cur); }
         return;
     }
     int k = e - 3; if (k < 0 || k > 3) return;
-    if (page_ == PG_TRAY) { if (!k && S.ts[0]) { S.cur = (u8)lim(S.cur + s, 0, 7); sound(); } return; }
+    if (page_ == PG_TRAY) { if (!k && S.ts[0]) { S.cur = (u8)lim(S.cur + s, 0, 7); sound(); kin(TRAY0 + S.cur); } return; }
     hot = k; hot_t = 1.6f;
     if (page_ == PG_PLANT) trim(k, d);
     else if (page_ == PG_CROSS) { if (!k) S.mum = (u8)nudge(S.mum, s); else if (k == 1) S.dad = (u8)nudge(S.dad, s); else if (k == 2) mut = lim(mut + d, 0, 100); else if (s > 0) sow(); }
@@ -102,7 +107,7 @@ EXPORT(key_) void key_(int k, int on)
 {
     if (!on) return;
     touch_();
-    if (page_ == PG_TRAY) { for (int i = 0; i < 8; i++) if (WHITE8[i] == k && S.ts[i]) { S.cur = (u8)i; sound(); if (!run) go(1); } return; }
+    if (page_ == PG_TRAY) { for (int i = 0; i < 8; i++) if (WHITE8[i] == k && S.ts[i]) { S.cur = (u8)i; sound(); kin(TRAY0 + i); if (!run) go(1); } return; }
     key = (k + 5) % 12; hot = 1; if (page_ == PG_LAND) hot_t = 1.6f; else { static char m[8]; int n = 0; for (const char *c = "KEY "; *c; c++) m[n++] = *c; for (const char *c = KEYN[key]; *c; c++) m[n++] = *c; m[n] = 0; told(m); }     /* key 0 is F */
 }
 
