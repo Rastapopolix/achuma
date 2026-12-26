@@ -138,7 +138,7 @@ static void flower(int x0, int y0, int x, int y, float o, float turn, int side)
     if (o > .5f) { rect(x - 2, y - 2, 5, 4, INK_G | D45); rect(x - 1, y - 2, 3, 1, 0); dot(x - 2, y, INK_M); dot(x, y, INK_M); dot(x + 2, y, INK_M); rect(x - 1, y + 1, 3, 1, INK_M); dot(x + 1, y + 2, INK_M); }
 }
 /* by day a flower is shut (Theo, with his own in front of him): a long scaly stalk, woolly where it leaves the plant, leaning out and up to a pointed
- * bud with a brown tip. steep: 0 leans out, 1 nearly upright; n: how long */
+ * bud with a reddish tip, green scales running up into it. steep: 0 leans out, 1 nearly upright; n: how long */
 static void closed(int x0, int y0, int side, int n, float steep, float o)
 {
     int room = side > 0 ? 117 - x0 : x0 - 2; float ux = .9f - .45f * steep, uy, x = (float)x0, y = (float)y0;
@@ -149,7 +149,7 @@ static void closed(int x0, int y0, int side, int n, float steep, float o)
         float t = (float)q / (float)n, k = t < .45f ? 1.f + t * .7f : t < .62f ? 1.3f + (t - .45f) * 6.f : 2.4f * (1.f - t) / .38f; int X_ = rnd0(x), h = rnd0(k);
         if (!pass) rect(X_ - 1, rnd0(y) - h - 1, 3, 2 * h + 3, 0);          /* clear of what is behind */
         else {
-            for (int j = -h; j <= h; j++) { int edge = j == -h || j == h, tip = t > .6f; dot(X_, rnd0(y) + j, tip ? edge || q == n ? INK_M : INK_M | D60 : edge ? INK_G : (q + j) & 1 ? INK_G | D60 : INK_G); }
+            for (int j = -h; j <= h; j++) { int edge = j == -h || j == h, tip = t > .6f; dot(X_, rnd0(y) + j, tip ? t < .74f && ((q + j) & 1) ? INK_G : edge || q == n ? INK_X : INK_X | D60 : edge ? INK_G : (q + j) & 1 ? INK_G | D60 : INK_G); }
             if (t < .5f && q % 3 == 1) dot(X_, rnd0(y) + (q & 1 ? h + 1 : -h - 1), INK_G | D60);
         }
         x += ux * (float)side; y -= uy * (.55f + .8f * t);
