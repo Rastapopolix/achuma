@@ -52,6 +52,42 @@ static float side_(float dy, float hw, int h, int club)
     if (club) { float u = (dy / (float)h - .24f) / .46f; u = u < 0.f ? 0.f : u > 1.f ? 1.f : u; k *= 1.f - .13f * u * u * (3.f - 2.f * u); }
     return k;
 }
+/* monstrose: still a column, but its growth has lost the pattern (Theo: not globes on top of each other). Down each side go knobs of any length, each
+ * bulging out to a notch, never the same left and right; the ribs stop, start again and slip sideways; the areoles fall anywhere */
+static void monst_(int cx, int base, int h, float hw, const look_t *l, int spiny, u32 z, int dim)
+{
+    int top = base - h, g = INK_G | dim, d = INK_G | (dim ? dim : D60); i8 in[2][128]; if (h > 120) h = 120;
+    for (int e = 0; e < 2; e++) for (int i = 0, q = e; i <= h; q++) {                     /* e: left, right */
+        u32 r = mix_(z + (u32)(q * 7 + e * 101)); int len = 5 + (int)(r % 8); float out = -.3f + .8f * (float)((r >> 8) % 4);
+        for (int j = 0; j < len && i <= h; j++, i++) {
+            float k = hw * side_((float)i, hw, h, 0) + ((float)i < hw * .9f ? 0.f : j == 0 ? -1.4f : j == 1 || j == len - 1 ? out * .4f - .3f : out);
+            int v = rnd0(k < 1.f ? 1.f : k), was = i ? in[e][i - 1] : v; if ((float)i > hw * .9f) v = lim(v, was - 2, was + 1);          /* rounded, not cut square */
+            in[e][i] = (i8)v;
+        }
+    }
+    for (int i = 0; i <= h; i++) {
+        int x0 = cx - in[0][i], x1 = cx + in[1][i], p0 = i ? cx - in[0][i - 1] : cx, p1 = i ? cx + in[1][i - 1] : cx;
+        for (int x = x0; x <= x1; x++) dot(x, top + i, x == x0 || x == x1 || !i || x < p0 || x > p1 ? g : (l->kind & VARIE) && x > cx && ((x ^ i) & 1) ? d : 0);
+        for (int x = p0; x < x0; x++) dot(x, top + i, g);                                 /* the notch, closed */
+        for (int x = p1; x > x1; x--) dot(x, top + i, g);
+    }
+    int n = hw < 5.f ? 1 : hw < 8.f ? 2 : 3;
+    for (int k = 0; k < n; k++) {
+        int x = cx + rnd0(((float)k - (float)(n - 1) * .5f) * hw * 1.9f / (float)(n + 1));
+        for (int i = 3 + (int)(mix_(z + (u32)k * 53u) % 5), q = 0; i < h; q++) {
+            u32 r = mix_(z + (u32)(k * 977 + q * 31)); int len = 6 + (int)(r % 11), to = x + ((r >> 8) & 1 ? 1 : -1) * (1 + (int)((r >> 9) & 1)), c_ = cx + rnd0(((float)k - (float)(n - 1) * .5f) * hw * 1.9f / (float)(n + 1));
+            for (int j = 0; j < len && i < h; j++, i++) if (x > cx - in[0][i] + 1 && x < cx + in[1][i] - 1) dot(x, top + i, d);
+            if (i < h - 2 && x > cx - in[0][i] + 2 && x < cx + in[1][i] - 2) dot(x + ((r >> 10) & 1 ? 2 : -2), top + i - (int)(r >> 12) % 4, g);          /* an areole where it broke */
+            i += (int)(r >> 16) % 4; if (to > c_ + 2 || to < c_ - 2) to = c_; x = to;
+        }
+    }
+    if (spiny) for (int e = 0; e < 2; e++) for (int i = 6 + 3 * e, q = 0; i < h - 1; q++) {
+        u32 r = mix_(z + (u32)(q * 19 + e * 401 + 7)); int s_ = e ? 1 : -1, x = cx + s_ * in[e][i], m = spiny > 1 ? 3 : 2;
+        for (int j = 1; j <= m; j++) dot(x + s_ * j, top + i - ((r & 1) ? j - 1 : 0), g);
+        dot(x + s_ * 2, top + i + 2, g); if (r & 2) dot(x + s_, top + i - 2, g);
+        i += 7 + (int)(r >> 4) % 8;
+    }
+}
 /* a plant from the side: as wide as its sound is full, its spines those of its species. grow: 0..1 */
 static void column(int cx, int base, int hh, int w, const plant_t *p, float grow, int dim)
 {
@@ -60,7 +96,8 @@ static void column(int cx, int base, int hh, int w, const plant_t *p, float grow
     int top = base - h, g = INK_G | dim, d = INK_G | (dim ? dim : D60); float hw = (float)w * .5f, prev = 0.f;
     if (h < 3) return;
     if (l.kind & CREST) { crest_(cx, base, h, &l, sunken(p) ? 0 : 1 + spines(p, &l, 0), mix_((u32)p->h[0].dom[1] * 31u + p->h[1].dom[2] + 7u), dim); return; }
-#define SIDE(y) (hw * side_((float)((y) - top), hw, h, club) + (l.kind & MONST ? 1.8f * trn((float)((y) - top) * .062f) * ((y) > top + 3 ? 1.f : 0.f) : 0.f))
+    if (l.kind & MONST) { monst_(cx, base, h, hw, &l, sunken(p) ? 0 : 1 + (sp == 2), mix_((u32)p->h[0].dom[1] * 31u + p->h[1].dom[2] + 7u), dim); return; }
+#define SIDE(y) (hw * side_((float)((y) - top), hw, h, club))
     for (int y = top; y <= base; y++) {
         float k = SIDE(y); int x0 = rnd0((float)cx - k), x1 = rnd0((float)cx + k), e = rnd0(prev);
         for (int x = x0; x <= x1; x++) dot(x, y, x == x0 || x == x1 || y == top || (y < top + 5 && (x > cx + e || x < cx - e)) ? g : (l.kind & VARIE) && x > cx && ((x ^ y) & 1) ? d : 0);
@@ -75,7 +112,7 @@ static void column(int cx, int base, int hh, int w, const plant_t *p, float grow
     /* in outline, an open cluster at each areole, its spines at different angles (Theo): bridgesii's leads with one long one, peruvianus' are
      * a star, the rest have short ones, and pure scopulicola's are sunk. Dot by dot: rays this short only clot */
     static const i8 BR[] = {1,0, 2,-1, 3,-1, 4,-2, 5,-2, 1,-2, 2,-3, 2,1, 3,2, 1,3}, PE[] = {1,0, 2,0, 3,0, 4,0, 1,-2, 2,-3, 3,-4, 1,2, 2,3, 3,4}, SH[] = {1,0, 2,-1, 2,1};
-    const i8 *sh = l.kind & MONST || sp < 2 ? SH : brush ? PE : BR; int ns = sh == SH ? 3 : 10;
+    const i8 *sh = sp < 2 ? SH : brush ? PE : BR; int ns = sh == SH ? 3 : 10;
     for (int e = -1; e <= 1 && !sunken(p); e += 2) for (int y = base - (e > 0 ? 4 : 8); y > top + 4; y -= 9) for (int q = 0; q < ns; q++) dot(cx + e * (rnd0(SIDE(y)) + sh[2 * q]), y + sh[2 * q + 1], g);
 #undef SIDE
 }
