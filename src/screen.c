@@ -80,13 +80,14 @@ static void draw_crest(int cx, int cy, float R, const plant_t *p, const look_t *
 #undef EDGE
 #undef ARCH
 }
-/* MONSTROSE: ribs of any length, out of line. VARIEGATED: some ribs pale and some dark, with flecks where they meet. */
+/* The rest, after Theo's photographs of his own plants (2026-12-27): fat petals, a groove in every valley, all meeting at the growing point.
+ * MONSTROSE: a swollen lump, ribs of any length and out of line, a crease across it. VARIEGATED: some ribs pale and some dark, with flecks where they meet. */
 static void draw_plant(int cx, int cy, float R, const plant_t *p, int at, int ink)
 {
     look_t l; express(p, &l); if (l.kind & CREST) { draw_crest(cx, cy, R, p, &l, at, ink); return; }
     int n = l.ribs, big = R > 25.f, small = R < 13.f, monst = l.kind & MONST, varie = l.kind & VARIE; { float z = size_of(&l); R *= small && monst && z < .95f ? .95f : z; }
     float ux[RIBS], uy[RIBS], tn[RIBS], ln[RIBS], lut[33];
-    float body = (float)lim(l.sound[S_BODY], 0, 125), dep = .64f + .0016f * body, soft = body * .008f, tmax = trn(.5f / (float)n) / cosn(.5f / (float)n);
+    float body = (float)lim(l.sound[S_BODY], 0, 125), point = body < 95.f ? 0.f : (body - 95.f) / 30.f, dep = monst ? .8f : .6f + .0016f * body - .05f * point, tmax = trn(.5f / (float)n) / cosn(.5f / (float)n);
     u32 h = 0x41u; for (int r = 0; r < RIBS; r++) h = mix_(h * 31u + p->h[0].dom[r] + ((u32)p->h[1].dom[r] << 8));
     for (int r = 0; r < n; r++) {
         h = mix_(h + 0x9E3779B1u); float off = monst ? ((float)(h >> 8 & 255u) / 255.f - .5f) * .55f : 0.f; ln[r] = monst ? .62f + .4f * (float)(h >> 20 & 255u) / 255.f : 1.f; if (monst && small) ln[r] += .06f;
@@ -94,7 +95,7 @@ static void draw_plant(int cx, int cy, float R, const plant_t *p, int at, int in
     }
     for (int k = 0; k <= 32; k++) {                                      /* the rib's outline, by the tangent of the angle from its middle */
         float t = tmax * (float)k / 32.f, a = t / (1.f + .28f * t * t) * .1591549f, c = cosn(a * (float)n * .5f); if (c < 0.f) c = 0.f;
-        lut[k] = dep + (1.f - dep) * (c * (1.f - soft) + root(c) * soft);
+        lut[k] = dep + (1.f - dep) * (root(c) * (1.f - point) + (1.f - (float)k / 32.f) * point);      /* a round petal with a sharp valley, or, roundest in sound, the pointed star of scopulicola */
     }
     int lit = at < 0 ? -1 : rib_at(&l, (u32)at), a_ = at & 3, I = lim((int)R + 2, 0, 46);
 #define SHAPE(x, y) shape_[((y) + 47) * 96 + (x) + 47]
@@ -103,28 +104,29 @@ static void draw_plant(int cx, int cy, float R, const plant_t *p, int at, int in
         for (int k = 0; k < n; k++) { float d = fx * ux[k] + fy * uy[k]; if (d > best) { best = d; r = k; } }
         float cr = fx * uy[r] - fy * ux[r]; if (cr < 0.f) cr = -cr;
         int k = best > 0.f ? (int)(cr / best / tmax * 32.f) : 0; if (k > 32) k = 32;
-        float e = lut[k] * R * ln[r]; if (monst && e < R * .52f) e = R * .52f;
+        float e = lut[k] * R * ln[r]; if (monst && e < R * .58f) e = R * .58f;
         SHAPE(x, y) = fx * fx + fy * fy < e * e ? (u8)(r + 1) : 0;
     }
     for (int y = -I; y <= I; y++) for (int x = -I; x <= I; x++) {
-        int r = SHAPE(x, y) - 1, X_ = cx + x, Y_ = cy + y, even = !((X_ + Y_) & 1); if (r < 0) continue;
+        int c = SHAPE(x, y), r = c - 1, X_ = cx + x, Y_ = cy + y, even = !((X_ + Y_) & 1); if (r < 0) continue;
         int pale = l.pale >> r & 1; if (varie && big && mix_((u32)((x + 64) >> 1) * 73u + (u32)((y + 64) >> 1) * 179u) % 9u == 0) pale ^= 1;
         if (!SHAPE(x - 1, y) || !SHAPE(x + 1, y) || !SHAPE(x, y - 1) || !SHAPE(x, y + 1)) dot(X_, Y_, ink);
         else if (r == lit && even) dot(X_, Y_, ink | D75);
-        else if (varie) { if (!pale && even) dot(X_, Y_, ink | D60); }
-        else if (!small && !(X_ & 1) && !(Y_ & 1)) dot(X_, Y_, ink | D30);
+        else if (!small && (SHAPE(x + 1, y) != c || SHAPE(x, y + 1) != c) && (!monst || x * x + y * y > (int)(R * R * .3f))) dot(X_, Y_, ink | D75);      /* the grooves, a star from the growing point; monstrose, only near the rim */
+        else if (varie && !pale && even) dot(X_, Y_, ink | D60);
     }
 #undef SHAPE
+    if (monst) { float sl = ((float)(h & 255u) / 255.f - .5f) * .9f; for (float x = -.5f; x <= .5f; x += .5f / R) dot(rnd0((float)cx + x * R), rnd0((float)cy + (x * sl + trn(x + .25f) * .09f) * R), ink); }      /* and a crease across it, like lips */
     for (int r = 0; r < n; r++) {
         int loud = 1; for (int a = 0; a < AREOLES; a++) { int v = l.step[r][a] >> 4 & 3; if (v > loud) loud = v; }
         if (small && loud > 1) loud--; if (small && monst) loud = 1;                                   /* small: one spine or a pair */
-        float e = R * (ln[r] < .52f ? .52f : ln[r]), q = e * .955f, L = LEN[big][spines(p, &l, r)] * (small && monst ? .72f : 1.f), ox = ux[r], oy = uy[r];
+        float e = R * (ln[r] < .58f ? .58f : ln[r]), q = e * .955f, L = LEN[big][spines(p, &l, r)] * (small && monst ? .72f : 1.f), ox = ux[r], oy = uy[r];
         for (int j = 0; j < loud; j++) { float t = tn[r] + ((float)j - (float)(loud - 1) * .5f) * (small ? .15f : .115f); ray((float)cx + ox * q, (float)cy + oy * q, trn(t), -cosn(t), L, r == lit && !a_ && l.step[r][0] >> 4 & 3 ? INK_W : ink); }
         for (int a = 0; a < AREOLES; a++) {
             int v_ = l.step[r][a] >> 4 & 3, hit = r == lit && a == a_ && v_, c = hit ? INK_W : v_ ? ink : ink | D60, x, y; if (small && !hit) continue;
             q = e * (.22f + .245f * (float)(3 - a)); x = rnd0((float)cx + ox * q); y = rnd0((float)cy + oy * q);
-            if (hit) rect(x - 1, y - 1, 3, 3, c); else dot(x, y, c);
+            if (hit) rect(x - 1, y - 1, 3, 3, c); else { dot(x, y, c); if (!a && !small) { dot(x - 1, y, ink); dot(x + 1, y, ink); dot(x, y - 1, ink); dot(x, y + 1, ink); } }      /* (the areole its spines stand in) */
         }
     }
-    if (small) dot(cx, cy, ink);                               /* small: a bare core, one dot at its middle */
+    if (small && !monst) dot(cx, cy, ink);
 }
