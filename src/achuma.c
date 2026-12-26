@@ -119,6 +119,9 @@ EXPORT(cross) void cross(int mother, int father, int dst, u32 seed, int mut)
     /* drawn last, so that what is drawn above never moves */
     for (int i = 0; i < 2; i++) { const plant_t *p = &plants[i ? father : mother]; k.h[i].crest |= p->h[(rnd() >> 9) & 1].crest & MONST; if (chance(mut) && chance(3)) k.h[i].crest |= MONST; }
     int coin = (int)(rnd() >> 9) & 1; if (((plants[mother].h[0].crest & VARIE) && coin) || (chance(mut) && chance(10))) k.h[0].crest |= VARIE;     /* half of a variegated mother's seedlings; a father gives none */
+    /* rare finds (Theo): from parents that only carry it, one in three that would show it does, about 1 in 12 in all; the others lose one copy and carry
+     * it on. A parent that shows it passes it on in full */
+    for (int b = CREST; b <= MONST; b++) if ((k.h[0].crest & k.h[1].crest & b) && !(plants[mother].h[0].crest & plants[mother].h[1].crest & b) && !(plants[father].h[0].crest & plants[father].h[1].crest & b) && !chance(33)) k.h[(rnd() >> 9) & 1].crest &= (u8)~b;
     plants[dst] = k;
 }
 static void express(const plant_t *p, look_t *l)

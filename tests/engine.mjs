@@ -12,14 +12,15 @@ for(let k=0;k<600;k++){const a=k%4,b=(k+1+(k>>2)%3)%4;e.cross(a,b,20,k*31+7,0);c
 // the same seed gives the same plant
 e.cross(0,1,21,99,20);e.cross(0,1,22,99,20);assert.deepEqual(raw(21),raw(22));
 const share=(n,f)=>{let c=0;for(let k=0;k<n;k++)c+=f(k);return 100*c/n};
-const cr=share(4000,k=>{e.cross(0,2,23,k*97+3,0);return see(23).crest});assert(cr>21&&cr<29,`crested ${cr}%`);
+const cr=share(4000,k=>{e.cross(0,2,23,k*97+3,0);return see(23).crest});assert(cr>6&&cr<11,`crested ${cr}%`);
 const fa=share(4000,k=>{e.cross(2,1,23,k*97+3,0);return see(23).lead});assert(fa>45&&fa<55,`the father leads ${fa}%`);
 // Theo's rib counts, 2026-12-27: each species' own seedlings, and the ends of a range uncommon
 const LIM=[[5,9],[4,7],[4,6],[6,9]],tab=(a,b,n=8000)=>{const t=Array(10).fill(0);for(let k=0;k<n;k++){e.cross(a,b,23,k*97+3,k&1?60:0);t[see(23).ribs]+=100/n}return t};
 for(let s=0;s<4;s++){const t=tab(s,s);t.forEach((v,r)=>assert.equal(v>0,r>=LIM[s][0]&&r<=LIM[s][1],`species ${s}, ${r} ribs: ${v}%`));console.log('  '+['pachanoi','scopulicola','bridgesii','peruvianus'][s].padEnd(12)+t.map((v,r)=>v?`${r}: ${v.toFixed(0)}%`:'').filter(Boolean).join('  '))}
 {const t=tab(0,0),h=tab(1,2);assert(t[8]+t[9]<15&&tab(1,1)[4]<10&&tab(2,2)[4]<12);assert(h[4]>1&&h[4]<8,`4 ribs in scopulicola x bridgesii: ${h[4]}%`)}
 const kind=(a,b,k,mu=0)=>{e.cross(a,b,23,k*97+3,mu);return see(23).kind};
-const mo=share(4000,k=>kind(2,3,k)>>1&1);assert(mo>21&&mo<29,`monstrose ${mo}%`);assert.equal(share(4000,k=>kind(1,3,k)),0,'nothing rare where neither or one carries it');
+const mo=share(4000,k=>kind(2,3,k)>>1&1);assert(mo>6&&mo<11,`monstrose ${mo}%`);assert.equal(share(4000,k=>kind(1,3,k)),0,'nothing rare where neither or one carries it');
+{const q=e.plant(30);e.cross(2,3,30,5,0);for(const h of[1,59])mem()[q+h]|=2;const sh=share(4000,k=>kind(30,3,k)>>1&1),both=share(1000,k=>kind(30,30,k)>>1&1);assert(sh>45&&sh<55,`one parent shows it ${sh}%`);assert.equal(both,100,'two that show it')}
 const fresh=share(20000,k=>kind(0,1,k,20)>>2);assert(fresh>1.2&&fresh<3,`variegated by chance ${fresh}%`);
 {const q=e.plant(30);e.cross(0,1,30,5,0);mem()[q+1]|=4;const mum=share(4000,k=>kind(30,1,k)>>2),dad=share(4000,k=>kind(1,30,k)>>2);assert(mum>45&&mum<55,`from a variegated mother ${mum}%`);assert.equal(dad,0,'a father gives none');const l=see(30);assert(l.pale>0&&l.pale<(1<<l.ribs)-1,'both tissues show')}
 let pk=0,quiet=9;for(let k=0;k<44;k++){const i=k<4?k:24;if(k>3)e.cross(k%4,(k+1+k%3)%4,24,k*13+5,30);const l=see(i);assert(l.ribs>=4&&l.ribs<=9);assert(l.step.slice(0,l.ribs*4).some(s=>s&48),'a silent plant');
