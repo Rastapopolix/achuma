@@ -67,16 +67,17 @@ let E;try{E=new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob
 const mem=()=>new Uint8Array(E.memory.buffer),SZ=E.plant_size(),NF=E.founders();
 const FN=['pachanoi','scopulicola','bridgesii','peruvianus'],MEAN=['Balanced','Sparse and round','Long leaps and long spines','Dense and bold'],V=4,FIRST='From the first test plants';
 const raw=i=>mem().slice(E.plant(i),E.plant(i)+SZ),put=(i,a)=>{mem().set(a,E.plant(i));E.tidy(i)};
-const enc=a=>btoa(String.fromCharCode(...a)),dec=s=>Uint8Array.from(atob(s),c=>c.charCodeAt());
-const see=i=>{const p=E.see(i),m=mem();return{ribs:m[p],crest:m[p+1],car:m[p+2],from:[...m.slice(p+3,p+11)],step:[...m.slice(p+11,p+43)],snd:[...m.slice(p+43,p+53)]}};
+const enc=a=>btoa(String.fromCharCode(...a)),old=a=>{const o=[];for(const h of[a.slice(0,53),a.slice(53)])o.push(...h.slice(0,10),h[2],...h.slice(10,42),...h.slice(10,14),...h.slice(42));return Uint8Array.from(o)},dec=s=>{const a=Uint8Array.from(atob(s),c=>c.charCodeAt());return a.length===106?old(a):a};   // (a plant from before the ninth rib: its first rib again)
+const see=i=>{const p=E.see(i),m=mem();return{ribs:m[p],crest:m[p+1],car:m[p+2],from:[...m.slice(p+3,p+12)],step:[...m.slice(p+12,p+48)],snd:[...m.slice(p+48,p+58)]}};
 let P={},S={m:0,f:1,cur:0,n:1,tray:[],bench:[],bpm:96,key:2,scale:0,mut:20,echo:true},along=[];
 for(let i=0;i<NF;i++){E.founder(i,i);P[i]={name:FN[i],ped:'Founder',gen:0}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...S,v:V,P:Object.fromEntries([...S.bench,...S.tray.map((_,k)=>TRAY+k)].map(i=>[i,{...P[i],g:enc(raw(i))}]))}))}catch{}};
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o){for(const[i,p]of Object.entries(o.P)){put(+i,dec(p.g));P[i]={name:p.name,ped:o.v===V?p.ped:FIRST,gen:p.gen}}if(o.v!==V){const k=i=>i<8?-1:i;o.m=k(o.m);o.f=k(o.f);if(o.m<0)o.m=o.f===0?1:0;if(o.f<0)o.f=o.m===1?0:1;if(o.cur<8)o.cur=0}delete o.P;delete o.v;S={...S,...o}}}catch{}
+for(let i=0;i<NF;i++)E.founder(i,i);
 const say=t=>{$('msg').textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>$('msg').textContent='',5000)};
 // ---- drawing: the plant from above
 const C={m:[236,196,64],f:[136,184,236],o:[140,207,126],x:[240,122,184],d:[84,82,72],w:[240,240,240]};
-function draw(c,i,step=-1){const l=see(i),g=c.getContext('2d'),W=c.width,H=c.height,im=g.createImageData(W,H),d=im.data,cx=W/2-.5,cy=H/2-.5,big=W>120,R=W*.36,n=l.ribs,own=P[i].gen===0,dep=.64+.0016*Math.min(125,l.snd[6]),lob=1.15-.0056*Math.min(125,l.snd[6]),g2=raw(i),spr=r=>.1+g2[(l.from[r]?53:0)+44]*.011;   // each rib has its own parent's spines: that copy's brightness gene
+function draw(c,i,step=-1){const l=see(i),g=c.getContext('2d'),W=c.width,H=c.height,im=g.createImageData(W,H),d=im.data,cx=W/2-.5,cy=H/2-.5,big=W>120,R=W*.36,n=l.ribs,own=P[i].gen===0,dep=.64+.0016*Math.min(125,l.snd[6]),lob=1.15-.0056*Math.min(125,l.snd[6]),g2=raw(i),spr=r=>.1+g2[(l.from[r]?58:0)+49]*.011;   // each rib has its own parent's spines: that copy's brightness gene
  const px=(x,y,k,a=1)=>{x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=W||y>=H)return;const q=(y*W+x)*4;d[q]=k[0]*a;d[q+1]=k[1]*a;d[q+2]=k[2]*a;d[q+3]=255};
  const line=(x,y,X,Y,k,a)=>{const s=Math.ceil(Math.max(Math.abs(X-x),Math.abs(Y-y)))||1;for(let t=0;t<=s;t++)px(x+(X-x)*t/s,y+(Y-y)*t/s,k,a)};
  const col=r=>own?C.o:l.from[r]?C.f:C.m,beat=step<0?-1:step%(n*4),sx=l.crest?1.22:1,sy=l.crest?.7:1;

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Try Achuma</title>
+<meta name="claude:search" content="Achuma on a drawn FM-1 synth: a playable simulator of a firmware idea where phrases are cactus plants. Cross two plants, hear eight seedlings, keep the good ones. Green pixel screen, knobs, buttons and keys.">
+<style>
+@font-face { font-family: "Tessera Mono"; font-display: block; src: url(data:font/woff;base64,@@FONT@@) format("woff"); }
+:root { --bg: #111; --ink: #60ff80; --text: #f0f0f0; --mid: #b0b0b0; --lo: #2b5a36; --px: "Tessera Mono", ui-monospace, monospace; color-scheme: dark; }
+:root.day { --bg: #ece4d0; --ink: #105422; --text: #1c1a14; --mid: #5a5444; --lo: #9fb49b; color-scheme: light; }
+* { box-sizing: border-box; min-width: 0; } body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, sans-serif; overflow-x: clip; }
+.wrap { max-width: 1080px; margin: auto; padding: 16px 16px 56px; } h1, h2, dt, .top button { font-family: var(--px); font-weight: 400; text-transform: uppercase; color: var(--ink); line-height: 1.1; margin: 0; }
+h1 { font-size: 40px; } h2 { font-size: 24px; margin: 0 0 14px; } .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; } .top button { font-size: 16px; min-height: 44px; padding: 8px 14px; background: none; border: 2px solid var(--ink); cursor: pointer; }
+p { max-width: 66ch; margin: 8px 0 14px; } .note { color: var(--mid); font-size: 14px; } section { border-top: 2px dotted var(--lo); margin-top: 32px; padding-top: 24px; } b { color: var(--ink); font-weight: 600; } li { margin: 6px 0; max-width: 64ch; } ol { padding-left: 1.4em; margin: 0; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 32px 40px; } dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 18px; margin: 0; } dt { font-size: 16px; line-height: 1.6; } dd { margin: 0; } :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style></head><body><div class="wrap">
+<div class="top"><h1>Achuma</h1><button type="button" id="theme">Day</button></div>
+<p>Switch it on, then press PLAY. Drag a knob up or down to turn it. The screen and the sound are the C code meant for the FM-1.</p>
+<div id="fm"></div>
+<p class="note">This saves nothing yet: your plants are gone when you close or reload the page. Shift-click holds a button down, for SAVE.</p>
+<section class="two"><div><h2>Try this first</h2><ol><li>Press <b>PLAY</b>. Turn <b>PRESETS</b> to hear the four species.</li><li>Turn <b>SELECT</b> to CROS. Pick a mother and a father with <b>KNOB 1</b> and <b>KNOB 2</b>, then press <b>SEL</b> to sow.</li><li>On TRAY, turn <b>PRESETS</b> or press the first eight white keys to hear the seedlings. A new one comes in on the next beat.</li><li><b>SEL</b> keeps the one you hear. <b>REC</b> composts it. <b>SAVE</b> + <b>OCT-</b> undoes.</li><li>A kept plant is on PLNT, in the landscape, and can be a parent.</li></ol></div>
+<div><h2>The pages</h2><dl><dt>PLNT</dt><dd>The plant you hear. KNOB 1 to 4 shape it, and 50 is how it grew. ALGORITHM picks one of four players, so plants can play together.</dd><dt>CROS</dt><dd>Mother, father, how much mutates, and sow. Cross a species with itself to see its own range.</dd><dt>TRAY</dt><dd>Eight seedlings. A line under the number means kept. More ribs: a longer phrase. Longer spines: brighter. A bigger plant sings lower.</dd><dt>LAND</dt><dd>Your plants at night. The ones playing are in flower, except crested ones, which rarely flower. Turn a knob for tempo, key, scale and echo.</dd></dl></div></section>
+<section><h2>The species</h2><p>A species is many plants, so each cross draws one with its own rib count. A hybrid falls between its parents.</p><dl><dt>Pachanoi</dt><dd>5 to 9 ribs, most often 6. 8 and 9 are uncommon. Each rib has a notched shoulder.</dd><dt>Scopulicola</dt><dd>4 to 7. 4 is uncommon. Smooth and pointed, its spines sunk in the areoles.</dd><dt>Bridgesii</dt><dd>4 to 6. 4 is uncommon. Smooth ribs, one long spine leading each cluster, a faint bloom.</dd><dt>Peruvianus</dt><dd>6 to 9, with brushes of long spines and a blue bloom, shown as a fine dusting.</dd></dl></section>
+<section><h2>Rare plants</h2><p>These are bred, not picked. The screen names one when you choose it.</p><dl><dt>Crested</dt><dd>Its ribs lie out like fingers from a seam down the middle, and each note becomes a chord. Pachanoi and bridgesii both carry it hidden, so about one in twelve of their seedlings shows it, and more if a parent shows it.</dd><dt>Monstrose</dt><dd>Lumpy and out of line. The first beat stays put, and the rest come in a new order each time round. Bridgesii and peruvianus carry it.</dd><dt>Variegated</dt><dd>Two plants in one: dark ribs and pale ribs keep a parent's sound each, unblended. In a crested plant the seam parts them. It turns up by chance, about once in six trays, and only a mother passes it on, to half her seedlings.</dd></dl></section>
+<section class="two"><div><h2>Other buttons</h2><dl><dt>HOME</dt><dd>PLNT</dd><dt>EDIT</dt><dd>CROS</dd><dt>SEQ</dt><dd>TRAY</dd><dt>GLO</dt><dd>LAND</dd><dt>OCT- OCT+</dt><dd>This player's octave</dd><dt>SAVE + GLO</dt><dd>Day or night on the screen</dd></dl></div>
+<div><h2>From a computer keyboard</h2><dl><dt>Space</dt><dd>PLAY</dd><dt>Left, right</dt><dd>PRESETS</dd><dt>Up, down</dt><dd>ALGORITHM</dd><dt>[ and ]</dt><dd>Pages</dd><dt>Enter</dt><dd>SEL</dd><dt>X</dt><dd>REC: compost</dd><dt>1 to 8</dt><dd>The seedlings</dd><dt>Backspace</dt><dd>Undo</dd></dl></div></section>
+</div>
+<script type="module">
+@@SHELL@@
+const $ = (i) => document.getElementById(i), keyNames = Object.fromEntries(WHITE.slice(0, 8).map((k, i) => [k, "SEEDLING " + (i + 1) + ", OR THE KEY"]));
+let x = null, ac = null, gain = null, vol = 0.8, heard = 0, dayWas = -1;
+const NIGHT = [[0,0,0],[96,255,128],[255,208,32],[136,192,255],[255,88,176],[240,240,240]], DAY = [[236,232,220],[16,84,34],[100,60,8],[30,50,140],[140,16,46],[34,34,34]], SHADE = [[1, .75, .6, .45, .3], [1, .85, .65, .5, .35]];   /* by day a shade stands nearer its ink, to be read on paper */
+const lut = [NIGHT, DAY].map((P, j) => Array.from({ length: 40 }, (_, v) => (P[v & 7] || P[0]).map((c, k) => Math.round(P[0][k] + (c - P[0][k]) * SHADE[j][v >> 3]))));
+const wake = () => {
+  if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+    ac = new A(); x.boot(ac.sampleRate, crypto.getRandomValues(new Uint32Array(1))[0]); gain = ac.createGain(); gain.gain.value = vol; const sp = ac.createScriptProcessor(1024, 0, 2);
+    sp.onaudioprocess = (e) => { heard = performance.now(); const p = x.mix(1024) >> 2, f = new Float32Array(x.memory.buffer); for (let c = 0; c < 2; c++) e.outputBuffer.getChannelData(c).set(f.subarray(p + c * 1024, p + c * 1024 + 1024)); };
+    sp.connect(gain); gain.connect(ac.destination); window._sp = sp; }
+  if (ac.state !== "running") ac.resume().catch(() => {});
+};
+const fm = fm1($("fm"), { screen: "The FM-1's screen", names: { btn: ["", "SOW, KEEP, PLAY", "", "", "THE CROSS PAGE", "THE LANDSCAPE", "THE PLANT PAGE", "HOLD: OCT- UNDOES, GLO IS DAY OR NIGHT", "", "THE TRAY", "", "COMPOST", "OCTAVE", "OCTAVE"], key: keyNames, knob: ["THE PAGES", "PLAYER, OR FATHER", "PLANT, MOTHER OR SEEDLING"] },
+  start: () => wake(), button: (b, d) => { wake(); x.btn(b, d); }, key: (k, d) => { wake(); x.key_(k, d); }, turn: (i, d) => { wake(); x.enc(i, d); }, master: (v) => { vol = v * v * 1.5; if (gain) gain.gain.value = vol; } });
+const cv = fm.canvas; cv.width = cv.height = 120; const g = cv.getContext("2d"), im = g.createImageData(120, 120);
+$("theme").onclick = () => { if (x) x.set_day(x.is_day() ? 0 : 1); };
+try {
+  x = new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob("@@WASM@@"), (c) => c.charCodeAt()))).exports; window._x = x;
+  let t0 = performance.now();
+  const paint = (p) => { const b = new Uint8Array(x.memory.buffer, p, 14400), L = lut[x.is_day() ? 1 : 0], d = im.data; for (let i = 0; i < 14400; i++) { const c = L[b[i]]; d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255; } g.putImageData(im, 0, 0); };
+  const frame = (t) => { requestAnimationFrame(frame); if (t - t0 < 32) return; const dt = Math.min(t - t0, 100) / 1000; t0 = t;
+    const dy = x.is_day(); if (dy !== dayWas) { dayWas = dy; document.documentElement.classList.toggle("day", !!dy); $("theme").textContent = dy ? "Night" : "Day"; }
+    if (!fm.isOn()) return;
+    if (t - heard > 250) for (let m = dt * 44100 | 0; m > 0; m -= 1024) x.mix(Math.min(m, 1024));
+    paint(x.draw(dt)); const l = x.lights(), m = new Uint8Array(x.memory.buffer); fm.lights((i) => m[l + i], (i) => m[l + 14 + i]); };
+  requestAnimationFrame(frame);
+  const B = { " ": 10, Enter: 1, x: 11 }, T = { ArrowLeft: [2, -1], ArrowRight: [2, 1], ArrowUp: [1, 1], ArrowDown: [1, -1], "[": [0, -1], "]": [0, 1] };
+  addEventListener("keydown", (e) => { if (e.metaKey || e.ctrlKey || e.altKey || !fm.isOn() || (e.target.closest?.("a, button") && (e.key === " " || e.key === "Enter"))) return;
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (T[k]) fm.turn(...T[k]); else if (e.repeat) return; else if (k === "Backspace") { x.btn(7, 1); x.btn(12, 1); x.btn(12, 0); x.btn(7, 0); } else if (k in B) fm.press("btn", B[k], 1); else if (/^[1-8]$/.test(k)) fm.press("key", WHITE[k - 1], 1); else return; e.preventDefault(); wake(); });
+  addEventListener("keyup", (e) => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (k in B) fm.press("btn", B[k], 0); else if (/^[1-8]$/.test(k)) fm.press("key", WHITE[k - 1], 0); });
+} catch (e) { fm.fail("It did not start: " + e.message); }
+</script></body></html>
