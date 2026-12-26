@@ -6,14 +6,14 @@
  * dominant one is heard; the other is carried, and can come back in the grandchildren. Sound genes blend instead. */
 typedef unsigned char u8; typedef unsigned int u32; typedef signed char i8;
 #define EXPORT(n) __attribute__((export_name(#n)))
-enum { RIBS = 8, AREOLES = 4, SOUND = 10, PLANTS = 128, PLAYERS = 4, VOICES = 14, BLOCK = 2048 };
+enum { RIBS = 9, RIB_MIN = 4, AREOLES = 4, SOUND = 10, PLANTS = 128, PLAYERS = 4, VOICES = 14, BLOCK = 2048 };
 /* An areole: bits 0-3 degree + 4, bits 4-5 spine (0 none = a rest, 3 long = loud), bit 6 mutated in this generation */
 /* crest, by its bits: CREST and MONST show when both copies have them; VARIE is the mother's to give, and sits in the first copy only */
 enum { CREST = 1, MONST = 2, VARIE = 4 };
-typedef struct { u8 ribs, crest, dom[RIBS], step[RIBS][AREOLES], sdom, sound[SOUND]; } hap_t;      /* 53 bytes */
+typedef struct { u8 ribs, crest, dom[RIBS], step[RIBS][AREOLES], sdom, sound[SOUND]; } hap_t;      /* 58 bytes */
 typedef struct { hap_t h[2]; } plant_t;
 enum { S_RATIO, S_INDEX, S_IDEC, S_DECAY, S_ATT, S_FB, S_BODY, S_OCT, S_ACC, S_ECHO };
-typedef struct { u8 ribs, crest, carries, from[RIBS], step[RIBS][AREOLES], sound[SOUND], sfrom, kind, pale, alt[SOUND]; } look_t;      /* kind: the three that show; pale: a variegated plant's ribs of the other sound, alt */
+typedef struct { u8 ribs, crest, carries, from[RIBS], step[RIBS][AREOLES], sound[SOUND], sfrom, kind; unsigned short pale; u8 alt[SOUND]; } look_t;      /* kind: the three that show; pale: a variegated plant's ribs of the other sound, alt */
 
 #ifdef __wasm__
 void *memcpy(void *d, const void *s, unsigned long n) { u8 *a = d; const u8 *b = s; while (n--) *a++ = *b++; return d; }
@@ -28,16 +28,16 @@ static int chance(int pct) { return (int)(rnd() >> 8) % 100 < pct; }
 
 /* ---- founders: two motifs for each copy, laid along the ribs and moved by degrees ---- */
 #define X 99
-typedef struct { u8 ribs, crest2, sound[SOUND]; i8 cell[4][4]; u8 spine[4][4]; const char *form[2]; i8 move[2][8]; } founder_t;
-static const founder_t F[] = {
+typedef struct { u8 ribs, crest2, sound[SOUND]; i8 cell[4][4]; u8 spine[4][4]; const char *form[2]; i8 move[2][8]; u8 wild[6]; } founder_t;      /* wild: of a hundred plants, how many have 4, 5 .. 9 ribs (Theo, 2026-12-27) */
+static const founder_t F[] = {                               /* the four on the bench are each one plant of its species, with an everyday rib count */
  /* pachanoi: balanced */
- {6,1,{1,62,75,115,2,20,75,1,70,90},{{0,X,X,3},{2,X,4,X},{0,X,2,X},{X,3,X,0}},{{3,0,0,2},{2,0,1,0},{2,0,2,0},{0,2,0,1}},{"01001010","23322323"},{{0,0,-1,0,2,0,0,0},{0,0,1,0,0,-1,0,0}}},
+ {7,1,{1,62,75,115,2,20,75,1,70,90},{{0,X,X,3},{2,X,4,X},{0,X,2,X},{X,3,X,0}},{{3,0,0,2},{2,0,1,0},{2,0,2,0},{0,2,0,1}},{"01001010","23322323"},{{0,0,-1,0,2,0,0,0},{0,0,1,0,0,-1,0,0}},{0,17,38,34,8,3}},
  /* scopulicola: sparse and round */
- {5,0,{1,24,130,205,9,0,125,1,30,160},{{0,X,X,X},{X,X,3,X},{4,X,X,X},{X,X,X,1}},{{3,0,0,0},{0,0,2,0},{2,0,0,0},{0,0,0,2}},{"01010010","23232232"},{{0,0,2,0,-1,0,0,0},{0,0,-2,0,0,0,0,0}}},
+ {5,0,{1,24,130,205,9,0,125,1,30,160},{{0,X,X,X},{X,X,3,X},{4,X,X,X},{X,X,X,1}},{{3,0,0,0},{0,0,2,0},{2,0,0,0},{0,0,0,2}},{"01010010","23232232"},{{0,0,2,0,-1,0,0,0},{0,0,-2,0,0,0,0,0}},{6,40,37,17,0,0}},
  /* bridgesii: long leaps and long spines */
- {6,3,{3,135,65,155,0,60,20,2,170,120},{{0,X,X,9},{X,X,7,X},{5,X,X,0},{X,8,X,X}},{{3,0,0,3},{0,0,3,0},{3,0,0,2},{0,3,0,0}},{"01001010","23232232"},{{0,0,-1,1,0,0,-1,0},{0,0,0,1,-2,0,0,0}}},
+ {6,3,{3,135,65,155,0,60,20,2,170,120},{{0,X,X,9},{X,X,7,X},{5,X,X,0},{X,8,X,X}},{{3,0,0,3},{0,0,3,0},{3,0,0,2},{0,3,0,0}},{"01001010","23232232"},{{0,0,-1,1,0,0,-1,0},{0,0,0,1,-2,0,0,0}},{8,46,46,0,0,0}},
  /* peruvianus: dense and bold */
- {8,2,{1,100,60,80,0,110,100,0,120,50},{{0,0,X,3},{0,X,4,3},{0,2,3,X},{X,0,5,4}},{{3,1,0,2},{3,0,2,1},{3,2,2,0},{0,2,3,1}},{"01010011","23232323"},{{0,0,0,2,0,0,-1,0},{0,0,0,0,2,0,-1,0}}},
+ {8,2,{1,100,60,80,0,110,100,0,120,50},{{0,0,X,3},{0,X,4,3},{0,2,3,X},{X,0,5,4}},{{3,1,0,2},{3,0,2,1},{3,2,2,0},{0,2,3,1}},{"01010011","23232323"},{{0,0,0,2,0,0,-1,0},{0,0,0,0,2,0,-1,0}},{0,0,22,36,29,13}},
 };
 EXPORT(founders) int founders(void) { return (int)(sizeof F / sizeof F[0]); }
 static int lim(int v, int a, int b) { return v < a ? a : v > b ? b : v; }
@@ -48,9 +48,9 @@ EXPORT(founder) void founder(int i, int dst)
     rng = 0x9E3779B9u * (u32)(i + 3);
     for (int c = 0; c < 2; c++) {
         hap_t *h = &p->h[c];
-        h->ribs = (u8)(c ? lim(f->ribs + (int)(rnd() >> 9) % 3 - 1, 4, 8) : f->ribs);
+        h->ribs = f->ribs; rnd();
         h->crest = c ? f->crest2 : 0;
-        for (int r = 0; r < RIBS; r++) {
+        for (int r = 0; r < 8; r++) {
             int k = f->form[c][r] - '0';
             h->dom[r] = (u8)((c ? 20 : 110) + (int)(rnd() >> 8) % 110);   /* the first copy usually shows: the species' own tune */
             for (int a = 0; a < AREOLES; a++) {
@@ -58,6 +58,7 @@ EXPORT(founder) void founder(int i, int dst)
                 h->step[r][a] = (u8)((s << 4) | lim(d + 4, 0, 15));
             }
         }
+        h->dom[8] = h->dom[0]; for (int a = 0; a < AREOLES; a++) h->step[8][a] = h->step[0][a];          /* a ninth rib comes home to the first */
         h->sdom = (u8)(c ? 80 : 170);
         for (int g = 0; g < SOUND; g++) {
             int v = f->sound[g];
@@ -93,7 +94,7 @@ static void gamete(const plant_t *p, hap_t *o, int mut)
     }
     c = (int)(rnd() >> 9) & 1;
     o->crest = p->h[c].crest & CREST; if (chance(mut) && chance(3)) o->crest = 1;
-    if (chance(mut) && chance(20)) o->ribs = (u8)lim(o->ribs + ((rnd() >> 9) & 1 ? 1 : -1), 4, 8);
+    if (chance(mut) && chance(20)) o->ribs = (u8)lim(o->ribs + ((rnd() >> 9) & 1 ? 1 : -1), RIB_MIN, RIBS);
     o->sdom = p->h[c].sdom;
     for (int g = 0; g < SOUND; g++) {
         if (chance(35)) c ^= 1;
@@ -102,12 +103,20 @@ static void gamete(const plant_t *p, hap_t *o, int mut)
         o->sound[g] = (u8)lim(v, 0, 255);
     }
 }
+/* a species is many plants: how many ribs this one has */
+static int wild(int i) { int q = (int)(rnd() >> 8) % 100, r = 0; while (r < RIBS - RIB_MIN && q >= F[i].wild[r]) q -= F[i].wild[r++]; return RIB_MIN + r; }
+static u8 wild_ribs(int i, int d) { int r = wild(i), q = lim(r + d, RIB_MIN, RIBS); return (u8)(F[i].wild[q - RIB_MIN] ? q : r); }        /* d: a mutation, kept only inside the species' range */
 EXPORT(cross) void cross(int mother, int father, int dst, u32 seed, int mut)
 {
     plant_t k; rng = seed ? seed : 1; for (int i = 0; i < 8; i++) rnd();
     gamete(&plants[mother], &k.h[0], mut); gamete(&plants[father], &k.h[1], mut);
     if (k.h[0].sdom == k.h[1].sdom) { u8 *d = &k.h[(rnd() >> 9) & 1].sdom; if (*d < 255) (*d)++; else k.h[0].sdom--; }  /* a tie: a coin toss, kept */
-    /* drawn last, so that a seed from before these two still gives the plant it gave */
+    /* A species as a parent is any plant of its kind, not only the one on the bench, so its rib count is drawn from what the species has. Both
+     * parents of one species: its seedlings are that species, and have its whole range */
+    int nf = (int)(sizeof F / sizeof F[0]), a = mother < nf ? k.h[0].ribs - F[mother].ribs : 0, b = father < nf ? k.h[1].ribs - F[father].ribs : 0;         /* (a and b: what mutation did) */
+    if (mother < nf) k.h[0].ribs = wild_ribs(mother, a);
+    if (father < nf) k.h[1].ribs = father == mother ? k.h[0].ribs : wild_ribs(father, b);
+    /* drawn last, so that what is drawn above never moves */
     for (int i = 0; i < 2; i++) { const plant_t *p = &plants[i ? father : mother]; k.h[i].crest |= p->h[(rnd() >> 9) & 1].crest & MONST; if (chance(mut) && chance(3)) k.h[i].crest |= MONST; }
     int coin = (int)(rnd() >> 9) & 1; if (((plants[mother].h[0].crest & VARIE) && coin) || (chance(mut) && chance(10))) k.h[0].crest |= VARIE;     /* half of a variegated mother's seedlings; a father gives none */
     plants[dst] = k;
@@ -115,7 +124,8 @@ EXPORT(cross) void cross(int mother, int father, int dst, u32 seed, int mut)
 static void express(const plant_t *p, look_t *l)
 {
     const hap_t *m = &p->h[0], *f = &p->h[1];
-    l->ribs = (u8)((m->ribs + f->ribs + 1) >> 1);
+    u32 odd = 0; for (int r = 0; r < RIBS; r++) odd ^= (u32)m->dom[r] * 3u ^ (u32)f->dom[r] * 5u; odd ^= odd >> 4; odd ^= odd >> 2; odd ^= odd >> 1;
+    l->ribs = (u8)((m->ribs + f->ribs + (odd & 1)) >> 1);                     /* between the two; a half goes up or down by its genes, so neither end is favoured */
     l->kind = (u8)((m->crest & f->crest & (CREST | MONST)) | (m->crest & VARIE)); l->crest = l->kind & CREST; l->carries = (m->crest ^ f->crest) & 1;                    /* crested: both copies needed */
     for (int r = 0; r < RIBS; r++) {
         int w = f->dom[r] > m->dom[r]; l->from[r] = (u8)w;
@@ -126,9 +136,9 @@ static void express(const plant_t *p, look_t *l)
         l->sound[g] = g == S_RATIO || g == S_OCT ? p->h[w].sound[g] : (u8)((m->sound[g] * (w ? 2 : 3) + f->sound[g] * (w ? 3 : 2)) / 5);
     l->pale = 0; for (int g = 0; g < SOUND; g++) l->alt[g] = l->sound[g];
     if (l->kind & VARIE) {                                                                   /* two tissues in one plant: each rib keeps its parent's sound, unblended */
-        for (int r = 0; r < l->ribs; r++) if (l->from[r] != w) l->pale |= (u8)(1 << r);
-        if (!l->pale || l->pale == (1 << l->ribs) - 1) l->pale = (u8)(0x5A & ((1 << l->ribs) - 1));
-        if (l->kind & CREST) l->pale = (u8)(((1 << l->ribs) - 1) & ~((1 << ((l->ribs + 1) >> 1)) - 1));      /* crested: the seam parts them, one side pale */
+        for (int r = 0; r < l->ribs; r++) if (l->from[r] != w) l->pale |= (unsigned short)(1 << r);
+        if (!l->pale || l->pale == (1 << l->ribs) - 1) l->pale = (unsigned short)(0x15A & ((1 << l->ribs) - 1));
+        if (l->kind & CREST) l->pale = (unsigned short)(((1 << l->ribs) - 1) & ~((1 << ((l->ribs + 1) >> 1)) - 1));      /* crested: the seam parts them, one side pale */
         for (int g = 0; g < SOUND; g++) { l->sound[g] = p->h[w].sound[g]; l->alt[g] = p->h[1 - w].sound[g]; }
     }
     int any = 0; for (int r = 0; r < l->ribs; r++) for (int a = 0; a < AREOLES; a++) any |= l->step[r][a] & 0x30;
@@ -140,7 +150,7 @@ EXPORT(plant_size) int plant_size(void) { return (int)sizeof(plant_t); }
 /* A code from outside can hold anything: bring every gene into range before it is used */
 EXPORT(tidy) void tidy(int i)
 {
-    for (int c = 0; c < 2; c++) { hap_t *h = &plants[i].h[c]; h->ribs = (u8)lim(h->ribs, 4, 8); h->crest &= c ? 3 : 7; h->sound[S_RATIO] %= 7; h->sound[S_OCT] &= 3;
+    for (int c = 0; c < 2; c++) { hap_t *h = &plants[i].h[c]; h->ribs = (u8)lim(h->ribs, RIB_MIN, RIBS); h->crest &= c ? 3 : 7; h->sound[S_RATIO] %= 7; h->sound[S_OCT] &= 3;
         for (int r = 0; r < RIBS; r++) for (int a = 0; a < AREOLES; a++) h->step[r][a] &= 0x7F; }
 }
 

@@ -40,7 +40,7 @@ static void sound(void)                                                 /* what 
 }
 static void sow(void)
 {
-    if (S.mum == S.dad) { told("TWO PLANTS, PLEASE"); return; }
+    if (S.mum == S.dad && S.mum >= FOUND) { told("IT NEEDS ANOTHER"); return; }
     keepu(); int a = gen_of(S.mum), b = gen_of(S.dad); S.tgen = (u8)lim((a > b ? a : b) + 1, 1, 99); S.tm = S.mum; S.tf = S.dad;
     for (int k = 0; k < 8; k++) { stir_ = stir_ * 1664525u + 1013904223u + (u32)(now_t * 1000.f); cross(S.mum, S.dad, TRAY0 + k, stir_ >> 3 | 1u, mut); S.tray[k] = plants[TRAY0 + k]; S.ts[k] = T_NEW; S.tslot[k] = 0; }
     S.cur = 0; page_ = PG_TRAY; sound(); kin(TRAY0);
