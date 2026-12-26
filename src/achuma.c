@@ -192,7 +192,8 @@ EXPORT(tidy) void tidy(int i)
 static float sine[TAB + 1], semi[128], rate = 44100.f, out[BLOCK * 3];   /* left, right, echo send */
 typedef struct { u32 pc, pm, pb, ic, im, ib; float amp, da, att, dat, ix, dix, fb, last, body, pan, send; int on; } voice_t;
 static voice_t v[VOICES]; static int nextv;
-static struct { int slot, on, next, oct; u8 trim[4]; look_t l; } pl[PLAYERS];           /* trim: LEVEL, TONE, DECAY, ECHO, 50 as it grew; next: a slot + 1 */
+enum { T_LEVEL, T_TONE, T_DECAY, T_ECHO, T_ATT, T_FADE, T_EDGE, T_BODY, T_ACC, TRIMS };
+static struct { int slot, on, next, oct; u8 trim[TRIMS]; look_t l; } pl[PLAYERS];           /* trim: 50 as it grew; next: a slot + 1 */
 static int run, key, scale; static u32 step; static float left_, spb = 6615.f;
 static const i8 SC[5][7] = {{0,3,5,7,10,X,X},{0,2,3,5,7,9,10},{0,2,3,5,7,8,10},{0,2,4,7,9,X,X},{0,1,3,5,7,8,10}}; static const int SN[5] = {5,7,7,5,7};
 static const float RATIO[7] = {.5f, 1.f, 1.f, 2.f, 3.f, 3.5f, 5.f};
@@ -208,8 +209,8 @@ EXPORT(tempo) void tempo(float bpm) { spb = rate * 15.f / bpm; }
 EXPORT(tune) void tune(int k, int s) { key = k; scale = s; }
 static void load(int p, int slot)                                /* a plant to a player, its knobs over what was bred */
 {
-    static const u8 G[4] = {S_ACC, S_INDEX, S_DECAY, S_ECHO}; look_t *l = &pl[p].l; express(&plants[slot], l); pl[p].slot = slot; pl[p].next = 0;
-    for (int k = 1; k < 4; k++) if (pl[p].trim[k]) { int d = (pl[p].trim[k] - 51) * 5 / 2; l->sound[G[k]] = (u8)lim(l->sound[G[k]] + d, 0, 255); l->alt[G[k]] = (u8)lim(l->alt[G[k]] + d, 0, 255); }     /* (kept as value + 1; 0: never set) */
+    static const u8 G[TRIMS] = {0, S_INDEX, S_DECAY, S_ECHO, S_ATT, S_IDEC, S_FB, S_BODY, S_ACC}; look_t *l = &pl[p].l; express(&plants[slot], l); pl[p].slot = slot; pl[p].next = 0;
+    for (int k = 1; k < TRIMS; k++) if (pl[p].trim[k]) { int d = (pl[p].trim[k] - 51) * 5 / 2; l->sound[G[k]] = (u8)lim(l->sound[G[k]] + d, 0, 255); l->alt[G[k]] = (u8)lim(l->alt[G[k]] + d, 0, 255); }     /* (kept as value + 1; 0: never set) */
 }
 EXPORT(play) void play(int p, int slot, int on) { if (on) load(p, slot); pl[p].slot = slot; pl[p].on = on; }
 static void play_soon(int p, int slot) { if (run && pl[p].on) pl[p].next = slot + 1; else { load(p, slot); pl[p].on = 1; } }
@@ -277,15 +278,15 @@ EXPORT(render) float *render(int n)
     return out;
 }
 
-/* the echo, a dotted quarter late: 16-bit, so it fits the FM-1's audio arena. After render(): out's first two parts, the echo added */
-static short ring[50000]; static int rp; static float lp_, echo_ = .8f;
+/* the echo, a dotted eighth late unless set: 16-bit, so it fits the FM-1's audio arena. After render(): out's first two parts, the echo added */
+static short ring[50000]; static int rp; static float lp_, echo_ = .8f, fdbk_ = .52f; static int late_ = 3;          /* late_: in sixteenths */
 EXPORT(mix) float *mix(int n)
 {
-    render(n); int d = (int)(spb * 3.f); if (d > 49999) d = 49999;
+    render(n); int d = (int)(spb * (float)late_); while (d > 49999) d >>= 1;                /* (too long for the memory: half, so it stays in time) */
     for (int i = 0; i < n; i++) {
         int q = rp - d; if (q < 0) q += 50000;
         lp_ += ((float)ring[q] * (1.f / 32767.f) - lp_) * .29f;
-        float w = out[2 * n + i] + lp_ * .52f; w = w > .99f ? .99f : w < -.99f ? -.99f : w;
+        float w = out[2 * n + i] + lp_ * fdbk_; w = w > .99f ? .99f : w < -.99f ? -.99f : w;
         ring[rp] = (short)(w * 32767.f); if (++rp == 50000) rp = 0;
         for (int c = 0; c < 2; c++) { float y = out[c * n + i] + lp_ * echo_; if (y > .7f) y = .7f + (y - .7f) / (1.f + (y - .7f) * 3.4f); else if (y < -.7f) y = -.7f + (y + .7f) / (1.f - (y + .7f) * 3.4f); out[c * n + i] = y; }   /* (soft above .7, never past 1) */
     }

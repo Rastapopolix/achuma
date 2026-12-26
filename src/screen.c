@@ -2,7 +2,7 @@
  * day are the same drawing. Part of achuma.c's unit. No libm: angles come from the sine table, in turns. */
 #include "font.h"
 enum { SW = 120, INK_BG = 0, INK_G, INK_M, INK_F, INK_X, INK_W, D75 = 8, D60 = 16, D45 = 24, D30 = 32 };
-enum { PG_PLANT, PG_CROSS, PG_TRAY, PG_LAND };
+enum { PG_HOME, PG_PLANT, PG_TONE, PG_ENV, PG_ECHO, PG_SCALE, PG_OPEN, PG_CROSS, PG_TRAY, PG_KEPT, PG_MIX, PG_LAND, PAGES };
 static u8 fb[SW * SW];
 static float trn(float t) { t -= (float)(int)t; if (t < 0.f) t += 1.f; return sine[(int)(t * (float)TAB)]; }      /* sine of t turns */
 static float cosn(float t) { return trn(t + .25f); }
@@ -11,10 +11,10 @@ static int rnd0(float v) { return v < 0.f ? -(int)(.5f - v) : (int)(v + .5f); }
 static void dot(int x, int y, int c) { if (x >= 0 && y >= 0 && x < SW && y < SW) fb[y * SW + x] = (u8)c; }
 static void rect(int x, int y, int w, int h, int c) { for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) dot(x + i, y + j, c); }
 static void ray(float x, float y, float dx, float dy, float len, int c) { int n = (int)(len + 1.f); for (int i = 0; i <= n; i++) { float k = len * (float)i / (float)n; dot(rnd0(x + dx * k), rnd0(y + dy * k), c); } }
-static struct { u8 x, y, n, c; const char *s; } tx_[48]; static int txn; static char pool[256]; static int pooln;     /* what was written, for lint() */
+static struct { u8 x, y, n, c; const char *s; } tx_[64]; static int txn; static char pool[384]; static int pooln;     /* what was written, for lint() */
 static int text(int x, int y, const char *s, int c)
 {
-    if (txn < 48) { int k = 0; tx_[txn].s = pool + pooln; while (s[k] && pooln < 255) pool[pooln++] = s[k++]; if (pooln < 255) pool[pooln++] = 0; tx_[txn].x = (u8)x; tx_[txn].y = (u8)y; tx_[txn].n = (u8)k; tx_[txn++].c = (u8)c; }
+    if (txn < 64) { int k = 0; tx_[txn].s = pool + pooln; while (s[k] && pooln < 383) pool[pooln++] = s[k++]; if (pooln < 383) pool[pooln++] = 0; tx_[txn].x = (u8)x; tx_[txn].y = (u8)y; tx_[txn].n = (u8)k; tx_[txn++].c = (u8)c; }
     for (; *s; s++, x += 6) for (int r = 0; r < 7; r++) for (int k = 0; k < 5; k++) if (FONT[*s - 32][r] >> (4 - k) & 1) dot(x + k, y + r, c);
     return x;
 }

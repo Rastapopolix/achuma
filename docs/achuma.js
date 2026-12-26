@@ -11,19 +11,19 @@ async function view(c) {
     for (let i = 0; i < 14400; i++) { const k = I[m[i] & 7], s = SHADE[d][m[i] >> 3 & 7]; for (let j = 0; j < 3; j++) im.data[i * 4 + j] = I[0][j] + (k[j] - I[0][j]) * s; im.data[i * 4 + 3] = 255; }
     g.putImageData(im, 0, 0);
   };
-  const go = (p) => { for (let n = 0; n < 9 && x.page_now() !== p; n++) x.enc(0, p > x.page_now() ? 1 : -1); };
+  const HOME = 0, PLANT = 1, CROSS = 7, LAND = 11, press = (b) => { x.btn(b, 1); x.btn(b, 0); }, go = (p) => { for (let n = 0; n < 4 && x.page_now() !== p; n++) press({ 0: 6, 1: 4, 7: 9, 11: 5 }[p]); };          // its group's button, till it is there
   const run = (s) => { for (let n = s * 44100; n > 0; n -= 512) x.mix(512); };
-  const sow = (a, b) => { go(1); for (let k = 0; k < 9; k++) { x.enc(2, -1); x.enc(1, -1); } for (let k = 0; k < a; k++) x.enc(2, 1); for (let k = 0; k < b; k++) x.enc(1, 1); };
+  const sow = (a, b) => { go(CROSS); for (let k = 0; k < 9; k++) { x.enc(2, -1); x.enc(4, -1); } for (let k = 0; k < a; k++) x.enc(2, 1); for (let k = 0; k < b; k++) x.enc(4, 1); };
   x.boot(44100, 5); x.draw(3); let t = 0, plays = false;
-  if (what === "plant") { go(0); x.btn(10, 1); plays = true; }
-  if (what === "species") { go(0); for (let k = 0; k < +c.dataset.n; k++) x.enc(2, 1); x.draw(3); }
+  if (what === "plant") { go(PLANT); press(10); plays = true; }
+  if (what === "species") { go(PLANT); for (let k = 0; k < +c.dataset.n; k++) x.enc(2, 1); x.draw(3); }
   if (what === "cross") sow(0, 3);
-  if (what === "tray") { sow(0, 3); x.btn(1, 1); x.btn(10, 1); plays = true; }
+  if (what === "tray") { sow(0, 3); press(13); press(10); plays = true; }
   if (what === "land") {
-    for (const [a, b] of [[0, 2], [3, 3], [1, 1], [0, 3]]) { sow(a, b); x.btn(1, 1); x.btn(1, 1); }
-    go(0); for (let k = 0; k < 4; k++) x.enc(1, -1);
+    for (const [a, b] of [[0, 2], [3, 3], [1, 1], [0, 3]]) { sow(a, b); press(13); press(13); }
+    go(HOME); for (let k = 0; k < 4; k++) x.enc(1, -1);
     for (let p = 0; p < 3; p++) { for (let k = 0; k < 4 + p + (p ? 1 : 0); k++) x.enc(2, 1); x.enc(1, 1); }
-    x.btn(10, 1); go(3); plays = true;
+    press(10); go(LAND); plays = true;
   }
   if (plays) run(2); x.draw(3);
   const frame = (dt) => {
