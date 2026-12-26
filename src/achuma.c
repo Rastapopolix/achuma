@@ -147,6 +147,36 @@ static void express(const plant_t *p, look_t *l)
     int any = 0; for (int r = 0; r < l->ribs; r++) for (int a = 0; a < AREOLES; a++) any |= l->step[r][a] & 0x30;
     if (!any) l->step[0][0] = 0x24;                                                          /* never a silent plant */
 }
+/* do two plants play the same phrase? The same beats, and nothing rare that one has and the other doesn't. Their tone may differ */
+EXPORT(alike) int alike(int i, int j)
+{
+    look_t a, b; express(&plants[i], &a); express(&plants[j], &b); if (a.ribs != b.ribs || a.kind != b.kind) return 0;
+    for (int r = 0; r < a.ribs; r++) for (int k = 0; k < AREOLES; k++) { int x = a.step[r][k] & 0x3F, y = b.step[r][k] & 0x3F; if (x != y && (x | y) >> 4) return 0; }
+    return 1;
+}
+/* A rib held for a seedling: the mother's rib as she plays it, unmutated, and dominant enough to be heard. It goes to its own beat, or, where the seedling
+ * has fewer, to the last one not in `taken`. Answers with the beats now taken */
+EXPORT(hold) int hold(int mother, int r, int dst, int taken)
+{
+    look_t m, c; express(&plants[mother], &m); express(&plants[dst], &c); hap_t *h = plants[dst].h; int to = r;
+    if (to >= c.ribs) for (to = c.ribs - 1; to > 0 && taken >> to & 1; to--) {}
+    for (int a = 0; a < AREOLES; a++) h[0].step[to][a] = m.step[r][a] & 0x3F;
+    if (h[0].dom[to] < h[1].dom[to]) h[0].dom[to] = h[1].dom[to];                             /* (a tie is the mother's) */
+    int n = c.ribs; for (int i = 0; i < 16 && (express(&plants[dst], &c), c.ribs != n); i++) { if (h[0].dom[to] < 255) h[0].dom[to]++; else h[1].dom[to]--; }      /* (its genes also round a half rib up or down: leave that as it was) */
+    return taken | 1 << to;
+}
+/* How a seedling came to be: at k beats grown the first k are its own and the rest still the mother's, each with its own plant's sound. 0: the mother;
+ * as many as the longer of the two has: the seedling. In between it is an ordinary plant, neither crested nor monstrose. Answers with that many */
+EXPORT(graft) int graft(int mother, int child, int k, int dst)
+{
+    look_t m, c; express(&plants[mother], &m); express(&plants[child], &c); int t = m.ribs > c.ribs ? m.ribs : c.ribs, own = k < c.ribs ? k : c.ribs;
+    if (k <= 0 || k >= t) { plants[dst] = plants[k <= 0 ? mother : child]; return t; }
+    int n = k > c.ribs ? m.ribs - (k - c.ribs) : m.ribs > k ? m.ribs : k; plant_t g; memset(&g, 0, sizeof g);          /* (the length changes a beat at a time too) */
+    g.h[0].ribs = g.h[1].ribs = (u8)n; g.h[0].sdom = 1; if (own < n) g.h[0].crest = VARIE;                          /* two tissues, as a variegated plant has */
+    for (int r = 0; r < RIBS; r++) { int w = r >= own; g.h[w].dom[r] = 1; for (int a = 0; a < AREOLES; a++) g.h[w].step[r][a] = (w ? m.step[r][a] : c.step[r][a]) & 0x3F; }
+    for (int i = 0; i < SOUND; i++) { g.h[0].sound[i] = c.sound[i]; g.h[1].sound[i] = own < n ? m.sound[i] : c.sound[i]; }
+    plants[dst] = g; return t;
+}
 EXPORT(see) u8 *see(int i) { express(&plants[i], &look); return (u8 *)&look; }
 EXPORT(plant) u8 *plant(int i) { return (u8 *)&plants[i]; }
 EXPORT(plant_size) int plant_size(void) { return (int)sizeof(plant_t); }
