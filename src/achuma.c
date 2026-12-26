@@ -5,8 +5,15 @@
  * AREOLES (sixteenths) and is inherited whole, so a parent's motif survives a cross. Where the two copies differ the
  * dominant one is heard; the other is carried, and can come back in the grandchildren. Sound genes blend instead. */
 typedef unsigned char u8; typedef unsigned int u32; typedef signed char i8;
+#ifndef EXPORT                                               /* the FM-1's app (app/app.c) has its own of these */
 #define EXPORT(n) __attribute__((export_name(#n)))
-enum { RIBS = 9, RIB_MIN = 4, AREOLES = 4, SOUND = 10, PLANTS = 128, PLAYERS = 4, VOICES = 14, BLOCK = 2048 };
+#define AC_POOL                                              /* a large buffer, in the FM-1's large memory */
+#define AC_HOT                                               /* sound, run from its fast memory */
+#define AC_LOCK()                                            /* between these the sound's interrupt waits: there the panel and the sound run side by side */
+#define AC_FREE()
+#define AC_BLOCK 2048
+#endif
+enum { RIBS = 9, RIB_MIN = 4, AREOLES = 4, SOUND = 10, PLANTS = 128, PLAYERS = 4, VOICES = 14, BLOCK = AC_BLOCK };
 /* An areole: bits 0-3 degree + 4, bits 4-5 spine (0 none = a rest, 3 long = loud), bit 6 mutated in this generation */
 /* crest, by its bits: CREST and MONST show when both copies have them; VARIE is the mother's to give, and sits in the first copy only */
 enum { CREST = 1, MONST = 2, VARIE = 4 };
@@ -18,7 +25,7 @@ typedef struct { u8 ribs, crest, carries, from[RIBS], step[RIBS][AREOLES], sound
 #ifdef __wasm__
 void *memcpy(void *d, const void *s, unsigned long n) { u8 *a = d; const u8 *b = s; while (n--) *a++ = *b++; return d; }
 void *memset(void *d, int c, unsigned long n) { u8 *a = d; while (n--) *a++ = (u8)c; return d; }
-#else
+#elif !defined ACHUMA_FM1
 void *memcpy(void *, const void *, __SIZE_TYPE__); void *memset(void *, int, __SIZE_TYPE__);
 #endif
 static plant_t plants[PLANTS]; static look_t look;
@@ -193,7 +200,7 @@ static float sine[TAB + 1], semi[128], rate = 44100.f, out[BLOCK * 3];   /* left
 typedef struct { u32 pc, pm, pb, ic, im, ib; float amp, da, att, dat, ix, dix, fb, last, body, pan, send; int on; } voice_t;
 static voice_t v[VOICES]; static int nextv;
 enum { T_LEVEL, T_TONE, T_DECAY, T_ECHO, T_ATT, T_FADE, T_EDGE, T_BODY, T_ACC, TRIMS };
-static struct { int slot, on, next, oct; u8 trim[TRIMS]; look_t l; } pl[PLAYERS];           /* trim: 50 as it grew; next: a slot + 1 */
+static struct { int slot, on, next, oct; u8 trim[TRIMS]; look_t l, n; } pl[PLAYERS];        /* trim: 50 as it grew; next: a slot + 1, and n what it will play: the sound never reads the plants themselves */
 static int run, key, scale; static u32 step; static float left_, spb = 6615.f;
 static const i8 SC[5][7] = {{0,3,5,7,10,X,X},{0,2,3,5,7,9,10},{0,2,3,5,7,8,10},{0,2,4,7,9,X,X},{0,1,3,5,7,8,10}}; static const int SN[5] = {5,7,7,5,7};
 static const float RATIO[7] = {.5f, 1.f, 1.f, 2.f, 3.f, 3.5f, 5.f};
@@ -207,14 +214,15 @@ EXPORT(init) void init(float sr)
 }
 EXPORT(tempo) void tempo(float bpm) { spb = rate * 15.f / bpm; }
 EXPORT(tune) void tune(int k, int s) { key = k; scale = s; }
-static void load(int p, int slot)                                /* a plant to a player, its knobs over what was bred */
+static void ready(int p, int slot, look_t *l)                    /* a plant as a player plays it, its knobs over what was bred */
 {
-    static const u8 G[TRIMS] = {0, S_INDEX, S_DECAY, S_ECHO, S_ATT, S_IDEC, S_FB, S_BODY, S_ACC}; look_t *l = &pl[p].l; express(&plants[slot], l); pl[p].slot = slot; pl[p].next = 0;
+    static const u8 G[TRIMS] = {0, S_INDEX, S_DECAY, S_ECHO, S_ATT, S_IDEC, S_FB, S_BODY, S_ACC}; express(&plants[slot], l);
     for (int k = 1; k < TRIMS; k++) if (pl[p].trim[k]) { int d = (pl[p].trim[k] - 51) * 5 / 2; l->sound[G[k]] = (u8)lim(l->sound[G[k]] + d, 0, 255); l->alt[G[k]] = (u8)lim(l->alt[G[k]] + d, 0, 255); }     /* (kept as value + 1; 0: never set) */
 }
+static void load(int p, int slot) { look_t l; ready(p, slot, &l); AC_LOCK(); pl[p].l = l; pl[p].slot = slot; pl[p].next = 0; AC_FREE(); }
 EXPORT(play) void play(int p, int slot, int on) { if (on) load(p, slot); pl[p].slot = slot; pl[p].on = on; }
-static void play_soon(int p, int slot) { if (run && pl[p].on) pl[p].next = slot + 1; else { load(p, slot); pl[p].on = 1; } }
-EXPORT(go) void go(int on) { run = on; if (on) { step = 0; left_ = 0.f; } }
+static void play_soon(int p, int slot) { if (run && pl[p].on) { look_t l; ready(p, slot, &l); AC_LOCK(); pl[p].n = l; pl[p].next = slot + 1; AC_FREE(); } else { load(p, slot); pl[p].on = 1; } }
+EXPORT(go) void go(int on) { AC_LOCK(); run = on; if (on) { step = 0; left_ = 0.f; } AC_FREE(); }
 EXPORT(now) int now(void) { return step ? (int)(step - 1) : -1; }
 
 static int pitch(int deg, int oct)
@@ -247,7 +255,7 @@ static void note(const u8 *g, int deg, int spine, int p, float soft)
 static void tick(void)
 {
     for (int p = 0; p < PLAYERS; p++) if (pl[p].on) {
-        if (pl[p].next && !(step & 3)) load(p, pl[p].next - 1);
+        if (pl[p].next && !(step & 3)) { pl[p].l = pl[p].n; pl[p].slot = pl[p].next - 1; pl[p].next = 0; }
         const look_t *l = &pl[p].l; int r = rib_at(l, step), s = l->step[r][step & 3], spine = (s >> 4) & 3;
         if (!spine) continue;
         const u8 *g = l->pale >> r & 1 ? l->alt : l->sound; int d = (s & 15) - 4; note(g, d, spine, p, 1.f);
@@ -255,7 +263,7 @@ static void tick(void)
     }
     step++;
 }
-EXPORT(render) float *render(int n)
+EXPORT(render) AC_HOT float *render(int n)
 {
     for (int i = 0; i < n * 3; i++) out[i] = 0.f;
     for (int i = 0; i < n; ) {
@@ -279,8 +287,8 @@ EXPORT(render) float *render(int n)
 }
 
 /* the echo, a dotted eighth late unless set: 16-bit, so it fits the FM-1's audio arena. After render(): out's first two parts, the echo added */
-static short ring[50000]; static int rp; static float lp_, echo_ = .8f, fdbk_ = .52f; static int late_ = 3;          /* late_: in sixteenths */
-EXPORT(mix) float *mix(int n)
+static AC_POOL short ring[50000]; static int rp; static float lp_, echo_ = .8f, fdbk_ = .52f; static int late_ = 3;          /* late_: in sixteenths */
+EXPORT(mix) AC_HOT float *mix(int n)
 {
     render(n); int d = (int)(spb * (float)late_); while (d > 49999) d >>= 1;                /* (too long for the memory: half, so it stays in time) */
     for (int i = 0; i < n; i++) {

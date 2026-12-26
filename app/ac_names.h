@@ -1,0 +1,1040 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* Made by tools/names.py: Achuma's own names, so that none meets the platform's in the one unit */
+#pragma push_macro("ARCH")
+#undef ARCH
+#pragma push_macro("AREOLES")
+#undef AREOLES
+#define AREOLES ac_AREOLES
+#pragma push_macro("BLOCK")
+#undef BLOCK
+#define BLOCK ac_BLOCK
+#pragma push_macro("B_ARP")
+#undef B_ARP
+#define B_ARP ac_B_ARP
+#pragma push_macro("B_EDIT")
+#undef B_EDIT
+#define B_EDIT ac_B_EDIT
+#pragma push_macro("B_ENV")
+#undef B_ENV
+#define B_ENV ac_B_ENV
+#pragma push_macro("B_FX")
+#undef B_FX
+#define B_FX ac_B_FX
+#pragma push_macro("B_GLO")
+#undef B_GLO
+#define B_GLO ac_B_GLO
+#pragma push_macro("B_HOME")
+#undef B_HOME
+#define B_HOME ac_B_HOME
+#pragma push_macro("B_LFO")
+#undef B_LFO
+#define B_LFO ac_B_LFO
+#pragma push_macro("B_OCTD")
+#undef B_OCTD
+#define B_OCTD ac_B_OCTD
+#pragma push_macro("B_OCTU")
+#undef B_OCTU
+#define B_OCTU ac_B_OCTU
+#pragma push_macro("B_PLAY")
+#undef B_PLAY
+#define B_PLAY ac_B_PLAY
+#pragma push_macro("B_REC")
+#undef B_REC
+#define B_REC ac_B_REC
+#pragma push_macro("B_SAVE")
+#undef B_SAVE
+#define B_SAVE ac_B_SAVE
+#pragma push_macro("B_SEL")
+#undef B_SEL
+#define B_SEL ac_B_SEL
+#pragma push_macro("B_SEQ")
+#undef B_SEQ
+#define B_SEQ ac_B_SEQ
+#pragma push_macro("CREST")
+#undef CREST
+#define CREST ac_CREST
+#pragma push_macro("CR_OUT")
+#undef CR_OUT
+#define CR_OUT ac_CR_OUT
+#pragma push_macro("CR_RIB")
+#undef CR_RIB
+#define CR_RIB ac_CR_RIB
+#pragma push_macro("D30")
+#undef D30
+#define D30 ac_D30
+#pragma push_macro("D45")
+#undef D45
+#define D45 ac_D45
+#pragma push_macro("D60")
+#undef D60
+#define D60 ac_D60
+#pragma push_macro("D75")
+#undef D75
+#define D75 ac_D75
+#pragma push_macro("EDGE")
+#undef EDGE
+#pragma push_macro("F")
+#undef F
+#define F ac_F
+#pragma push_macro("FONT")
+#undef FONT
+#define FONT ac_FONT
+#pragma push_macro("FOUND")
+#undef FOUND
+#define FOUND ac_FOUND
+#pragma push_macro("GROWN")
+#undef GROWN
+#define GROWN ac_GROWN
+#pragma push_macro("H_BTN")
+#undef H_BTN
+#define H_BTN ac_H_BTN
+#pragma push_macro("H_DECAY")
+#undef H_DECAY
+#pragma push_macro("H_ECHO")
+#undef H_ECHO
+#pragma push_macro("H_KEYS")
+#undef H_KEYS
+#define H_KEYS ac_H_KEYS
+#pragma push_macro("H_KNOB")
+#undef H_KNOB
+#define H_KNOB ac_H_KNOB
+#pragma push_macro("H_LEFT")
+#undef H_LEFT
+#define H_LEFT ac_H_LEFT
+#pragma push_macro("H_LEVEL")
+#undef H_LEVEL
+#pragma push_macro("H_MUT")
+#undef H_MUT
+#pragma push_macro("H_PAGE")
+#undef H_PAGE
+#define H_PAGE ac_H_PAGE
+#pragma push_macro("H_TONE")
+#undef H_TONE
+#pragma push_macro("INK_BG")
+#undef INK_BG
+#define INK_BG ac_INK_BG
+#pragma push_macro("INK_F")
+#undef INK_F
+#define INK_F ac_INK_F
+#pragma push_macro("INK_G")
+#undef INK_G
+#define INK_G ac_INK_G
+#pragma push_macro("INK_M")
+#undef INK_M
+#define INK_M ac_INK_M
+#pragma push_macro("INK_W")
+#undef INK_W
+#define INK_W ac_INK_W
+#pragma push_macro("INK_X")
+#undef INK_X
+#define INK_X ac_INK_X
+#pragma push_macro("KEEP")
+#undef KEEP
+#define KEEP ac_KEEP
+#pragma push_macro("KEPT0")
+#undef KEPT0
+#define KEPT0 ac_KEPT0
+#pragma push_macro("KEYN")
+#undef KEYN
+#define KEYN ac_KEYN
+#pragma push_macro("KNOBS")
+#undef KNOBS
+#define KNOBS ac_KNOBS
+#pragma push_macro("LATE")
+#undef LATE
+#define LATE ac_LATE
+#pragma push_macro("LEN")
+#undef LEN
+#define LEN ac_LEN
+#pragma push_macro("LONG_")
+#undef LONG_
+#define LONG_ ac_LONG_
+#pragma push_macro("MOM")
+#undef MOM
+#define MOM ac_MOM
+#pragma push_macro("MONST")
+#undef MONST
+#define MONST ac_MONST
+#pragma push_macro("N9")
+#undef N9
+#define N9 ac_N9
+#pragma push_macro("PAGE")
+#undef PAGE
+#define PAGE ac_PAGE
+#pragma push_macro("PAGES")
+#undef PAGES
+#define PAGES ac_PAGES
+#pragma push_macro("PG_CROSS")
+#undef PG_CROSS
+#define PG_CROSS ac_PG_CROSS
+#pragma push_macro("PG_ECHO")
+#undef PG_ECHO
+#define PG_ECHO ac_PG_ECHO
+#pragma push_macro("PG_ENV")
+#undef PG_ENV
+#define PG_ENV ac_PG_ENV
+#pragma push_macro("PG_HOME")
+#undef PG_HOME
+#define PG_HOME ac_PG_HOME
+#pragma push_macro("PG_KEPT")
+#undef PG_KEPT
+#define PG_KEPT ac_PG_KEPT
+#pragma push_macro("PG_LAND")
+#undef PG_LAND
+#define PG_LAND ac_PG_LAND
+#pragma push_macro("PG_MIX")
+#undef PG_MIX
+#define PG_MIX ac_PG_MIX
+#pragma push_macro("PG_OPEN")
+#undef PG_OPEN
+#define PG_OPEN ac_PG_OPEN
+#pragma push_macro("PG_PLANT")
+#undef PG_PLANT
+#define PG_PLANT ac_PG_PLANT
+#pragma push_macro("PG_SCALE")
+#undef PG_SCALE
+#define PG_SCALE ac_PG_SCALE
+#pragma push_macro("PG_TONE")
+#undef PG_TONE
+#define PG_TONE ac_PG_TONE
+#pragma push_macro("PG_TRAY")
+#undef PG_TRAY
+#define PG_TRAY ac_PG_TRAY
+#pragma push_macro("PLANTS")
+#undef PLANTS
+#define PLANTS ac_PLANTS
+#pragma push_macro("PLAYERS")
+#undef PLAYERS
+#define PLAYERS ac_PLAYERS
+#pragma push_macro("P_")
+#undef P_
+#define P_ ac_P_
+#pragma push_macro("RATIO")
+#undef RATIO
+#define RATIO ac_RATIO
+#pragma push_macro("RIBS")
+#undef RIBS
+#define RIBS ac_RIBS
+#pragma push_macro("RIB_MIN")
+#undef RIB_MIN
+#define RIB_MIN ac_RIB_MIN
+#pragma push_macro("RIDGE")
+#undef RIDGE
+#define RIDGE ac_RIDGE
+#pragma push_macro("S")
+#undef S
+#define S ac_S
+#pragma push_macro("SC")
+#undef SC
+#define SC ac_SC
+#pragma push_macro("SCN")
+#undef SCN
+#define SCN ac_SCN
+#pragma push_macro("SEAM")
+#undef SEAM
+#pragma push_macro("SHAPE")
+#undef SHAPE
+#pragma push_macro("SHORT_")
+#undef SHORT_
+#define SHORT_ ac_SHORT_
+#pragma push_macro("SIDE")
+#undef SIDE
+#pragma push_macro("SLOTS")
+#undef SLOTS
+#define SLOTS ac_SLOTS
+#pragma push_macro("SN")
+#undef SN
+#define SN ac_SN
+#pragma push_macro("SOIL")
+#undef SOIL
+#define SOIL ac_SOIL
+#pragma push_macro("SOUND")
+#undef SOUND
+#define SOUND ac_SOUND
+#pragma push_macro("SPARE")
+#undef SPARE
+#define SPARE ac_SPARE
+#pragma push_macro("SW")
+#undef SW
+#define SW ac_SW
+#pragma push_macro("S_ACC")
+#undef S_ACC
+#define S_ACC ac_S_ACC
+#pragma push_macro("S_ATT")
+#undef S_ATT
+#define S_ATT ac_S_ATT
+#pragma push_macro("S_BODY")
+#undef S_BODY
+#define S_BODY ac_S_BODY
+#pragma push_macro("S_DECAY")
+#undef S_DECAY
+#define S_DECAY ac_S_DECAY
+#pragma push_macro("S_ECHO")
+#undef S_ECHO
+#define S_ECHO ac_S_ECHO
+#pragma push_macro("S_FB")
+#undef S_FB
+#define S_FB ac_S_FB
+#pragma push_macro("S_IDEC")
+#undef S_IDEC
+#define S_IDEC ac_S_IDEC
+#pragma push_macro("S_INDEX")
+#undef S_INDEX
+#define S_INDEX ac_S_INDEX
+#pragma push_macro("S_OCT")
+#undef S_OCT
+#define S_OCT ac_S_OCT
+#pragma push_macro("S_RATIO")
+#undef S_RATIO
+#define S_RATIO ac_S_RATIO
+#pragma push_macro("TAB")
+#undef TAB
+#pragma push_macro("TRAY0")
+#undef TRAY0
+#define TRAY0 ac_TRAY0
+#pragma push_macro("TRIMS")
+#undef TRIMS
+#define TRIMS ac_TRIMS
+#pragma push_macro("T_ACC")
+#undef T_ACC
+#define T_ACC ac_T_ACC
+#pragma push_macro("T_ATT")
+#undef T_ATT
+#define T_ATT ac_T_ATT
+#pragma push_macro("T_BODY")
+#undef T_BODY
+#define T_BODY ac_T_BODY
+#pragma push_macro("T_DECAY")
+#undef T_DECAY
+#define T_DECAY ac_T_DECAY
+#pragma push_macro("T_ECHO")
+#undef T_ECHO
+#define T_ECHO ac_T_ECHO
+#pragma push_macro("T_EDGE")
+#undef T_EDGE
+#define T_EDGE ac_T_EDGE
+#pragma push_macro("T_FADE")
+#undef T_FADE
+#define T_FADE ac_T_FADE
+#pragma push_macro("T_GONE")
+#undef T_GONE
+#define T_GONE ac_T_GONE
+#pragma push_macro("T_KEPT")
+#undef T_KEPT
+#define T_KEPT ac_T_KEPT
+#pragma push_macro("T_LEVEL")
+#undef T_LEVEL
+#define T_LEVEL ac_T_LEVEL
+#pragma push_macro("T_NEW")
+#undef T_NEW
+#define T_NEW ac_T_NEW
+#pragma push_macro("T_NONE")
+#undef T_NONE
+#define T_NONE ac_T_NONE
+#pragma push_macro("T_TONE")
+#undef T_TONE
+#define T_TONE ac_T_TONE
+#pragma push_macro("U")
+#undef U
+#define U ac_U
+#pragma push_macro("UNDOS")
+#undef UNDOS
+#define UNDOS ac_UNDOS
+#pragma push_macro("VARIE")
+#undef VARIE
+#define VARIE ac_VARIE
+#pragma push_macro("VOICES")
+#undef VOICES
+#define VOICES ac_VOICES
+#pragma push_macro("WHITE8")
+#undef WHITE8
+#define WHITE8 ac_WHITE8
+#pragma push_macro("WHOLE")
+#undef WHOLE
+#define WHOLE ac_WHOLE
+#pragma push_macro("WILD0")
+#undef WILD0
+#define WILD0 ac_WILD0
+#pragma push_macro("X")
+#undef X
+#pragma push_macro("alike")
+#undef alike
+#define alike ac_alike
+#pragma push_macro("beat_of")
+#undef beat_of
+#define beat_of ac_beat_of
+#pragma push_macro("bed_t")
+#undef bed_t
+#define bed_t ac_bed_t
+#pragma push_macro("bench")
+#undef bench
+#define bench ac_bench
+#pragma push_macro("big")
+#undef big
+#define big ac_big
+#pragma push_macro("boot")
+#undef boot
+#define boot ac_boot
+#pragma push_macro("boot_page")
+#undef boot_page
+#define boot_page ac_boot_page
+#pragma push_macro("boot_t")
+#undef boot_t
+#define boot_t ac_boot_t
+#pragma push_macro("bpm")
+#undef bpm
+#define bpm ac_bpm
+#pragma push_macro("bpm_")
+#undef bpm_
+#define bpm_ ac_bpm_
+#pragma push_macro("btn")
+#undef btn
+#define btn ac_btn
+#pragma push_macro("btn_")
+#undef btn_
+#define btn_ ac_btn_
+#pragma push_macro("bud")
+#undef bud
+#define bud ac_bud
+#pragma push_macro("card")
+#undef card
+#define card ac_card
+#pragma push_macro("card_t")
+#undef card_t
+#define card_t ac_card_t
+#pragma push_macro("chance")
+#undef chance
+#define chance ac_chance
+#pragma push_macro("clear_")
+#undef clear_
+#define clear_ ac_clear_
+#pragma push_macro("closed")
+#undef closed
+#define closed ac_closed
+#pragma push_macro("column")
+#undef column
+#define column ac_column
+#pragma push_macro("compost")
+#undef compost
+#define compost ac_compost
+#pragma push_macro("corner")
+#undef corner
+#define corner ac_corner
+#pragma push_macro("cosn")
+#undef cosn
+#define cosn ac_cosn
+#pragma push_macro("crest_")
+#undef crest_
+#define crest_ ac_crest_
+#pragma push_macro("cross")
+#undef cross
+#define cross ac_cross
+#pragma push_macro("cross_page")
+#undef cross_page
+#define cross_page ac_cross_page
+#pragma push_macro("curve_")
+#undef curve_
+#define curve_ ac_curve_
+#pragma push_macro("day_")
+#undef day_
+#define day_ ac_day_
+#pragma push_macro("dial")
+#undef dial
+#define dial ac_dial
+#pragma push_macro("differ")
+#undef differ
+#define differ ac_differ
+#pragma push_macro("dot")
+#undef dot
+#define dot ac_dot
+#pragma push_macro("dots_")
+#undef dots_
+#define dots_ ac_dots_
+#pragma push_macro("draw")
+#undef draw
+#define draw ac_draw
+#pragma push_macro("draw_crest")
+#undef draw_crest
+#define draw_crest ac_draw_crest
+#pragma push_macro("draw_plant")
+#undef draw_plant
+#define draw_plant ac_draw_plant
+#pragma push_macro("dy_")
+#undef dy_
+#define dy_ ac_dy_
+#pragma push_macro("echo")
+#undef echo
+#define echo ac_echo
+#pragma push_macro("echo_")
+#undef echo_
+#define echo_ ac_echo_
+#pragma push_macro("echo_page")
+#undef echo_page
+#define echo_page ac_echo_page
+#pragma push_macro("eight")
+#undef eight
+#define eight ac_eight
+#pragma push_macro("enc")
+#undef enc
+#define enc ac_enc
+#pragma push_macro("enc_")
+#undef enc_
+#define enc_ ac_enc_
+#pragma push_macro("enter")
+#undef enter
+#define enter ac_enter
+#pragma push_macro("env_page")
+#undef env_page
+#define env_page ac_env_page
+#pragma push_macro("exists")
+#undef exists
+#define exists ac_exists
+#pragma push_macro("express")
+#undef express
+#define express ac_express
+#pragma push_macro("fb")
+#undef fb
+#define fb ac_fb
+#pragma push_macro("fdbk")
+#undef fdbk
+#define fdbk ac_fdbk
+#pragma push_macro("fdbk_")
+#undef fdbk_
+#define fdbk_ ac_fdbk_
+#pragma push_macro("flower")
+#undef flower
+#define flower ac_flower
+#pragma push_macro("forget")
+#undef forget
+#define forget ac_forget
+#pragma push_macro("founder")
+#undef founder
+#define founder ac_founder
+#pragma push_macro("founder_t")
+#undef founder_t
+#define founder_t ac_founder_t
+#pragma push_macro("founders")
+#undef founders
+#define founders ac_founders
+#pragma push_macro("four")
+#undef four
+#define four ac_four
+#pragma push_macro("frame")
+#undef frame
+#define frame ac_frame
+#pragma push_macro("gamete")
+#undef gamete
+#define gamete ac_gamete
+#pragma push_macro("gather")
+#undef gather
+#define gather ac_gather
+#pragma push_macro("gen_of")
+#undef gen_of
+#define gen_of ac_gen_of
+#pragma push_macro("go")
+#undef go
+#define go ac_go
+#pragma push_macro("graft")
+#undef graft
+#define graft ac_graft
+#pragma push_macro("ground")
+#undef ground
+#define ground ac_ground
+#pragma push_macro("group")
+#undef group
+#define group ac_group
+#pragma push_macro("grow_")
+#undef grow_
+#define grow_ ac_grow_
+#pragma push_macro("grown")
+#undef grown
+#define grown ac_grown
+#pragma push_macro("hap_t")
+#undef hap_t
+#define hap_t ac_hap_t
+#pragma push_macro("held_")
+#undef held_
+#define held_ ac_held_
+#pragma push_macro("help_")
+#undef help_
+#define help_ ac_help_
+#pragma push_macro("help_page")
+#undef help_page
+#define help_page ac_help_page
+#pragma push_macro("hint")
+#undef hint
+#define hint ac_hint
+#pragma push_macro("hold")
+#undef hold
+#define hold ac_hold
+#pragma push_macro("home")
+#undef home
+#define home ac_home
+#pragma push_macro("home_page")
+#undef home_page
+#define home_page ac_home_page
+#pragma push_macro("hot")
+#undef hot
+#define hot ac_hot
+#pragma push_macro("hot_t")
+#undef hot_t
+#define hot_t ac_hot_t
+#pragma push_macro("i8")
+#undef i8
+#define i8 ac_i8
+#pragma push_macro("init")
+#undef init
+#define init ac_init
+#pragma push_macro("install")
+#undef install
+#define install ac_install
+#pragma push_macro("inv")
+#undef inv
+#define inv ac_inv
+#pragma push_macro("is_day")
+#undef is_day
+#define is_day ac_is_day
+#pragma push_macro("kc_")
+#undef kc_
+#define kc_ ac_kc_
+#pragma push_macro("keep")
+#undef keep
+#define keep ac_keep
+#pragma push_macro("keepu")
+#undef keepu
+#define keepu ac_keepu
+#pragma push_macro("kept_")
+#undef kept_
+#define kept_ ac_kept_
+#pragma push_macro("kept_page")
+#undef kept_page
+#define kept_page ac_kept_page
+#pragma push_macro("kept_steps")
+#undef kept_steps
+#define kept_steps ac_kept_steps
+#pragma push_macro("key")
+#undef key
+#define key ac_key
+#pragma push_macro("key_")
+#undef key_
+#define key_ ac_key_
+#pragma push_macro("keys_")
+#undef keys_
+#define keys_ ac_keys_
+#pragma push_macro("kin")
+#undef kin
+#define kin ac_kin
+#pragma push_macro("label")
+#undef label
+#define label ac_label
+#pragma push_macro("land_back")
+#undef land_back
+#define land_back ac_land_back
+#pragma push_macro("land_page")
+#undef land_page
+#define land_page ac_land_page
+#pragma push_macro("last_")
+#undef last_
+#define last_ ac_last_
+#pragma push_macro("late_")
+#undef late_
+#define late_ ac_late_
+#pragma push_macro("late_i")
+#undef late_i
+#define late_i ac_late_i
+#pragma push_macro("left_")
+#undef left_
+#define left_ ac_left_
+#pragma push_macro("len")
+#undef len
+#define len ac_len
+#pragma push_macro("lights")
+#undef lights
+#define lights ac_lights
+#pragma push_macro("lim")
+#undef lim
+#define lim ac_lim
+#pragma push_macro("line_")
+#undef line_
+#define line_ ac_line_
+#pragma push_macro("lint")
+#undef lint
+#define lint ac_lint
+#pragma push_macro("lint_text")
+#undef lint_text
+#define lint_text ac_lint_text
+#pragma push_macro("list")
+#undef list
+#define list ac_list
+#pragma push_macro("load")
+#undef load
+#define load ac_load
+#pragma push_macro("lone")
+#undef lone
+#define lone ac_lone
+#pragma push_macro("look")
+#undef look
+#define look ac_look
+#pragma push_macro("look_t")
+#undef look_t
+#define look_t ac_look_t
+#pragma push_macro("lp_")
+#undef lp_
+#define lp_ ac_lp_
+#pragma push_macro("mark_")
+#undef mark_
+#define mark_ ac_mark_
+#pragma push_macro("mix")
+#undef mix
+#define mix ac_mix
+#pragma push_macro("mix_")
+#undef mix_
+#define mix_ ac_mix_
+#pragma push_macro("mix_page")
+#undef mix_page
+#define mix_page ac_mix_page
+#pragma push_macro("monst_")
+#undef monst_
+#define monst_ ac_monst_
+#pragma push_macro("mother")
+#undef mother
+#define mother ac_mother
+#pragma push_macro("mut")
+#undef mut
+#define mut ac_mut
+#pragma push_macro("name4")
+#undef name4
+#define name4 ac_name4
+#pragma push_macro("name_")
+#undef name_
+#define name_ ac_name_
+#pragma push_macro("nb")
+#undef nb
+#define nb ac_nb
+#pragma push_macro("nextv")
+#undef nextv
+#define nextv ac_nextv
+#pragma push_macro("note")
+#undef note
+#define note ac_note
+#pragma push_macro("now")
+#undef now
+#define now ac_now
+#pragma push_macro("now_t")
+#undef now_t
+#define now_t ac_now_t
+#pragma push_macro("nth")
+#undef nth
+#define nth ac_nth
+#pragma push_macro("nudge")
+#undef nudge
+#define nudge ac_nudge
+#pragma push_macro("num_")
+#undef num_
+#define num_ ac_num_
+#pragma push_macro("octave")
+#undef octave
+#define octave ac_octave
+#pragma push_macro("octu_")
+#undef octu_
+#define octu_ ac_octu_
+#pragma push_macro("octu_t")
+#undef octu_t
+#define octu_t ac_octu_t
+#pragma push_macro("open_")
+#undef open_
+#define open_ ac_open_
+#pragma push_macro("open_check")
+#undef open_check
+#define open_check ac_open_check
+#pragma push_macro("open_page")
+#undef open_page
+#define open_page ac_open_page
+#pragma push_macro("opens")
+#undef opens
+#define opens ac_opens
+#pragma push_macro("out")
+#undef out
+#define out ac_out
+#pragma push_macro("page_")
+#undef page_
+#define page_ ac_page_
+#pragma push_macro("page_now")
+#undef page_now
+#define page_now ac_page_now
+#pragma push_macro("page_to")
+#undef page_to
+#define page_to ac_page_to
+#pragma push_macro("pitch")
+#undef pitch
+#define pitch ac_pitch
+#pragma push_macro("pl")
+#undef pl
+#define pl ac_pl
+#pragma push_macro("place")
+#undef place
+#define place ac_place
+#pragma push_macro("plant")
+#undef plant
+#define plant ac_plant
+#pragma push_macro("plant_")
+#undef plant_
+#define plant_ ac_plant_
+#pragma push_macro("plant_page")
+#undef plant_page
+#define plant_page ac_plant_page
+#pragma push_macro("plant_size")
+#undef plant_size
+#define plant_size ac_plant_size
+#pragma push_macro("plant_t")
+#undef plant_t
+#define plant_t ac_plant_t
+#pragma push_macro("plants")
+#undef plants
+#define plants ac_plants
+#pragma push_macro("play")
+#undef play
+#define play ac_play
+#pragma push_macro("play_soon")
+#undef play_soon
+#define play_soon ac_play_soon
+#pragma push_macro("player")
+#undef player
+#define player ac_player
+#pragma push_macro("pollinate")
+#undef pollinate
+#define pollinate ac_pollinate
+#pragma push_macro("pool")
+#undef pool
+#define pool ac_pool
+#pragma push_macro("pooln")
+#undef pooln
+#define pooln ac_pooln
+#pragma push_macro("push")
+#undef push
+#define push ac_push
+#pragma push_macro("put")
+#undef put
+#define put ac_put
+#pragma push_macro("ramp")
+#undef ramp
+#define ramp ac_ramp
+#pragma push_macro("rate")
+#undef rate
+#define rate ac_rate
+#pragma push_macro("ray")
+#undef ray
+#define ray ac_ray
+#pragma push_macro("ready")
+#undef ready
+#define ready ac_ready
+#pragma push_macro("rect")
+#undef rect
+#define rect ac_rect
+#pragma push_macro("render")
+#undef render
+#define render ac_render
+#pragma push_macro("rib_at")
+#undef rib_at
+#define rib_at ac_rib_at
+#pragma push_macro("ring")
+#undef ring
+#define ring ac_ring
+#pragma push_macro("ring_")
+#undef ring_
+#define ring_ ac_ring_
+#pragma push_macro("rnd")
+#undef rnd
+#define rnd ac_rnd
+#pragma push_macro("rnd0")
+#undef rnd0
+#define rnd0 ac_rnd0
+#pragma push_macro("rng")
+#undef rng
+#define rng ac_rng
+#pragma push_macro("root")
+#undef root
+#define root ac_root
+#pragma push_macro("rp")
+#undef rp
+#define rp ac_rp
+#pragma push_macro("run")
+#undef run
+#define run ac_run
+#pragma push_macro("save_")
+#undef save_
+#define save_ ac_save_
+#pragma push_macro("say_")
+#undef say_
+#define say_ ac_say_
+#pragma push_macro("say_t")
+#undef say_t
+#define say_t ac_say_t
+#pragma push_macro("scale")
+#undef scale
+#define scale ac_scale
+#pragma push_macro("scale_page")
+#undef scale_page
+#define scale_page ac_scale_page
+#pragma push_macro("scatter")
+#undef scatter
+#define scatter ac_scatter
+#pragma push_macro("see")
+#undef see
+#define see ac_see
+#pragma push_macro("seedling")
+#undef seedling
+#define seedling ac_seedling
+#pragma push_macro("semi")
+#undef semi
+#define semi ac_semi
+#pragma push_macro("set_day")
+#undef set_day
+#define set_day ac_set_day
+#pragma push_macro("set_t")
+#undef set_t
+#define set_t ac_set_t
+#pragma push_macro("shape_")
+#undef shape_
+#define shape_ ac_shape_
+#pragma push_macro("shown")
+#undef shown
+#define shown ac_shown
+#pragma push_macro("shut_")
+#undef shut_
+#define shut_ ac_shut_
+#pragma push_macro("side_")
+#undef side_
+#define side_ ac_side_
+#pragma push_macro("sine")
+#undef sine
+#define sine ac_sine
+#pragma push_macro("size_of")
+#undef size_of
+#define size_of ac_size_of
+#pragma push_macro("sn")
+#undef sn
+#define sn ac_sn
+#pragma push_macro("sound")
+#undef sound
+#define sound ac_sound
+#pragma push_macro("sow")
+#undef sow
+#define sow ac_sow
+#pragma push_macro("spb")
+#undef spb
+#define spb ac_spb
+#pragma push_macro("spines")
+#undef spines
+#define spines ac_spines
+#pragma push_macro("stand")
+#undef stand
+#define stand ac_stand
+#pragma push_macro("step")
+#undef step
+#define step ac_step
+#pragma push_macro("step_")
+#undef step_
+#define step_ ac_step_
+#pragma push_macro("stir")
+#undef stir
+#define stir ac_stir
+#pragma push_macro("stir_")
+#undef stir_
+#define stir_ ac_stir_
+#pragma push_macro("sunken")
+#undef sunken
+#define sunken ac_sunken
+#pragma push_macro("tb")
+#undef tb
+#define tb ac_tb
+#pragma push_macro("tempo")
+#undef tempo
+#define tempo ac_tempo
+#pragma push_macro("text")
+#undef text
+#define text ac_text
+#pragma push_macro("tick")
+#undef tick
+#define tick ac_tick
+#pragma push_macro("tidy")
+#undef tidy
+#define tidy ac_tidy
+#pragma push_macro("tn_")
+#undef tn_
+#define tn_ ac_tn_
+#pragma push_macro("told")
+#undef told
+#define told ac_told
+#pragma push_macro("tone_page")
+#undef tone_page
+#define tone_page ac_tone_page
+#pragma push_macro("touch_")
+#undef touch_
+#define touch_ ac_touch_
+#pragma push_macro("tray_page")
+#undef tray_page
+#define tray_page ac_tray_page
+#pragma push_macro("trim")
+#undef trim
+#define trim ac_trim
+#pragma push_macro("trim_of")
+#undef trim_of
+#define trim_of ac_trim_of
+#pragma push_macro("trn")
+#undef trn
+#define trn ac_trn
+#pragma push_macro("ts_")
+#undef ts_
+#define ts_ ac_ts_
+#pragma push_macro("tune")
+#undef tune
+#define tune ac_tune
+#pragma push_macro("turn_")
+#undef turn_
+#define turn_ ac_turn_
+#pragma push_macro("tv_")
+#undef tv_
+#define tv_ ac_tv_
+#pragma push_macro("tx_")
+#undef tx_
+#define tx_ ac_tx_
+#pragma push_macro("txn")
+#undef txn
+#define txn ac_txn
+#pragma push_macro("u32")
+#undef u32
+#define u32 ac_u32
+#pragma push_macro("u8")
+#undef u8
+#define u8 ac_u8
+#pragma push_macro("un")
+#undef un
+#define un ac_un
+#pragma push_macro("un_key")
+#undef un_key
+#define un_key ac_un_key
+#pragma push_macro("un_t")
+#undef un_t
+#define un_t ac_un_t
+#pragma push_macro("undo")
+#undef undo
+#define undo ac_undo
+#pragma push_macro("v")
+#undef v
+#define v ac_v
+#pragma push_macro("voice_t")
+#undef voice_t
+#define voice_t ac_voice_t
+#pragma push_macro("white")
+#undef white
+#define white ac_white
+#pragma push_macro("who")
+#undef who
+#define who ac_who
+#pragma push_macro("wild")
+#undef wild
+#define wild ac_wild
+#pragma push_macro("wild_ribs")
+#undef wild_ribs
+#define wild_ribs ac_wild_ribs
