@@ -166,7 +166,7 @@ static void tray_page(void)
         if (S.ts[k] == T_KEPT) rect(x - 4, y + 27, 9, 1, INK_G);                                                            /* kept: underlined, not by shade alone */
     }
 }
-static int place(int s) { look_t l; express(&plants[s], &l); return l.kind & CREST ? 38 : 19; }          /* how wide a plant's place is */
+static int place(int s) { look_t l; express(&plants[s], &l); return l.kind & CREST ? 46 : 19; }          /* how wide a plant's place is */
 static void stand(float grow, float bloom, int all, int dim)            /* the founders until something is kept, then the last six kept */
 {
     int id[6], n = 0; if (!S.count || all) for (n = 0; n < 4; n++) { static const u8 O_[4] = {2, 0, 1, 3}; id[n] = O_[n]; }
@@ -179,26 +179,27 @@ static void stand(float grow, float bloom, int all, int dim)            /* the f
         }
         n = 0; for (int i = 0; i < KEEP; i++) if (in[i]) id[n++] = KEPT0 + i;
     }
-    int all_w = 0, at_ = 0; for (int k = 0; k < n; k++) all_w += place(id[k]);
+    int all_w = 0, at_ = 0, gy = ground(all ? 0 : 10); for (int k = 0; k < n; k++) all_w += place(id[k]);
     for (int k = 0; k < n; k++) {
-        const plant_t *p = &plants[id[k]]; int wd = place(id[k]), mid = at_ + wd / 2; at_ += wd; look_t l; express(p, &l); static const u8 FH[4] = {62, 48, 68, 56};
-        int x = 60 + (mid - all_w / 2) * 112 / (all_w < 76 ? 76 : all_w), b = 92 + k * 7 % 9, h = id[k] < 4 ? FH[id[k]] : 8 + l.ribs * 7; if (l.kind & CREST) h = 50 + l.ribs; float f = grow * 2.2f - 1.2f * (float)k / (float)(n > 4 ? n - 1 : 3); f = f < 0.f ? 0.f : f > 1.f ? 1.f : f; f = 1.f - (1.f - f) * (1.f - f) * (1.f - f);
-        int old = id[k] < FOUND ? 9 : (S.nextn - S.num[id[k] - KEPT0] + 98) % 99;                   /* how many were kept since */
-        column(x, b, h, p, f, old > 3 ? 3 : old > 1 ? 2 : 1, dim);
+        static const u8 FX[4] = {43, 74, 16, 103}, FB[4] = {24, 20, 17, 23}, FH[4] = {58, 46, 64, 52}, FW[4] = {13, 19, 8, 12};      /* the four species, as in the mock-up */
+        const plant_t *p = &plants[id[k]]; look_t l; express(p, &l); int fo = id[k] < FOUND, wd = place(id[k]), mid = at_ + wd / 2; at_ += wd;
+        int x = fo ? FX[id[k]] : 60 + (mid - all_w / 2) * 112 / (all_w < 76 ? 76 : all_w), b = gy - 4 + (fo ? FB[id[k]] : 17 + k * 7 % 9), w = fo ? FW[id[k]] : 6 + lim(l.sound[S_BODY], 0, 125) / 10, h = fo ? FH[id[k]] : l.kind & CREST ? 38 + l.ribs : 10 + l.ribs * 7;
+        float f = grow * 2.2f - 1.2f * (float)k / (float)(n > 4 ? n - 1 : 3); f = f < 0.f ? 0.f : f > 1.f ? 1.f : f; f = 1.f - (1.f - f) * (1.f - f) * (1.f - f);
+        column(x, b, h, w, p, f, dim);
         int on = 0; for (int q = 0; q < PLAYERS; q++) on |= run && pl[q].on && pl[q].slot == id[k];
-        if (bloom > 0.f && (all == 2 || (all == 1 ? k == 1 : on))) flower(lim(x + (l.kind & CREST ? 10 : 6 + lim(l.sound[S_BODY], 0, 125) * 5 / 125), 0, 112), b - h + 3, bloom);
+        if (bloom > 0.f && (all == 2 || (all == 1 ? k == 1 : on))) { int fx = lim(x + (l.kind & CREST ? 4 : w / 2 + 3), 0, 112), fy = b - h + (l.kind & CREST ? -4 : w < 10 ? 6 : 3); ray((float)fx - 3.f, (float)fy + 5.f, .51f, -.86f, 5.f, INK_G | dim); flower(fx, fy, bloom); }
     }
 }
 static void land_page(void)
 {
     float sky = (float)(step % 256u) / 256.f; static const char *const R[2] = {"NIGHT", "DAY"};
-    land_back(run ? sky : .72f, run ? 9 : 25, day_, 10, 0, (int)(now_t * 2.f)); stand(1.f, 1.f, 0, 0); frame("LANDSCAPE", R[day_]);
+    land_back(run ? sky : .72f, run ? 12 : 30, day_, 10, 0, (int)(now_t * 2.f)); stand(1.f, 1.f, 0, 0); frame("LANDSCAPE", R[day_]);
     if (hot_t > 0.f) { rect(0, 10, SW, 40, 0); dial(0, "BPM", num_(0, "", bpm), (bpm - 40) * 100 / 160); list(1, "KEY", KEYN[key]); list(2, "SCALE", SCN[scale]); dial(3, "ECHO", num_(3, "", echo), echo); for (int x = 0; x < SW; x += 2) dot(x, 50, INK_G | D45); }
 }
 static void big(int x, int y, const char *s, int n) { for (int i = 0; s[i] && i < n; i++, x += 12) for (int r = 0; r < 7; r++) for (int k = 0; k < 5; k++) if (FONT[s[i] - 32][r] >> (4 - k) & 1) rect(x + 2 * k, y + 2 * r, 2, 2, INK_G); }
 static float ramp(float a, float b) { float t = (boot_t - a) / (b - a); return t < 0.f ? 0.f : t > 1.f ? 1.f : t; }
 /* the power-on, 2.2 s: the stand grows as the moon rises, a flower opens, the name */
-static void boot_page(void) { land_back(.15f + .6f * ramp(0.f, 1.5f), (int)(25.f * ramp(0.f, .5f)), day_, 0, 0, 0); stand(ramp(0.f, 1.2f), ramp(1.2f, 1.6f), 1, 0); if (boot_t > 1.3f) big(25, 104, "ACHUMA", (int)(ramp(1.3f, 1.65f) * 6.01f)); }
+static void boot_page(void) { land_back(.15f + .6f * ramp(0.f, 1.5f), (int)(30.f * ramp(0.f, .5f)), day_, 0, 0, 0); stand(ramp(0.f, 1.2f), ramp(1.2f, 1.6f), 1, 0); if (boot_t > 1.3f) big(25, 102, "ACHUMA", (int)(ramp(1.3f, 1.65f) * 6.01f)); }
 static void clear_(void) { memset(fb, 0, sizeof fb); txn = pooln = 0; }
 EXPORT(draw) u8 *draw(float dt)
 {
@@ -208,7 +209,7 @@ EXPORT(draw) u8 *draw(float dt)
     return fb;
 }
 /* the install page's picture: how much is written, 0..1; failed: it fades and stops; at 1 all four flower (bloom 0..1) */
-EXPORT(install) u8 *install(float done, float bloom, int failed, int day) { clear_(); land_back(.05f + .85f * done, failed ? 0 : 25, day, 0, failed ? D45 : 0, 0); stand(.12f + .88f * done, bloom, 2, failed ? D45 : 0); return fb; }
+EXPORT(install) u8 *install(float done, float bloom, int failed, int day) { clear_(); land_back(.05f + .85f * done, failed ? 0 : 30, day, 0, failed ? D45 : 0, 0); stand(.12f + .88f * done, bloom, 2, failed ? D45 : 0); return fb; }
 EXPORT(is_day) int is_day(void) { return day_; }
 EXPORT(set_day) void set_day(int d) { day_ = d; }
 EXPORT(page_now) int page_now(void) { return page_; }
