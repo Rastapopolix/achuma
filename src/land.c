@@ -80,8 +80,9 @@ static void column(int cx, int base, int hh, int w, const plant_t *p, float grow
 #undef SIDE
 }
 /* a flower, after Theo's own on the night he was pollinating them: as wide as the plant or wider, white, pointed petals round a green throat
- * with yellow stamens, at the end of a hairy tube. (x0, y0): the areole it comes from */
-static void flower(int x0, int y0, int x, int y, float o)
+ * with yellow stamens, at the end of a hairy tube. (x0, y0): the areole it comes from; turn: how far round its petals are; side: -1 or 1 if it
+ * faces that way, so it looks narrower, 0 if it faces us */
+static void flower(int x0, int y0, int x, int y, float o, float turn, int side)
 {
     if (o <= 0.f) return;
     if (o > 1.f) o = 1.f;
@@ -89,12 +90,22 @@ static void flower(int x0, int y0, int x, int y, float o)
     for (int e = -1; e <= 1; e++) ray((float)x0 + (float)e * dy / m, (float)y0 - (float)e * dx / m, dx / m, dy / m, m, e ? INK_G : INK_G | D45);
     for (int q = 1; q < (int)m; q += 2) { int e = q & 2 ? 2 : -2; dot(rnd0((float)x0 + dx * (float)q / m + (float)e * dy / m), rnd0((float)y0 + dy * (float)q / m - (float)e * dx / m), INK_G | D60); }
     for (int j = -11; j <= 11; j++) for (int i = -11; i <= 11; i++) {
-        float fx = (float)i, fy = (float)j * 1.12f, d2 = fx * fx + fy * fy, best = -99.f, cr = 0.f; if (d2 > R * R) continue;
-        for (int q = 0; q < 11; q++) { float ux = cosn((float)q / 11.f + .02f), uy = trn((float)q / 11.f + .02f), a = fx * ux + fy * uy; if (a > best) { best = a; cr = fx * uy - fy * ux; } }
+        float fx = (float)i * (side ? 1.3f : 1.f), fy = (float)j * 1.12f, d2 = fx * fx + fy * fy, best = -99.f, cr = 0.f; if (d2 > R * R) continue;
+        for (int q = 0; q < 11; q++) { float ux = cosn((float)q / 11.f + turn), uy = trn((float)q / 11.f + turn), a = fx * ux + fy * uy; if (a > best) { best = a; cr = fx * uy - fy * ux; } }
         if (cr < 0.f) cr = -cr;
         float w = (R - best) * .62f; if (w > 2.4f) w = 2.4f;                /* a petal: as wide as its place, then to a point */
         if (cr > w) { if (d2 < R * R * .5f) dot(x + i, y + j, INK_W | D45); continue; }
         dot(x + i, y + j, cr > best * .245f && best > 3.f ? INK_W | D45 : INK_W);
     }
+    x += side;
     if (o > .5f) { rect(x - 2, y - 2, 5, 4, INK_G | D45); rect(x - 1, y - 2, 3, 1, 0); dot(x - 2, y, INK_M); dot(x, y, INK_M); dot(x + 2, y, INK_M); rect(x - 1, y + 1, 3, 1, INK_M); dot(x + 1, y + 2, INK_M); }
+}
+/* a bud: hairy and green on a short tube, leaning out and up, with a white tip once it is nearly ready */
+static void bud(int x0, int y0, int side, float o)
+{
+    int n = (int)(o * 7.f + .5f); if (n < 1) return;
+    for (int q = 0; q < n; q++) {
+        int x = x0 + side * (1 + q * 2 / 3), y = y0 - q, w = q > 1 && q < 6 ? 1 : 0;
+        rect(x - w, y, 1 + 2 * w, 1, q == 6 ? INK_W : INK_G); if (q > 1 && q < 4) dot(x, y, INK_G | D45); if (q == 4 || q == 5) rect(x - (q == 4 ? 0 : w), y, q == 4 ? 1 : 3, 1, INK_W);
+    }
 }

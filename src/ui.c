@@ -179,7 +179,9 @@ static void stand(float grow, float bloom, int all, int dim)            /* the f
         }
         n = 0; for (int i = 0; i < KEEP; i++) if (in[i]) id[n++] = KEPT0 + i;
     }
-    int fl[6][4], nf = 0;
+    /* the four species' own flowers: which plant, side, how far down, how: 3 facing us, 2 turned away, 1 a bud */
+    static const signed char FF[8][4] = {{0, 1, 9, 3}, {0, -1, 21, 1}, {1, -1, 20, 2}, {1, 1, 7, 1}, {2, 1, 30, 2}, {2, -1, 8, 1}, {3, 1, 17, 3}, {3, -1, 7, 1}};
+    int fl[18][6], nf = 0;
     int all_w = 0, at_ = 0, gy = ground(all ? 0 : 10); for (int k = 0; k < n; k++) all_w += place(id[k]);
     for (int k = 0; k < n; k++) {
         static const u8 FX[4] = {43, 74, 16, 103}, FB[4] = {24, 20, 17, 23}, FH[4] = {58, 46, 64, 52}, FW[4] = {13, 19, 8, 12};      /* the four species, as in the mock-up */
@@ -189,11 +191,24 @@ static void stand(float grow, float bloom, int all, int dim)            /* the f
         column(x, b, h, w, p, f, dim);
         int on = 0; for (int q = 0; q < PLAYERS; q++) on |= run && pl[q].on && pl[q].slot == id[k];
         if (bloom > 0.f && !(l.kind & CREST) && (all == 2 || (all == 1 ? k == 1 : on))) {
-            int x0 = x + w / 2, y0 = b - h + 9, fx = lim(x0 + 5, 0, 110), fy = y0 - 3;                        /* it sits against its plant, over the edge but not the middle */
-            fl[nf][0] = x0; fl[nf][1] = y0; fl[nf][2] = fx; fl[nf++][3] = fy;
+            /* a kept plant's come from its number, so they stay where they are: one open for sure, then perhaps another and a bud */
+            u32 z = fo ? 0 : (u32)S.num[id[k] - KEPT0] * 2654435761u; z ^= z >> 15; int m = fo ? 8 : 1 + (int)(z >> 4) % 3, sd = z & 1 ? 1 : -1;
+            for (int j = 0; j < m; j++) {
+                int s_ = j & 1 ? -sd : sd, dn = 7 + (int)(z >> (8 + 4 * j)) % 8 + j * 9, how = j == 0 ? 3 - (int)(z >> 6 & 1) : j == 1 ? 1 + (int)(z >> 7 & 1) : 1;
+                if (fo) { if (FF[j][0] != id[k] || (all == 1 && j)) continue; s_ = FF[j][1]; dn = FF[j][2]; how = FF[j][3]; }
+                if (dn > h - 14) { if (j) continue; dn = h > 20 ? 8 : 4; }
+                for (int t = 0; t < 4; t++) {                            /* clear of the others: else the other side, then lower */
+                    int x0 = x + s_ * (w / 2), y0 = b - h + dn, fx = lim(x0 + s_ * 5, 4, 110), fy = y0 - 3, ok = (fx - x0) * s_ > 0;
+                    for (int q = 0; q < nf; q++) { int dx = fl[q][2] - fx, dy = fl[q][3] - fy, r = how > 1 && fl[q][4] > 1 ? 17 : how > 1 || fl[q][4] > 1 ? 12 : 7; if (dx * dx + dy * dy < r * r) ok = 0; }
+                    if (ok || (!j && t == 3)) { fl[nf][0] = x0; fl[nf][1] = y0; fl[nf][2] = fx; fl[nf][3] = fy; fl[nf][4] = how; fl[nf++][5] = s_; break; }
+                    if (fo || t & 1) dn += 8; if (!fo) s_ = -s_;
+                }
+            }
         }
     }
-    for (int k = 0; k < nf; k++) flower(fl[k][0], fl[k][1], fl[k][2], fl[k][3], bloom);                /* in front of every plant */
+    for (int how = 1; how < 4; how++) for (int k = 0; k < nf; k++) if (fl[k][4] == how) {                  /* in front of every plant: buds, then flowers */
+        if (how == 1) bud(fl[k][0], fl[k][1], fl[k][5], bloom); else flower(fl[k][0], fl[k][1], fl[k][2], fl[k][3], how == 2 ? bloom * .88f : bloom, how == 2 ? .05f : .02f, how == 2 ? fl[k][5] : 0);
+    }
 }
 static void land_page(void)
 {
