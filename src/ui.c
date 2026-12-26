@@ -166,16 +166,27 @@ static void tray_page(void)
         if (S.ts[k] == T_KEPT) rect(x - 4, y + 27, 9, 1, INK_G);                                                            /* kept: underlined, not by shade alone */
     }
 }
+static int place(int s) { look_t l; express(&plants[s], &l); return l.kind & CREST ? 38 : 19; }          /* how wide a plant's place is */
 static void stand(float grow, float bloom, int all, int dim)            /* the founders until something is kept, then the last six kept */
 {
     int id[6], n = 0; if (!S.count || all) for (n = 0; n < 4; n++) { static const u8 O_[4] = {2, 0, 1, 3}; id[n] = O_[n]; }
-    else { for (int i = 0; i < KEEP; i++) if (S.num[i]) { if (n == 6) { for (int k = 1; k < 6; k++) id[k - 1] = id[k]; n--; } id[n++] = KEPT0 + i; } }
+    else {                                                               /* those that play, then the newest, as many as have room; oldest on the left */
+        int room = 118; u8 in[KEEP]; memset(in, 0, sizeof in);
+        for (int pass = 0; pass < 2; pass++) for (int i = KEEP - 1; i >= 0; i--) {
+            int s_ = KEPT0 + i, on = 0, wd; if (!S.num[i] || in[i] || n == 6) continue;
+            for (int q = 0; q < PLAYERS; q++) on |= S.on[q] && S.slot[q] == s_;
+            if ((pass || on) && (wd = place(s_)) <= room) { in[i] = 1; room -= wd; n++; }
+        }
+        n = 0; for (int i = 0; i < KEEP; i++) if (in[i]) id[n++] = KEPT0 + i;
+    }
+    int all_w = 0, at_ = 0; for (int k = 0; k < n; k++) all_w += place(id[k]);
     for (int k = 0; k < n; k++) {
-        const plant_t *p = &plants[id[k]]; look_t l; express(p, &l); static const u8 FH[4] = {58, 46, 64, 52};
-        int x = 58 + (2 * k - n + 1) * 53 / n, b = 92 + k * 7 % 9, h = id[k] < 4 ? FH[id[k]] : 8 + l.ribs * 7; if (l.kind & CREST) h = 14 + h / 4; float f = grow * 2.2f - .4f * (float)k; f = f < 0.f ? 0.f : f > 1.f ? 1.f : f; f = 1.f - (1.f - f) * (1.f - f) * (1.f - f);
-        column(x, b, h, p, f, dim);
+        const plant_t *p = &plants[id[k]]; int wd = place(id[k]), mid = at_ + wd / 2; at_ += wd; look_t l; express(p, &l); static const u8 FH[4] = {62, 48, 68, 56};
+        int x = 60 + (mid - all_w / 2) * 112 / (all_w < 76 ? 76 : all_w), b = 92 + k * 7 % 9, h = id[k] < 4 ? FH[id[k]] : 8 + l.ribs * 7; if (l.kind & CREST) h = 50 + l.ribs; float f = grow * 2.2f - 1.2f * (float)k / (float)(n > 4 ? n - 1 : 3); f = f < 0.f ? 0.f : f > 1.f ? 1.f : f; f = 1.f - (1.f - f) * (1.f - f) * (1.f - f);
+        int old = id[k] < FOUND ? 9 : (S.nextn - S.num[id[k] - KEPT0] + 98) % 99;                   /* how many were kept since */
+        column(x, b, h, p, f, old > 3 ? 3 : old > 1 ? 2 : 1, dim);
         int on = 0; for (int q = 0; q < PLAYERS; q++) on |= run && pl[q].on && pl[q].slot == id[k];
-        if (bloom > 0.f && (all == 2 || (all == 1 ? k == 1 : on))) flower(lim(x + 6 + lim(l.sound[S_BODY], 0, 125) * 5 / 125, 0, 112), b - h + 3, bloom);
+        if (bloom > 0.f && (all == 2 || (all == 1 ? k == 1 : on))) flower(lim(x + (l.kind & CREST ? 10 : 6 + lim(l.sound[S_BODY], 0, 125) * 5 / 125), 0, 112), b - h + 3, bloom);
     }
 }
 static void land_page(void)
