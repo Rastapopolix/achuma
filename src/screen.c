@@ -31,6 +31,8 @@ static float size_of(const look_t *l) { static const float Z[4] = {1.f, .92f, .8
 static u32 mix_(u32 h) { h ^= h >> 15; h *= 0x2C1B3C6Du; h ^= h >> 13; return h; }
 static u8 shape_[96 * 96];                                               /* the plant being drawn: each dot's rib + 1, 0 outside */
 static const float LEN[2][3] = {{1.6f, 3.1f, 4.6f}, {2.6f, 8.5f, 14.f}};    /* spines: small, big; short, middling, long */
+/* bridgesii's cluster: one long spine and short ones beside it. peruvianus' are all long, a brush */
+static int lone(const plant_t *p, const look_t *l, int r) { return spines(p, l, r) == 2 && p->h[l->from[r]].sound[S_FB] <= 85; }
 /* CRESTED, from above, after Theo's photographs: the growing point has become a seam, and the ribs are fingers lying out from it on both sides,
  * short ones wedged in between. Clockwise as ever: the first half of the beats go down the right, the rest up the left. Large, a rib is two
  * fingers. Variegated, the seam parts the dark side from the pale. */
@@ -87,10 +89,10 @@ static void draw_plant(int cx, int cy, float R, const plant_t *p, int at, int in
     look_t l; express(p, &l); if (l.kind & CREST) { draw_crest(cx, cy, R, p, &l, at, ink); return; }
     int n = l.ribs, big = R > 25.f, small = R < 13.f, monst = l.kind & MONST, varie = l.kind & VARIE; { float z = size_of(&l); R *= small && monst && z < .95f ? .95f : z; }
     float ux[RIBS], uy[RIBS], tn[RIBS], ln[RIBS], lut[33];
-    float body = (float)lim(l.sound[S_BODY], 0, 125), point = body < 95.f ? 0.f : (body - 95.f) / 30.f, dep = monst ? .8f : .6f + .0016f * body - .05f * point, tmax = trn(.5f / (float)n) / cosn(.5f / (float)n);
+    float body = (float)lim(l.sound[S_BODY], 0, 125), point = body < 95.f ? 0.f : (body - 95.f) / 30.f, dep = monst ? .88f : .6f + .0016f * body - .05f * point, tmax = trn(.5f / (float)n) / cosn(.5f / (float)n);
     u32 h = 0x41u; for (int r = 0; r < RIBS; r++) h = mix_(h * 31u + p->h[0].dom[r] + ((u32)p->h[1].dom[r] << 8));
     for (int r = 0; r < n; r++) {
-        h = mix_(h + 0x9E3779B1u); float off = monst ? ((float)(h >> 8 & 255u) / 255.f - .5f) * .55f : 0.f; ln[r] = monst ? .62f + .4f * (float)(h >> 20 & 255u) / 255.f : 1.f; if (monst && small) ln[r] += .06f;
+        h = mix_(h + 0x9E3779B1u); float off = monst ? ((float)(h >> 8 & 255u) / 255.f - .5f) * .55f : 0.f; ln[r] = monst ? .7f + .32f * (float)(h >> 20 & 255u) / 255.f : 1.f; if (monst && small) ln[r] += .06f;
         tn[r] = ((float)r + off + (n == 4 ? .5f : 0.f)) / (float)n + 1.f;                        /* four ribs sit square, a cushion */ ux[r] = trn(tn[r]); uy[r] = -cosn(tn[r]);
     }
     for (int k = 0; k <= 32; k++) {                                      /* the rib's outline, by the tangent of the angle from its middle */
@@ -102,9 +104,10 @@ static void draw_plant(int cx, int cy, float R, const plant_t *p, int at, int in
     for (int y = -I - 1; y <= I + 1; y++) for (int x = -I - 1; x <= I + 1; x++) {
         float fx = (float)x, fy = (float)y, best = -1.f; int r = 0;
         for (int k = 0; k < n; k++) { float d = fx * ux[k] + fy * uy[k]; if (d > best) { best = d; r = k; } }
-        float cr = fx * uy[r] - fy * ux[r]; if (cr < 0.f) cr = -cr;
+        float cr = fx * uy[r] - fy * ux[r]; int nb = cr < 0.f ? (r + 1) % n : (r + n - 1) % n; if (cr < 0.f) cr = -cr;
         int k = best > 0.f ? (int)(cr / best / tmax * 32.f) : 0; if (k > 32) k = 32;
-        float e = lut[k] * R * ln[r]; if (monst && e < R * .58f) e = R * .58f;
+        float e = lut[k] * R * (ln[r] + (ln[nb] - ln[r]) * (float)k / 64.f);                       /* (neighbours of two lengths meet halfway) */
+        if (monst && e < R * .7f) e = R * .7f;
         SHAPE(x, y) = fx * fx + fy * fy < e * e ? (u8)(r + 1) : 0;
     }
     for (int y = -I; y <= I; y++) for (int x = -I; x <= I; x++) {
@@ -112,18 +115,19 @@ static void draw_plant(int cx, int cy, float R, const plant_t *p, int at, int in
         int pale = l.pale >> r & 1; if (varie && big && mix_((u32)((x + 64) >> 1) * 73u + (u32)((y + 64) >> 1) * 179u) % 9u == 0) pale ^= 1; if (big && x * x + y * y < (int)(R * R * .1f)) pale = 0;             /* (the new growth in the middle is green) */
         if (!SHAPE(x - 1, y) || !SHAPE(x + 1, y) || !SHAPE(x, y - 1) || !SHAPE(x, y + 1)) dot(X_, Y_, ink);
         else if (r == lit && even) dot(X_, Y_, ink | D75);
-        else if (!small && (SHAPE(x + 1, y) != c || SHAPE(x, y + 1) != c) && (!monst || x * x + y * y > (int)(R * R * .3f))) dot(X_, Y_, ink | D75);      /* the grooves, a star from the growing point; monstrose, only near the rim */
+        else if (!small && (SHAPE(x + 1, y) != c || SHAPE(x, y + 1) != c) && (!monst || x * x + y * y > (int)(R * R * .42f))) dot(X_, Y_, ink | D75);      /* the grooves, a star from the growing point; monstrose, only near the rim */
         else if (varie && !pale && even) dot(X_, Y_, ink | D60);
-        /* the blue bloom of peruvianus, on the older skin towards the rim: how rough the sound is (its feedback) */
-        else if (big && !varie && l.sound[S_FB] > 62 && x * x + y * y > (int)(R * R * .2f) && !(X_ & 1) && !(Y_ & 1) && (l.sound[S_FB] > 80 || !((X_ + Y_) & 3))) dot(X_, Y_, ink | D45);
+        /* the blue bloom of peruvianus, fainter on bridgesii, on the older skin towards the rim: how rough the sound is (its feedback) */
+        else if (big && !varie && l.sound[S_FB] > 45 && x * x + y * y > (int)(R * R * .2f) && !(X_ & 1) && !(Y_ & 1) && (l.sound[S_FB] > 80 || !((X_ + Y_) & 3))) dot(X_, Y_, ink | D45);
     }
 #undef SHAPE
-    if (monst) { float sl = ((float)(h & 255u) / 255.f - .5f) * .9f; for (float x = -.5f; x <= .5f; x += .5f / R) dot(rnd0((float)cx + x * R), rnd0((float)cy + (x * sl + trn(x + .25f) * .09f) * R), ink); }      /* and a crease across it, like lips */
+    if (monst) { float sl = ((float)(h & 255u) / 255.f - .5f) * .3f; for (float x = -.56f; x <= .56f; x += .5f / R) dot(rnd0((float)cx + x * R), rnd0((float)cy + (x * sl - cosn(x * .45f) * .1f + (x > -.14f && x < .14f ? .05f * cosn(x * 1.78f) : 0.f)) * R), ink); }      /* and a crease across it, like lips */
     for (int r = 0; r < n; r++) {
         int loud = 1; for (int a = 0; a < AREOLES; a++) { int v = l.step[r][a] >> 4 & 3; if (v > loud) loud = v; }
         if (small && loud > 1) loud--; if (small && monst) loud = 1;                                   /* small: one spine or a pair */
-        float e = R * (ln[r] < .58f ? .58f : ln[r]), q = e * .955f, L = LEN[big][spines(p, &l, r)] * (small && monst ? .72f : 1.f), ox = ux[r], oy = uy[r];
-        for (int j = 0; j < loud; j++) { float t = tn[r] + ((float)j - (float)(loud - 1) * .5f) * (small ? .15f : .115f); ray((float)cx + ox * q, (float)cy + oy * q, trn(t), -cosn(t), L, r == lit && !a_ && l.step[r][0] >> 4 & 3 ? INK_W : ink); }
+        float e = R * (ln[r] < .7f ? .7f : ln[r]), q = e * .955f, L = LEN[big][spines(p, &l, r)] * (small && monst ? .72f : 1.f), ox = ux[r], oy = uy[r];
+        int one = lone(p, &l, r), mid = loud == 3;
+        for (int j = 0; j < loud; j++) { float t = tn[r] + ((float)j - (one && loud == 2 ? .15f : (float)(loud - 1) * .5f)) * (small ? .15f : .115f), len = one && j != mid ? L * .45f : L; ray((float)cx + ox * q, (float)cy + oy * q, trn(t), -cosn(t), len, r == lit && !a_ && l.step[r][0] >> 4 & 3 ? INK_W : ink); }
         if (big && !monst && spines(p, &l, r) == 1) for (float k = -1.f; k <= 1.f; k += .03f) {      /* pachanoi's shoulder: a notch above the areole, on every rib with its middling spines */
             float t = tn[r] + k * .5f / (float)n, d = e * (.4f + .2f * cosn(k * .25f)); dot(rnd0((float)cx + trn(t) * d), rnd0((float)cy - cosn(t) * d), ink | D75);
         }
