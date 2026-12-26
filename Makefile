@@ -8,6 +8,7 @@ web/index.html: $(WASM) web/page.html web/mk.py web/try.src.html web/shell.js
 test: all
 	node tests/engine.mjs
 	node tests/ui.mjs
+	node tests/breed.mjs
 screens: $(WASM)
 	rm -f build/*.raw; node tests/ui.mjs build && python3 tests/png.py build
 .PHONY: screens

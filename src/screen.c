@@ -38,6 +38,7 @@ static int lone(const plant_t *p, const look_t *l, int r) { return spines(p, l, 
 /* CRESTED, from above, after Theo's photographs: the growing point has become a seam, and the ribs are fingers lying out from it on both sides,
  * short ones wedged in between. Clockwise as ever: the first half of the beats go down the right, the rest up the left. Large, a rib is two
  * fingers. Variegated, the seam parts the dark side from the pale. */
+static int held_;                                                       /* ribs to draw lit, by their bits: CROS's held ones */
 static void draw_crest(int cx, int cy, float R, const plant_t *p, const look_t *l, int at, int ink)
 {
     int n = l->ribs, big = R > 25.f, small = R < 13.f, per = small ? 1 : 2, right = (n + 1) >> 1, I = lim((int)R + 4, 0, 46), monst = l->kind & MONST, varie = l->kind & VARIE;
@@ -64,7 +65,7 @@ static void draw_crest(int cx, int cy, float R, const plant_t *p, const look_t *
         else if (x == rnd0(SEAM(y))) dot(X_, Y_, small || (y & 3) != 3 ? ink : 0);
         else if (dn != c && (dn - 1) >> 3 == r) dot(X_, Y_, ink | D60);                      /* the grooves: between a rib's own fingers dimmer than between ribs */
         else if (dn != c) dot(X_, Y_, ink | (small ? D60 : D75));
-        else if (r == lit && even) dot(X_, Y_, ink | D75);
+        else if ((r == lit || held_ >> r & 1) && even) dot(X_, Y_, ink | D75);
         else if (varie) { if (!pale && even) dot(X_, Y_, ink | D60); }
         else if (!small && !(X_ & 1) && !(Y_ & 1)) dot(X_, Y_, ink | D30);
     }
@@ -116,7 +117,7 @@ static void draw_plant(int cx, int cy, float R, const plant_t *p, int at, int in
         int c = SHAPE(x, y), r = c - 1, X_ = cx + x, Y_ = cy + y, even = !((X_ + Y_) & 1); if (r < 0) continue;
         int pale = l.pale >> r & 1; if (varie && big && mix_((u32)((x + 64) >> 1) * 73u + (u32)((y + 64) >> 1) * 179u) % 9u == 0) pale ^= 1; if (big && x * x + y * y < (int)(R * R * .1f)) pale = 0;             /* (the new growth in the middle is green) */
         if (!SHAPE(x - 1, y) || !SHAPE(x + 1, y) || !SHAPE(x, y - 1) || !SHAPE(x, y + 1)) dot(X_, Y_, ink);
-        else if (r == lit && even) dot(X_, Y_, ink | D75);
+        else if ((r == lit || held_ >> r & 1) && even) dot(X_, Y_, ink | D75);
         else if (!small && (SHAPE(x + 1, y) != c || SHAPE(x, y + 1) != c) && (!monst || x * x + y * y > (int)(R * R * .42f))) dot(X_, Y_, ink | D75);      /* the grooves, a star from the growing point; monstrose, only near the rim */
         else if (varie && !pale && even) dot(X_, Y_, ink | D60);
         /* the blue bloom of peruvianus, fainter on bridgesii, on the older skin towards the rim: how rough the sound is (its feedback) */
