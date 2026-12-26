@@ -287,15 +287,21 @@ EXPORT(render) AC_HOT float *render(int n)
 }
 
 /* the echo, a dotted eighth late unless set: 16-bit, so it fits the FM-1's audio arena. After render(): out's first two parts, the echo added */
-static AC_POOL short ring[50000]; static int rp; static float lp_, echo_ = .8f, fdbk_ = .52f; static int late_ = 3;          /* late_: in sixteenths */
+enum { RING = 50000 };
+#ifdef ACHUMA_FM1
+static short *ring;                                          /* the app gives it its memory, cleared, before the sound starts */
+#else
+static short ring[RING];
+#endif
+static int rp; static float lp_, echo_ = .8f, fdbk_ = .52f; static int late_ = 3;          /* late_: in sixteenths */
 EXPORT(mix) AC_HOT float *mix(int n)
 {
-    render(n); int d = (int)(spb * (float)late_); while (d > 49999) d >>= 1;                /* (too long for the memory: half, so it stays in time) */
+    render(n); int d = (int)(spb * (float)late_); while (d > RING - 1) d >>= 1;                /* (too long for the memory: half, so it stays in time) */
     for (int i = 0; i < n; i++) {
-        int q = rp - d; if (q < 0) q += 50000;
+        int q = rp - d; if (q < 0) q += RING;
         lp_ += ((float)ring[q] * (1.f / 32767.f) - lp_) * .29f;
         float w = out[2 * n + i] + lp_ * fdbk_; w = w > .99f ? .99f : w < -.99f ? -.99f : w;
-        ring[rp] = (short)(w * 32767.f); if (++rp == 50000) rp = 0;
+        ring[rp] = (short)(w * 32767.f); if (++rp == RING) rp = 0;
         for (int c = 0; c < 2; c++) { float y = out[c * n + i] + lp_ * echo_; if (y > .7f) y = .7f + (y - .7f) / (1.f + (y - .7f) * 3.4f); else if (y < -.7f) y = -.7f + (y + .7f) / (1.f - (y + .7f) * 3.4f); out[c * n + i] = y; }   /* (soft above .7, never past 1) */
     }
     return out;

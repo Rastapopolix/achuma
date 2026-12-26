@@ -152,6 +152,8 @@
 #pragma pop_macro("RIB_MIN")
 #undef RIDGE
 #pragma pop_macro("RIDGE")
+#undef RING
+#pragma pop_macro("RING")
 #undef S
 #pragma pop_macro("S")
 #undef SC

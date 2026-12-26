@@ -102,7 +102,14 @@ static void aca_inks(void)
 static void app_boot_settings(void) { ux.bg = 0; ux.theme = ux.text = ux.ink = 0x67F0u; aca_inks(); }
 static void app_boot_clock(uint32_t mhz) { (void)mhz; }
 static void app_boot_splash(void) { lcd_fill(0, 0, 240, 240, 0); }
-static void app_boot_state(void) { ac_boot(44100.0f, fm1_ticks()); }
+extern uint8_t _resource_start[], _resource_end[];      /* the platform's free memory (app.ld): 139 KB at least, for the echo */
+static void app_boot_state(void)
+{
+    if ((uint32_t)(_resource_end - _resource_start) < ac_RING * sizeof(short)) return;   /* (never: the linker promises more) */
+    ac_ring = (short *)(void *)_resource_start;
+    memset(ac_ring, 0, ac_RING * sizeof(short));
+    ac_boot(44100.0f, fm1_ticks());
+}
 static void app_boot_cores(void) {}
 static void app_boot_start(void) {}
 static void app_boot_shown(void) {}
@@ -190,6 +197,7 @@ static void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
     uint32_t i;
     (void)t_out;
     mi_r = mi_w; RING_PUBLISH(); midi_in_overflow = 0;  /* (no MIDI in yet: what came is let go) */
+    if (!ac_ring) { memset(out, 0, n * 8u); return; }
     o = ac_mix((int)n);
     for (i = 0; i < n; i++) {
         out[2u * i] = (int32_t)(o[i] * vol);

@@ -58,5 +58,5 @@ int main(void)
       ac_go(1); for (p = 0; p < 4; p++) { ac_S.on[p] = 1; ac_S.slot[p] = 3; } ac_sound(); audio(3000); clock_gettime(1, a_); audio(20000); clock_gettime(1, b_); t = ((b_[0] - a_[0]) * 1e9 + (b_[1] - a_[1])); printf("     .. sound: %.2f %% of real time\n", t / 20e9 * 100); }
 #endif
     app_uboot_screen("UPDATE", 0); ok("nothing written to flash", writes == 0);
-    printf("     .. plants, undo and echo: %u B in the large memory\n", (unsigned)(sizeof ac_U + sizeof ac_ring)); printf(bad ? "FAILED\n" : "all passed\n"); return bad;
+    printf("     .. undo: %u B, echo: %u B\n", (unsigned)sizeof ac_U, (unsigned)(ac_RING * sizeof(short))); printf(bad ? "FAILED\n" : "all passed\n"); return bad;
 }

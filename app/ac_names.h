@@ -221,6 +221,9 @@
 #pragma push_macro("RIDGE")
 #undef RIDGE
 #define RIDGE ac_RIDGE
+#pragma push_macro("RING")
+#undef RING
+#define RING ac_RING
 #pragma push_macro("S")
 #undef S
 #define S ac_S
