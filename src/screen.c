@@ -114,6 +114,8 @@ static void draw_plant(int cx, int cy, float R, const plant_t *p, int at, int in
         else if (r == lit && even) dot(X_, Y_, ink | D75);
         else if (!small && (SHAPE(x + 1, y) != c || SHAPE(x, y + 1) != c) && (!monst || x * x + y * y > (int)(R * R * .3f))) dot(X_, Y_, ink | D75);      /* the grooves, a star from the growing point; monstrose, only near the rim */
         else if (varie && !pale && even) dot(X_, Y_, ink | D60);
+        /* the blue bloom of peruvianus, on the older skin towards the rim: how rough the sound is (its feedback) */
+        else if (big && !varie && l.sound[S_FB] > 62 && x * x + y * y > (int)(R * R * .2f) && !(X_ & 1) && !(Y_ & 1) && (l.sound[S_FB] > 80 || !((X_ + Y_) & 3))) dot(X_, Y_, ink | D45);
     }
 #undef SHAPE
     if (monst) { float sl = ((float)(h & 255u) / 255.f - .5f) * .9f; for (float x = -.5f; x <= .5f; x += .5f / R) dot(rnd0((float)cx + x * R), rnd0((float)cy + (x * sl + trn(x + .25f) * .09f) * R), ink); }      /* and a crease across it, like lips */
