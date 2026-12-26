@@ -5,7 +5,7 @@ $(WASM): src/achuma.c src/screen.c src/land.c src/ui.c src/font.h
 	clang --target=wasm32 -O2 -std=c11 -Wall -Wextra -Werror -Wdouble-promotion -fno-builtin -nostdlib -ffreestanding -Wl,--no-entry -Wl,-z,stack-size=16384 -Wl,--export-memory -o $@ src/achuma.c
 web/index.html: $(WASM) web/page.html web/mk.py web/try.src.html web/shell.js
 	python3 web/mk.py
-test: $(WASM)
+test: all
 	node tests/engine.mjs
 	node tests/ui.mjs
 screens: $(WASM)
