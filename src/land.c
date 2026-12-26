@@ -49,7 +49,7 @@ static void fan_(int cx, int base, int h, const look_t *l, int L, int dim)
 }
 static void column(int cx, int base, int hh, const plant_t *p, float grow, int dim)
 {
-    look_t l; express(p, &l); int body = lim(l.sound[S_BODY], 0, 125), w = 6 + body * 10 / 125, club = body > 110, h = (int)((float)hh * grow + .5f), g = INK_G | dim, d = INK_G | D60, top = base - h, L = 2 + 2 * (l.sound[S_INDEX] < 45 ? 0 : l.sound[S_INDEX] < 115 ? 1 : 2); w = rnd0((float)w * size_of(&l) * 1.08f);
+    look_t l; express(p, &l); int body = lim(l.sound[S_BODY], 0, 125), w = 6 + body * 10 / 125, club = body > 110, h = (int)((float)hh * grow + .5f), g = INK_G | dim, d = INK_G | D60, top = base - h, L = sunken(p) ? 0 : 2 + 2 * (l.sound[S_INDEX] < 45 ? 0 : l.sound[S_INDEX] < 115 ? 1 : 2); w = rnd0((float)w * size_of(&l) * 1.08f);
     if (h < 4) return;
     if (l.kind & CREST) { fan_(cx, base, h, &l, L, dim); return; }
     float hw = (float)w * .5f, prev = 0.f; int monst = l.kind & MONST;

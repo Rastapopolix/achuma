@@ -27,10 +27,12 @@ static int len(const char *s) { int n = 0; while (s[n]) n++; return n; }
  * In the tray a plant is only its outline, its spines and what sounds: more than that looked like snowflakes.
  * Every rib has spines (Theo, 2026-12-27). at: the step that sounds, or -1. */
 static int spines(const plant_t *p, const look_t *l, int r) { int b = p->h[l->from[r]].sound[S_INDEX]; return b < 45 ? 0 : b < 115 ? 1 : 2; }
+/* pure scopulicola: both copies as dull as they come. Its spines are sunk in the areoles; any cross of it has short ones that show (Theo) */
+static int sunken(const plant_t *p) { return p->h[0].sound[S_INDEX] < 45 && p->h[1].sound[S_INDEX] < 45; }
 static float size_of(const look_t *l) { static const float Z[4] = {1.f, .92f, .82f, .74f}; return Z[l->sound[S_OCT] & 3]; }
 static u32 mix_(u32 h) { h ^= h >> 15; h *= 0x2C1B3C6Du; h ^= h >> 13; return h; }
 static u8 shape_[96 * 96];                                               /* the plant being drawn: each dot's rib + 1, 0 outside */
-static const float LEN[2][3] = {{1.6f, 3.1f, 4.6f}, {2.6f, 8.5f, 14.f}};    /* spines: small, big; short, middling, long */
+static const float LEN[2][3] = {{1.6f, 3.1f, 4.6f}, {4.2f, 8.5f, 14.f}};    /* spines: small, big; short, middling, long */
 /* bridgesii's cluster: one long spine and short ones beside it. peruvianus' are all long, a brush */
 static int lone(const plant_t *p, const look_t *l, int r) { return spines(p, l, r) == 2 && p->h[l->from[r]].sound[S_FB] <= 85; }
 /* CRESTED, from above, after Theo's photographs: the growing point has become a seam, and the ribs are fingers lying out from it on both sides,
@@ -69,7 +71,7 @@ static void draw_crest(int cx, int cy, float R, const plant_t *p, const look_t *
 #undef SHAPE
     for (int r = 0; r < n; r++) {
         int left = r >= right, f = (left ? n - right : right) * per, loud = 1; for (int a = 0; a < AREOLES; a++) { int v = l->step[r][a] >> 4 & 3; if (v > loud) loud = v; }
-        float L = LEN[big][spines(p, l, r)] * (small ? .7f : .75f);
+        float L = sunken(p) ? 0.f : LEN[big][spines(p, l, r)] * (small ? .7f : .75f);
         for (int a = 0; a < AREOLES; a++) {                               /* its areoles from the rim in, turn about on its two fingers */
             int k = (left ? n - 1 - r : r) * per + (small ? 0 : left ? 1 - (a & 1) : a & 1), v_ = l->step[r][a] >> 4 & 3, hit = r == lit && a == a_ && v_, c = hit ? INK_W : v_ ? ink : ink | D60;
             float v = ((float)k + .5f) / (float)f * 2.f - 1.f, e = EDGE(v) * ln[r] * (!small && k & 1 ? .95f : 1.f), u = e * (.96f - (small ? .2f : .24f) * (float)a), y = v * H * ARCH(u), x = (left ? -u : u) * A + SEAM(y);
@@ -127,14 +129,17 @@ static void draw_plant(int cx, int cy, float R, const plant_t *p, int at, int in
         if (small && loud > 1) loud--; if (small && monst) loud = 1;                                   /* small: one spine or a pair */
         float e = R * (ln[r] < .7f ? .7f : ln[r]), q = e * .955f, L = LEN[big][spines(p, &l, r)] * (small && monst ? .72f : 1.f), ox = ux[r], oy = uy[r];
         int one = lone(p, &l, r), mid = loud == 3;
-        for (int j = 0; j < loud; j++) { float t = tn[r] + ((float)j - (one && loud == 2 ? .15f : (float)(loud - 1) * .5f)) * (small ? .15f : .115f), len = one && j != mid ? L * .45f : L; ray((float)cx + ox * q, (float)cy + oy * q, trn(t), -cosn(t), len, r == lit && !a_ && l.step[r][0] >> 4 & 3 ? INK_W : ink); }
+        if (sunken(p)) {                                                 /* a pit just inside the rim, no more */
+            float d = q - (small ? 2.f : 3.f); int x = rnd0((float)cx + ox * d), y = rnd0((float)cy + oy * d), c = r == lit && !a_ && l.step[r][0] >> 4 & 3 ? INK_W : ink;
+            if (small) dot(x, y, c); else { dot(x - 1, y, c); dot(x + 1, y, c); dot(x, y - 1, c); dot(x, y + 1, c); dot(x, y, 0); }
+        } else for (int j = 0; j < loud; j++) { float t = tn[r] + ((float)j - (one && loud == 2 ? .15f : (float)(loud - 1) * .5f)) * (small ? .15f : .115f), len = one && j != mid ? L * .45f : L; ray((float)cx + ox * q, (float)cy + oy * q, trn(t), -cosn(t), len, r == lit && !a_ && l.step[r][0] >> 4 & 3 ? INK_W : ink); }
         if (big && !monst && spines(p, &l, r) == 1) for (float k = -1.f; k <= 1.f; k += .03f) {      /* pachanoi's shoulder: a notch above the areole, on every rib with its middling spines */
             float t = tn[r] + k * .5f / (float)n, d = e * (.4f + .2f * cosn(k * .25f)); dot(rnd0((float)cx + trn(t) * d), rnd0((float)cy - cosn(t) * d), ink | D75);
         }
         for (int a = 0; a < AREOLES; a++) {
             int v_ = l.step[r][a] >> 4 & 3, hit = r == lit && a == a_ && v_, c = hit ? INK_W : v_ ? ink : ink | D60, x, y; if (small && !hit) continue;
             q = e * (.22f + .245f * (float)(3 - a)); x = rnd0((float)cx + ox * q); y = rnd0((float)cy + oy * q);
-            if (hit) rect(x - 1, y - 1, 3, 3, c); else { dot(x, y, c); if (!a && !small) { dot(x - 1, y, ink); dot(x + 1, y, ink); dot(x, y - 1, ink); dot(x, y + 1, ink); } }      /* (the areole its spines stand in) */
+            if (!a && sunken(p)) { if (hit && small) rect(x - 1, y - 1, 3, 3, c); } else if (hit) rect(x - 1, y - 1, 3, 3, c); else { dot(x, y, c); if (!a && !small) { dot(x - 1, y, ink); dot(x + 1, y, ink); dot(x, y - 1, ink); dot(x, y + 1, ink); } }      /* (the areole its spines stand in) */
         }
     }
     if (small && !monst) dot(cx, cy, ink);
