@@ -13,12 +13,13 @@ Phrases you grow, for the M-VAVE FM-1. Cross two cacti, hear their seedlings, ke
 
 ## Play it
 
-Open `web/index.html` in a browser. Everything you hear is `src/achuma.c` running in the page, except the echo, which is the browser's.
+[rastapopolix.github.io/achuma](https://rastapopolix.github.io/achuma/), or open `web/try.html` in a browser. Everything you see on its screen and hear is `src/achuma.c`
+running in the page.
 
 ## Build it
 
 ```
-make        # src/achuma.c to web/index.html (clang with wasm-ld, python3)
+make        # src/achuma.c to web/try.html and the site in docs/ (clang with wasm-ld, python3)
 make test   # the engine: inheritance, levels, no bad numbers (node)
 ```
 
