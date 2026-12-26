@@ -172,7 +172,7 @@ static void stand(float grow, float bloom, int all, int dim)            /* the f
     else { for (int i = 0; i < KEEP; i++) if (S.num[i]) { if (n == 6) { for (int k = 1; k < 6; k++) id[k - 1] = id[k]; n--; } id[n++] = KEPT0 + i; } }
     for (int k = 0; k < n; k++) {
         const plant_t *p = &plants[id[k]]; look_t l; express(p, &l); static const u8 FH[4] = {58, 46, 64, 52};
-        int x = 58 + (2 * k - n + 1) * 53 / n, b = 92 + k * 7 % 9, h = id[k] < 4 ? FH[id[k]] : 8 + l.ribs * 7; float f = grow * 2.2f - .4f * (float)k; f = f < 0.f ? 0.f : f > 1.f ? 1.f : f; f = 1.f - (1.f - f) * (1.f - f) * (1.f - f);
+        int x = 58 + (2 * k - n + 1) * 53 / n, b = 92 + k * 7 % 9, h = id[k] < 4 ? FH[id[k]] : 8 + l.ribs * 7; if (l.kind & CREST) h = 14 + h / 4; float f = grow * 2.2f - .4f * (float)k; f = f < 0.f ? 0.f : f > 1.f ? 1.f : f; f = 1.f - (1.f - f) * (1.f - f) * (1.f - f);
         column(x, b, h, p, f, dim);
         int on = 0; for (int q = 0; q < PLAYERS; q++) on |= run && pl[q].on && pl[q].slot == id[k];
         if (bloom > 0.f && (all == 2 || (all == 1 ? k == 1 : on))) flower(lim(x + 6 + lim(l.sound[S_BODY], 0, 125) * 5 / 125, 0, 112), b - h + 3, bloom);

@@ -30,12 +30,62 @@ static int spines(const plant_t *p, const look_t *l, int r) { int b = p->h[l->fr
 static float size_of(const look_t *l) { static const float Z[4] = {1.f, .92f, .82f, .74f}; return Z[l->sound[S_OCT] & 3]; }
 static u32 mix_(u32 h) { h ^= h >> 15; h *= 0x2C1B3C6Du; h ^= h >> 13; return h; }
 static u8 shape_[96 * 96];                                               /* the plant being drawn: each dot's rib + 1, 0 outside */
-/* CRESTED is drawn as the fan it is, wide and low with a winding ridge. MONSTROSE: ribs of any length, out of line. VARIEGATED: some
- * ribs pale and some dark, with flecks where they meet. */
+static const float LEN[2][3] = {{1.6f, 3.1f, 4.6f}, {4.f, 8.5f, 14.f}};    /* spines: small, big; short, middling, long */
+/* CRESTED, from above, after Theo's photographs: the growing point has become a seam, and the ribs are fingers lying out from it on both sides,
+ * short ones wedged in between. Clockwise as ever: the first half of the beats go down the right, the rest up the left. Large, a rib is two
+ * fingers. Variegated, the seam parts the dark side from the pale. */
+static void draw_crest(int cx, int cy, float R, const plant_t *p, const look_t *l, int at, int ink)
+{
+    int n = l->ribs, big = R > 25.f, small = R < 13.f, per = small ? 1 : 2, right = (n + 1) >> 1, I = lim((int)R + 4, 0, 46), monst = l->kind & MONST, varie = l->kind & VARIE;
+    float z = size_of(l), A, H, ln[RIBS]; if (small && z < .95f) z = .95f; R *= z; A = R * .96f; H = R * .98f;
+    u32 h = 0x43u; for (int r = 0; r < RIBS; r++) h = mix_(h * 31u + p->h[0].dom[r] + ((u32)p->h[1].dom[r] << 8));
+    float ph = (float)(h & 255u) / 255.f; for (int r = 0; r < RIBS; r++) { h = mix_(h + 0x9E3779B1u); ln[r] = monst ? .66f + .4f * (float)(h >> 8 & 255u) / 255.f : .93f + .09f * (float)(h >> 8 & 255u) / 255.f; }
+    int lit = at < 0 ? -1 : rib_at(l, (u32)at), a_ = at & 3;
+#define SHAPE(x, y) shape_[((y) + 47) * 96 + (x) + 47]
+#define SEAM(y) (trn((float)(y) / H * .33f + ph) * R * .045f)
+#define EDGE(v) root(1.f - .9f * (v) * (v))
+#define ARCH(u) (1.f + .42f * (u) - .5f * (u) * (u))                      /* the end fingers rise from the seam and curl over */
+    for (int y = -I - 1; y <= I + 1; y++) for (int x = -I - 1; x <= I + 1; x++) {
+        float u = ((float)x - SEAM(y)) / A, v; int left = u < 0.f; if (left) u = -u;
+        v = (float)y / (H * ARCH(u)); SHAPE(x, y) = 0; if (v <= -1.f || v >= 1.f) continue;
+        int f = (left ? n - right : right) * per; float g = (v + 1.f) * .5f * (float)f; int k = (int)g; if (k >= f) k = f - 1; float m = g - (float)k;       /* k: the finger, from the top; m: across it */
+        int r = left ? n - 1 - k / per : k / per; float c = cosn((m - .5f) * .5f), e = EDGE(v) * ln[r] * (small ? .86f + .14f * root(c) : .76f + .24f * root(c));
+        if (!small && k & 1) e *= .95f;
+        if (u < e) SHAPE(x, y) = (u8)(1 + (r << 3 | (k & 1) << 1 | (big && u < .3f && m > .5f)));
+    }
+    for (int y = -I; y <= I; y++) for (int x = -I; x <= I; x++) {
+        int c = SHAPE(x, y), r = (c - 1) >> 3, X_ = cx + x, Y_ = cy + y, even = !((X_ + Y_) & 1), dn = SHAPE(x, y + 1); if (!c) continue;
+        int pale = l->pale >> r & 1; if (varie && big && mix_((u32)((x + 64) >> 1) * 73u + (u32)((y + 64) >> 1) * 179u) % 11u == 0) pale ^= 1;
+        if (!SHAPE(x - 1, y) || !SHAPE(x + 1, y) || !SHAPE(x, y - 1) || !dn) dot(X_, Y_, ink);
+        else if (x == rnd0(SEAM(y))) dot(X_, Y_, small || (y & 3) != 3 ? ink : 0);
+        else if (dn != c && (dn - 1) >> 3 == r) dot(X_, Y_, ink | D60);                      /* the grooves: between a rib's own fingers dimmer than between ribs */
+        else if (dn != c) dot(X_, Y_, ink | (small ? D60 : D75));
+        else if (r == lit && even) dot(X_, Y_, ink | D75);
+        else if (varie) { if (!pale && even) dot(X_, Y_, ink | D60); }
+        else if (!small && !(X_ & 1) && !(Y_ & 1)) dot(X_, Y_, ink | D30);
+    }
+#undef SHAPE
+    for (int r = 0; r < n; r++) {
+        int left = r >= right, f = (left ? n - right : right) * per, loud = 1; for (int a = 0; a < AREOLES; a++) { int v = l->step[r][a] >> 4 & 3; if (v > loud) loud = v; }
+        float L = LEN[big][spines(p, l, r)] * (small ? .7f : .75f);
+        for (int a = 0; a < AREOLES; a++) {                               /* its areoles from the rim in, turn about on its two fingers */
+            int k = (left ? n - 1 - r : r) * per + (small ? 0 : left ? 1 - (a & 1) : a & 1), v_ = l->step[r][a] >> 4 & 3, hit = r == lit && a == a_ && v_, c = hit ? INK_W : v_ ? ink : ink | D60;
+            float v = ((float)k + .5f) / (float)f * 2.f - 1.f, e = EDGE(v) * ln[r] * (!small && k & 1 ? .95f : 1.f), u = e * (.96f - (small ? .2f : .24f) * (float)a), y = v * H * ARCH(u), x = (left ? -u : u) * A + SEAM(y);
+            int X_ = rnd0((float)cx + x), Y_ = rnd0((float)cy + y);
+            if (a < per) { float t = left ? .75f - v * .2f : .25f + v * .2f; int q = small || a ? 1 : loud; for (int j = 0; j < q; j++) { float w = t + ((float)j - (float)(q - 1) * .5f) * .1f; ray((float)X_, (float)Y_, trn(w), -cosn(w), L, hit ? INK_W : ink); } }
+            if (hit) rect(X_ - 1, Y_ - 1, 3, 3, c); else if (!small) dot(X_, Y_, c);
+        }
+    }
+#undef SEAM
+#undef EDGE
+#undef ARCH
+}
+/* MONSTROSE: ribs of any length, out of line. VARIEGATED: some ribs pale and some dark, with flecks where they meet. */
 static void draw_plant(int cx, int cy, float R, const plant_t *p, int at, int ink)
 {
-    look_t l; express(p, &l); int n = l.ribs, big = R > 25.f, small = R < 13.f, crest = l.kind & CREST, monst = l.kind & MONST, varie = l.kind & VARIE; { float z = size_of(&l); R *= small && (crest || monst) && z < .95f ? .95f : z; }
-    float ux[RIBS], uy[RIBS], tn[RIBS], ln[RIBS], lut[33], sx = crest ? 1.08f : 1.f, sy = crest ? small ? .7f : .56f : 1.f;
+    look_t l; express(p, &l); if (l.kind & CREST) { draw_crest(cx, cy, R, p, &l, at, ink); return; }
+    int n = l.ribs, big = R > 25.f, small = R < 13.f, monst = l.kind & MONST, varie = l.kind & VARIE; { float z = size_of(&l); R *= small && monst && z < .95f ? .95f : z; }
+    float ux[RIBS], uy[RIBS], tn[RIBS], ln[RIBS], lut[33];
     float body = (float)lim(l.sound[S_BODY], 0, 125), dep = .64f + .0016f * body, soft = body * .008f, tmax = trn(.5f / (float)n) / cosn(.5f / (float)n);
     u32 h = 0x41u; for (int r = 0; r < RIBS; r++) h = mix_(h * 31u + p->h[0].dom[r] + ((u32)p->h[1].dom[r] << 8));
     for (int r = 0; r < n; r++) {
@@ -46,10 +96,10 @@ static void draw_plant(int cx, int cy, float R, const plant_t *p, int at, int in
         float t = tmax * (float)k / 32.f, a = t / (1.f + .28f * t * t) * .1591549f, c = cosn(a * (float)n * .5f); if (c < 0.f) c = 0.f;
         lut[k] = dep + (1.f - dep) * (c * (1.f - soft) + root(c) * soft);
     }
-    int lit = at < 0 ? -1 : rib_at(&l, (u32)at), a_ = at & 3, I = lim((int)(R * sx) + 2, 0, 46);
+    int lit = at < 0 ? -1 : rib_at(&l, (u32)at), a_ = at & 3, I = lim((int)R + 2, 0, 46);
 #define SHAPE(x, y) shape_[((y) + 47) * 96 + (x) + 47]
     for (int y = -I - 1; y <= I + 1; y++) for (int x = -I - 1; x <= I + 1; x++) {
-        float fx = (float)x / sx, fy = (float)y / sy, best = -1.f; int r = 0; if (crest) fy += trn((float)x / R * .8f) * R * .1f;
+        float fx = (float)x, fy = (float)y, best = -1.f; int r = 0;
         for (int k = 0; k < n; k++) { float d = fx * ux[k] + fy * uy[k]; if (d > best) { best = d; r = k; } }
         float cr = fx * uy[r] - fy * ux[r]; if (cr < 0.f) cr = -cr;
         int k = best > 0.f ? (int)(cr / best / tmax * 32.f) : 0; if (k > 32) k = 32;
@@ -65,12 +115,10 @@ static void draw_plant(int cx, int cy, float R, const plant_t *p, int at, int in
         else if (!small && !(X_ & 1) && !(Y_ & 1)) dot(X_, Y_, ink | D30);
     }
 #undef SHAPE
-    if (crest) for (float x = -.62f; x <= .62f; x += .6f / R) dot(rnd0((float)cx + x * R * sx), rnd0((float)cy + trn(x * (small ? 1.6f : 2.2f)) * R * (small ? .2f : .12f)), ink);      /* the ridge it grows along */
-    static const float LEN[2][3] = {{1.6f, 3.1f, 4.6f}, {4.f, 8.5f, 14.f}};
     for (int r = 0; r < n; r++) {
         int loud = 1; for (int a = 0; a < AREOLES; a++) { int v = l.step[r][a] >> 4 & 3; if (v > loud) loud = v; }
-        if (small && loud > 1) loud--; if (small && (crest || monst)) loud = 1;                                   /* small: one spine or a pair */
-        float e = R * (ln[r] < .52f ? .52f : ln[r]), q = e * .955f, L = LEN[big][spines(p, &l, r)] * (small && (crest || monst) ? .72f : 1.f), ox = ux[r] * sx, oy = uy[r] * sy;
+        if (small && loud > 1) loud--; if (small && monst) loud = 1;                                   /* small: one spine or a pair */
+        float e = R * (ln[r] < .52f ? .52f : ln[r]), q = e * .955f, L = LEN[big][spines(p, &l, r)] * (small && monst ? .72f : 1.f), ox = ux[r], oy = uy[r];
         for (int j = 0; j < loud; j++) { float t = tn[r] + ((float)j - (float)(loud - 1) * .5f) * (small ? .15f : .115f); ray((float)cx + ox * q, (float)cy + oy * q, trn(t), -cosn(t), L, r == lit && !a_ && l.step[r][0] >> 4 & 3 ? INK_W : ink); }
         for (int a = 0; a < AREOLES; a++) {
             int v_ = l.step[r][a] >> 4 & 3, hit = r == lit && a == a_ && v_, c = hit ? INK_W : v_ ? ink : ink | D60, x, y; if (small && !hit) continue;
@@ -78,5 +126,5 @@ static void draw_plant(int cx, int cy, float R, const plant_t *p, int at, int in
             if (hit) rect(x - 1, y - 1, 3, 3, c); else dot(x, y, c);
         }
     }
-    if (small && !crest) dot(cx, cy, ink);                               /* small: a bare core, one dot at its middle */
+    if (small) dot(cx, cy, ink);                               /* small: a bare core, one dot at its middle */
 }

@@ -31,15 +31,31 @@ static void land_back(float sky, int stars, int day, int top, int dim, int tw)
     }
 }
 /* a plant from the side: as wide as its sound is full, its spines as long as it is bright, a club when it is roundest. grow: 0..1 */
+/* a crested plant from the side: a short stalk, and a fan of ribs with a lobed rim */
+static void fan_(int cx, int base, int h, const look_t *l, int L, int dim)
+{
+    int g = INK_G | dim, d = INK_G | D60, m = l->ribs + 5; float r0 = (float)h * .57f; if (r0 > 16.f) r0 = 16.f;
+    int cy = base - h + (int)r0;                                       /* (stand() gives it half a column's height: the fan sits on the ground) */ float px = 0.f, py = 0.f;
+    for (int y = cy; y <= base; y++) { rect(cx - 3, y, 7, 1, 0); dot(cx - 3, y, g); dot(cx + 3, y, g); if (y & 1) dot(cx, y, d); }
+    for (int pass = 0; pass < 2; pass++) for (int k = 0; k <= m * 12; k++) {
+        float q = (float)k / 12.f, t = -.31f + .62f * (float)k / (float)(m * 12), c = trn((q - (float)(int)q) * .5f), e = r0 * (.84f + .16f * root(c < 0.f ? 0.f : c)), x = trn(t), y = -cosn(t);
+        if (!pass) { ray((float)cx, (float)cy, x, y, e, 0); ray((float)cx + .5f, (float)cy, x, y, e, 0); continue; }
+        if (k % 12 == 0 && k && k < m * 12) ray((float)cx + x * r0 * .22f, (float)cy + y * r0 * .22f, x, y, e - r0 * .22f, d);
+        if ((l->kind & VARIE) && t > 0.f && k % 3 == 1) ray((float)cx + x * 5.f, (float)cy + y * 5.f, x, y, e - 6.f, d);
+        if (k % 24 == 6) ray((float)cx + x * e, (float)cy + y * e, x, y, (float)(L > 3 ? 3 : L), g);
+        x = (float)cx + x * e; y = (float)cy + y * e; if (k) ray(px, py, x - px, y - py, 1.f, g);
+        px = x; py = y;
+    }
+}
 static void column(int cx, int base, int hh, const plant_t *p, float grow, int dim)
 {
     look_t l; express(p, &l); int body = lim(l.sound[S_BODY], 0, 125), w = 6 + body * 10 / 125, club = body > 110, h = (int)((float)hh * grow + .5f), g = INK_G | dim, d = INK_G | D60, top = base - h, L = 2 + 2 * (l.sound[S_INDEX] < 45 ? 0 : l.sound[S_INDEX] < 115 ? 1 : 2); w = rnd0((float)w * size_of(&l) * 1.08f);
     if (h < 4) return;
-    float hw = (float)w * .5f, prev = 0.f; int crest = l.kind & CREST, monst = l.kind & MONST;
+    if (l.kind & CREST) { fan_(cx, base, h, &l, L, dim); return; }
+    float hw = (float)w * .5f, prev = 0.f; int monst = l.kind & MONST;
     for (int y = top; y <= base; y++) {
         float q = (float)(y - top) / (hw * (club ? 1.5f : 1.2f)), k; if (q > 1.f) q = 1.f; k = hw * root(1.f - (1.f - q) * (1.f - q));
         if (club) { float u = ((float)(y - top) / (float)h - .24f) * 2.2f; u = u < 0.f ? 0.f : u > 1.f ? 1.f : u; k *= 1.f - .13f * u * u * (3.f - 2.f * u); }
-        if (crest) { float u = (float)(y - top) / 14.f; u = u > 1.f ? 1.f : u; k = u < .35f ? hw * 1.9f * root(u / .35f) + 1.f : hw * (1.9f - (u - .35f) * 1.4f); }      /* a fan at the top */
         if (monst) k += 1.6f * trn((float)(y - top) * .083f + .2f) * (y > top + 2 ? 1.f : 0.f);                     /* lumps */
         int x0 = rnd0((float)cx - k), x1 = rnd0((float)cx + k), e = rnd0((float)cx + prev);
         for (int x = x0; x <= x1; x++) dot(x, y, x == x0 || x == x1 || y == top || (y < top + 6 && (x > e || x < 2 * cx - e)) ? g : (l.kind & VARIE) && x > cx && ((x ^ y) & 1) ? d : 0);

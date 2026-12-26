@@ -128,6 +128,7 @@ static void express(const plant_t *p, look_t *l)
     if (l->kind & VARIE) {                                                                   /* two tissues in one plant: each rib keeps its parent's sound, unblended */
         for (int r = 0; r < l->ribs; r++) if (l->from[r] != w) l->pale |= (u8)(1 << r);
         if (!l->pale || l->pale == (1 << l->ribs) - 1) l->pale = (u8)(0x5A & ((1 << l->ribs) - 1));
+        if (l->kind & CREST) l->pale = (u8)(((1 << l->ribs) - 1) & ~((1 << ((l->ribs + 1) >> 1)) - 1));      /* crested: the seam parts them, one side pale */
         for (int g = 0; g < SOUND; g++) { l->sound[g] = p->h[w].sound[g]; l->alt[g] = p->h[1 - w].sound[g]; }
     }
     int any = 0; for (int r = 0; r < l->ribs; r++) for (int a = 0; a < AREOLES; a++) any |= l->step[r][a] & 0x30;
