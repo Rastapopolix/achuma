@@ -34,7 +34,7 @@ static const card_t H_KNOB[PAGES][4] = {
 static const card_t H_BTN[14] = {
     {"FX", "THE ECHO."}, {"SEL", "THE KEY AND THE SCALE."}, {"ENV", "HOW THIS PLAYER'S NOTES START AND END."}, {"LFO", "NOTHING YET."},
     {"EDIT", "THIS PLAYER'S SOUND: ITS PLANT, THEN ITS TONE. PRESS AGAIN FOR THE NEXT PAGE."}, {"GLO", "THE FOUR LEVELS, THEN THE LANDSCAPE. WITH SAVE HELD: DAY OR NIGHT."}, {"HOME", "THE FOUR PLAYERS."},
-    {"SAVE", "HELD: WITH OCT-, UNDO. WITH GLO, DAY OR NIGHT. PLANTS CAN'T BE SAVED YET."}, {"ARP", "OPEN POLLINATION: PLAYERS THAT BREED BY THEMSELVES."},
+    {"SAVE", "TAPPED, IT KEEPS YOUR PLANTS, PLAYERS AND KNOBS, NOT THE TRAY. PLAYING, IT WAITS FOR STOP. HELD WITH OCT-: UNDO. WITH GLO: DAY OR NIGHT."}, {"ARP", "OPEN POLLINATION: PLAYERS THAT BREED BY THEMSELVES."},
     {"SEQ", "BREEDING: CROSS, THE TRAY, THEN WHAT YOU KEPT. PRESS AGAIN FOR THE NEXT PAGE."}, {"PLAY", "START AND STOP. IT STARTS FROM THE FIRST BEAT."},
     {"REC", "COMPOSTS THE PLANT CHOSEN ON TRAY OR KEPT. ON OPEN, THE PLAYER GOES BACK TO WHAT IT HAD. UNDO BRINGS IT BACK."},
     {"OCT-", "ON HOME, THIS PLAYER AN OCTAVE DOWN. ON TRAY, BACK TO CROS. WITH SAVE HELD: UNDO."},
@@ -49,15 +49,17 @@ static card_t card(int id)
     if (!id) return (card_t){PAGE[page_].title, H_PAGE[page_]};
     return id < 4 ? H_LEFT[id - 1] : id < 8 ? H_KNOB[page_][id - 4] : id == 8 ? H_KEYS[page_ == PG_CROSS ? 1 : page_ == PG_TRAY ? 2 : page_ == PG_KEPT ? 3 : 0] : H_BTN[id - 10];
 }
-static void help_page(int id)
+static const card_t H_ASK = {"REPLACE?", "THIS PLACE HOLDS ANOTHER FIRMWARE'S DATA: REEL'S PRESETS, OR A TESSERA MIDI PROJECT. SAVE AGAIN PUTS YOUR GARDEN OVER IT. ANYTHING ELSE LEAVES IT."};
+static void card_page(card_t c, const char *from, const char *foot)
 {
-    static char w[9][20]; card_t c = card(id); const char *s = c.says; int n = 0;
-    inv(2, 1, c.name, INK_G); text(96, 1, "OCT+", INK_G | D75); rect(0, 9, SW, 1, INK_G); rect(0, 109, SW, 1, INK_G);
+    static char w[9][20]; const char *s = c.says; int n = 0;
+    inv(2, 1, c.name, INK_G); text(120 - len(from) * 6, 1, from, INK_G | D75); rect(0, 9, SW, 1, INK_G); rect(0, 109, SW, 1, INK_G);
     for (; *s && n < 9; n++) {
         int l = 0, cut = 0; while (l < 19 && s[l]) { l++; if (!s[l] || s[l] == ' ') cut = l; }
         for (int i = 0; i < cut; i++) w[n][i] = s[i]; w[n][cut] = 0; text(3, 15 + n * 10, w[n], INK_G);
         s += cut; while (*s == ' ') s++;
     }
     if (*s) text(3, 105, "...", INK_W);                                  /* (too long: tests/ui.mjs looks for it) */
-    text(3, 112, id ? "LET GO TO GO BACK" : "TOUCH A CONTROL", INK_G | D75);
+    text(3, 112, foot, INK_G | D75);
 }
+static void help_page(int id) { card_page(card(id), "OCT+", id ? "LET GO TO GO BACK" : "TOUCH A CONTROL"); }
