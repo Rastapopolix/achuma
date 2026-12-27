@@ -1,16 +1,23 @@
 /* The landscape: the night scene of the power-on mock-up Theo approved (2026-12-26) and asked to have back (2026-12-27), dot for dot:
  * its hills, stars, moon and soil, and plants in plain outline. What moves says something: the moon, or by day the sun, crosses once in
- * sixteen bars, stars come out when nothing plays, and a flower is open on each plant that plays,
+ * sixteen bars, the moon a phase further each time (Theo, 2026-12-28), stars come out when nothing plays, and a flower is open on each plant that plays,
  * but for the crested ones, which rarely flower (Theo). */
 static const u8 RIDGE[SW] = {16,18,19,20,21,23,24,24,25,26,27,27,27,27,27,27,27,27,26,25,25,24,23,23,23,23,23,23,23,23,22,22,21,20,19,19,18,17,16,15,13,12,11,11,10,11,12,13,15,16,17,18,19,20,21,21,22,23,23,24,24,24,24,24,24,24,24,24,25,26,26,27,27,27,27,27,27,26,26,25,24,24,23,21,20,19,18,16,15,15,15,15,14,14,14,14,14,14,14,15,15,16,16,17,17,18,18,18,18,18,19,20,21,22,23,24,25,26,27,27};      /* the hills, dots above the ground */
 static const i8 SOIL[SW] = {0,0,0,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,1,1,1,1,1,1,0,0,0,0,-1,-1,-1,-1,-1,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-1,-1,-1,-1,-1,-1,0,0,0,0,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,1,1,1,1,1,0,0,0,0,0,-1,-1,-1,-1,-1,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-1,-1,-1,-1,-1,0,0,0,0,0,1,1,1,1};      /* the ground's own rise and fall */
 static int ground(int top) { return top ? top + 72 : 70; }               /* a page with a header and a foot, or the whole screen */
-/* sky: 0..1, how far the moon is across. stars: how many of 30. day: a sun, no stars. dim: added to every ink (a failed install) */
-static void land_back(float sky, int stars, int day, int top, int dim, int tw)
+/* the moon lies on its back, as over the Andes, where these cacti are from: a bowl that fills from below, a little to the left as it grows
+ * and to the right as it shrinks. Thin, half and fat, dot by dot (a row each, bit 0 the left); 3 full, 4..6 the same three back, mirrored, 7 new: dim */
+static const unsigned short MOON[3][13] = {
+    {0x0,0x0,0x0,0x2,0x2,0x3,0x1003,0x1807,0x1c0f,0xf3e,0xffe,0x7fc,0x1f0},
+    {0x0,0x0,0x2,0x6,0xe,0x100f,0x181f,0x1c7f,0x1fff,0xffe,0xffe,0x7fc,0x1f0},
+    {0x0,0x0,0x1e,0xfe,0x7ff,0x1fff,0x1fff,0x1fff,0x1fff,0xffe,0xffe,0x7fc,0x1f0}};
+static int moon_at(int x, int y, int ph) { int k = ph < 4 ? ph : 6 - ph; return ph == 3 || ph == 7 || MOON[k][y + 6] >> (ph < 4 ? x + 6 : 6 - x) & 1; }
+/* ph: the moon's phase, 0..7. sky: 0..1, how far the moon is across. stars: how many of 30. day: a sun, no stars. dim: added to every ink (a failed install) */
+static void land_back(float sky, int stars, int day, int top, int dim, int tw, int ph)
 {
     int g = INK_G | dim, d = INK_G | D45, gy = ground(top), y0 = gy - 72, end = top ? 109 : SW, mx = (int)(8.f + sky * 96.f + .5f), my = y0 + 30 - rnd0(trn(sky * .5f) * 18.f);
     for (int k = 0; k < stars && !day; k++) { int x = (k * 73 + 11) % SW, y = y0 + 3 + (k * 37 + k * k * 5) % 40; if (y >= top) dot(x, y, k % 3 && (k * 13 + tw) % 11 ? d : g); }
-    for (int y = -7; y <= 7; y++) for (int x = -7; x <= 7; x++) if (x * x + y * y <= 42 && (day || (x + 4) * (x + 4) + (y + 2) * (y + 2) > 36) && my + y >= top) dot(mx + x, my + y, day ? INK_M : g);
+    for (int y = -6; y <= 6; y++) for (int x = -6; x <= 6; x++) if (x * x + y * y <= 42 && (day || moon_at(x, y, ph)) && my + y >= top) dot(mx + x, my + y, day ? INK_M : ph == 7 ? d : g);
     for (int x = 0; x < SW; x++) {
         int r = gy - RIDGE[x], h = gy + SOIL[x];
         for (int y = r; y < h; y++) dot(x, y, y == r ? g : !(x & 1) && !(y & 1) ? d : 0);
