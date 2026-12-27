@@ -21,6 +21,8 @@ start(9);turn(5,0);let far=0;for(let q=0;q<300;q++){const a=q%4,b=(q>>2)%4;pair(
 pair(2,1);e.key_(W[0],1);e.key_(W[1],1);e.key_(W[2],1);assert(said()!==null);draw();assert(said().includes('TWO AT MOST'));let L=e.lights();assert.deepEqual([0,1,2,5].map(r=>M()[L+14+W[r]]),[2,2,1,0]);turn(2,1);L=e.lights();assert.equal(M()[L+14],1,'another mother lets go');
 // the knob on TRAY, by the panel: words, picture, and that keeping keeps the whole seedling
 start(4);pair(2,3);press(13);press(10);const whole=raw(TRAY);wait();shot('grown-all');turn(4,-1);draw();assert(/\|\d\/\d\|OCT/.test(said()),said());turn(4,-2);wait();shot('grown-part');assert.notEqual(raw(GROWN),whole);turn(4,-20);draw();assert(said().includes('|NONE|'));assert.equal(raw(GROWN),raw(2));wait();shot('grown-none');turn(4,3);press(13);assert.equal(raw(4),whole,'kept whole');draw();assert(said().includes('|ALL|'),said());
+for(const go_ of[()=>turn(3,1),()=>e.enc(2,1),()=>e.key_(9,1)]){turn(4,-2);draw();assert(!said().includes('|ALL|'));go_();draw();assert(said().includes('|ALL|'),'another seedling is whole: '+said())}
+
 // 4. open pollination
 const run=(bars,f)=>{const end=e.now()+bars*16;let c=0;while(e.now()<end){assert(c<1e5,'it plays');e.mix(1024);if(!(c++&1))draw(.046);f&&f()}},wild=()=>[0,1,2,3].map(p=>raw(WILD+p)).join();
 start(6);go(OPEN);turn(3,1);draw();assert(said().includes('NEEDS 2 PLAYING'));press(10);let w=wild();run(9);assert.equal(wild(),w,'one plant alone changes nothing');press(10);
