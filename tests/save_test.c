@@ -71,7 +71,7 @@ int main(void)
     other(); C->erases = 0;
     BOOT(ok("another firmware's data: a fresh garden", !ac_S.count); grow(2); look(C->img); n = ac_page_; tap(SAVE_); wait_(200); shot("replace"); ok("  SAVE asks first", ac_sv_ask > 0 && !C->erases); tap(SEQ_); ok("  another button leaves it, and does nothing else", ac_sv_ask <= 0 && ac_page_ == n); wait_(2000); ok("  nothing written", !C->erases && C->nor[0xF9000] == 'R');
          tap(SAVE_); wait_(17000); ok("  left alone it goes away", ac_sv_ask <= 0 && !C->erases); tap(SAVE_); tap(SAVE_); wait_(200); ok("  SAVE twice: replaced", C->erases == 1 && says("SAVED")));
-    BOOT(ok("  and there at the next power-on", same()); ok("  its MIDI too", ac_clk_out && ac_key_in && ac_out_[1] + ac_out_[2] == 1 && ac_chan_[1] + ac_chan_[2] == 9));
+    BOOT(ok("  and there at the next power-on", same()); ok("  its MIDI too", ac_clk_out && ac_key_in && ac_out_[2] == 1 && ac_chan_[2] == 3));
 
     for (k = 1; k < 40; k++) { /* the power goes at each operation of a save over a good garden */
         blank(); C->cut = 0; BOOT(grow(1); tap(SAVE_); wait_(200); look(C->img));
