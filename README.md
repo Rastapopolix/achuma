@@ -4,6 +4,8 @@
 
 Phrases you grow, for the M-VAVE FM-1. Cross two cacti, hear their seedlings, keep the ones you like.
 
+Part of **[the Tessera family](https://rastapopolix.github.io/)**, free instruments for the M-VAVE FM-1. Not sure which one? [Pick by what you want to do](https://rastapopolix.github.io/#pick).
+
 **State: a first test build.** [Install it](https://rastapopolix.github.io/achuma/install/) on an FM-1 from Chrome or Edge, or play it in the browser. It doesn't save
 your plants yet, and MIDI doesn't reach it yet.
 
