@@ -3,7 +3,7 @@
  *   python3 tessera/tools/build.py --app .
  * After Ferric's app.c. The platform keeps the boot, USB and TRS MIDI, the audio interrupt and the update entry; this file defines
  * the app_* hooks and hands the panel, the screen and the sound to src/achuma.c, the same code as the browser's.
- * The garden (src/save.c) is kept in one flash sector, AC_SECTOR, written only while stopped. MIDI in is not heard yet. */
+ * The garden (src/save.c) is kept in one flash sector, AC_SECTOR, written only while stopped. MIDI: src/midi.c. */
 #include "build_options.h"
 #ifndef MELODEE_CACHE_RAM
 #define MELODEE_CACHE_RAM 0
@@ -96,6 +96,7 @@ static void crash_where(char *b, uint32_t audio, uint32_t stage, uint32_t page, 
 #define AC_LOCK() const uint32_t lock_ = irq_save()
 #define AC_FREE() irq_restore(lock_)
 #define AC_BLOCK 128
+#define AC_SEND(st, a, b) midi_out_event(((st) >= 0xF8 ? 15u : (uint32_t)(st) >> 4) | (uint32_t)(st) << 8 | (uint32_t)(a) << 16 | (uint32_t)(b) << 24)      /* (USB; from the audio, as it wants) */
 #include "ac_names.h"                                   /* its short names, apart from the platform's */
 #include "../src/achuma.c"
 #include "ac_names_end.h"
@@ -212,14 +213,29 @@ static void app_frame(uint32_t m)
 
 /* ---- the audio interrupt ---- */
 static void app_audio_half(void) {}
+static void aca_midi_in(void)                           /* clock, Start, Continue, Stop and notes: USB or TRS */
+{
+    uint32_t left = 64u;
+    if (midi_in_overflow) { mi_r = mi_w; RING_PUBLISH(); midi_in_overflow = 0; }
+    while (mi_r != mi_w && left--) {
+        const uint32_t at = mi_r % MQ, q = midi_in_q[at], st = q >> 8 & 0xFFu, t = midi_in_time[at];
+        if (midi_render_timed && (int32_t)(t - midi_render_time) > 0) break;   /* (a later block's) */
+        mi_r++;
+        if (st == 0xF8u) ac_clock_in(t, (float)FM1_TICKS_PER_US * 1000000.0f);
+        else if (st == 0xFAu || st == 0xFBu) ac_start_in(st == 0xFBu);
+        else if (st == 0xFCu) ac_stop_in();
+        else if ((st & 0xF0u) == 0x90u && q >> 24 & 0x7Fu) ac_note_in((int)(q >> 16 & 0x7Fu));
+        RING_PUBLISH();
+    }
+}
 static void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
 {
     const float vol = (float)aca_master * (32767.0f / 1024.0f);
     const float *o;
     uint32_t i;
     (void)t_out;
-    mi_r = mi_w; RING_PUBLISH(); midi_in_overflow = 0;  /* (no MIDI in yet: what came is let go) */
     if (!ac_ring || aca_hush) { memset(out, 0, n * 8u); return; }
+    aca_midi_in();
     o = ac_mix((int)n);
     for (i = 0; i < n; i++) {
         out[2u * i] = (int32_t)(o[i] * vol);

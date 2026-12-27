@@ -34,7 +34,7 @@ static int says(const char *s) { return ac_say_t > 0 && !strcmp(ac_say_, s); }
 static void grow(int n)
 {
     int i; tap(SEQ_); for (i = 0; i < n; i++) { enc(6, i & 1 ? 1 : -1); tap(OU_); tap(OU_); ac_page_to(ac_PG_CROSS); }
-    enc(1, 1); tap(HOME_); enc(6, 1); enc(6, 1); enc(2, 7); enc(3, -9); enc(1, 1); enc(6, 1); enc(0, 11); hold(SAVE_); tap(GLO_); let(SAVE_); tap(OU_); wait_(200);
+    enc(1, 1); tap(HOME_); enc(6, 1); enc(6, 1); enc(2, 7); enc(3, -9); enc(1, 1); enc(6, 1); enc(0, 11); ac_page_to(ac_PG_MIDI); enc(2, 1); enc(3, 6); enc(4, 1); enc(5, 1); tap(HOME_); hold(SAVE_); tap(GLO_); let(SAVE_); tap(OU_); wait_(200);
 }
 static void look(unsigned char *to) { unsigned i; static unsigned char keep_[3840]; memcpy(keep_, ac_sv_im, 3840); ac_garden_out(); memcpy(to, ac_sv_im, 3840); for (i = 4; i < 12; i++) to[i] = 0; memcpy(ac_sv_im, keep_, 3840); }          /* (but its count and its CRC) */
 static int same(void) { static unsigned char b[3840]; look(b); return !memcmp(b, C->img, 3840); }
@@ -71,7 +71,7 @@ int main(void)
     other(); C->erases = 0;
     BOOT(ok("another firmware's data: a fresh garden", !ac_S.count); grow(2); look(C->img); n = ac_page_; tap(SAVE_); wait_(200); shot("replace"); ok("  SAVE asks first", ac_sv_ask > 0 && !C->erases); tap(SEQ_); ok("  another button leaves it, and does nothing else", ac_sv_ask <= 0 && ac_page_ == n); wait_(2000); ok("  nothing written", !C->erases && C->nor[0xF9000] == 'R');
          tap(SAVE_); wait_(17000); ok("  left alone it goes away", ac_sv_ask <= 0 && !C->erases); tap(SAVE_); tap(SAVE_); wait_(200); ok("  SAVE twice: replaced", C->erases == 1 && says("SAVED")));
-    BOOT(ok("  and there at the next power-on", same()));
+    BOOT(ok("  and there at the next power-on", same()); ok("  its MIDI too", ac_clk_out && ac_key_in && ac_out_[1] + ac_out_[2] == 1 && ac_chan_[1] + ac_chan_[2] == 9));
 
     for (k = 1; k < 40; k++) { /* the power goes at each operation of a save over a good garden */
         blank(); C->cut = 0; BOOT(grow(1); tap(SAVE_); wait_(200); look(C->img));

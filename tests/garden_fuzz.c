@@ -8,6 +8,7 @@
 #define AC_LOCK()
 #define AC_FREE()
 #define AC_BLOCK 2048
+#define AC_SEND(st, a, b) sent_midi(st, a, b)
 #include "../src/achuma.c"
 static u32 q = 9; static u32 R(void) { q ^= q << 13; q ^= q >> 17; q ^= q << 5; return q; }
 int main(void)
