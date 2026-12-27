@@ -28,9 +28,11 @@ pre { white-space: pre-wrap; font-size: 13px; max-height: 240px; overflow: auto;
 <button class="btn solid" id="rel-go" type="button" disabled>INSTALL ACHUMA</button><p class="note" id="rel-build" style="margin-top:12px">Looking for the build...</p>
 <div class="status" id="status" role="status" aria-live="polite"></div><div class="bar" id="bar" hidden><i></i></div><details style="margin-top:16px"><summary>Details</summary><pre id="log"></pre></details></div>
 <div><canvas id="way" class="pix" data-do="install" role="img" aria-label="Four cacti under the moon. They grow as Achuma is written, and flower when it is done."></canvas></div></div>
-<div class="box"><p><b>This is a first test build, not yet run on a real FM-1.</b> Back up your Tessera projects or Soft Wax presets first. Achuma writes nothing to the FM-1's storage itself, and you can put the others back at any time.</p><p><b>It can't save yet.</b> The plants you keep are gone when you switch off. MIDI doesn't reach it yet either.</p><p>If the FM-1 doesn't start: hold <b>OCT-</b> alone while you switch on, then install again.</p></div>
-<section><h2>Once it's on</h2><ol><li>Press <b>PLAY</b>. One plant is playing. Turn <b>PRESETS</b> to hear the other species.</li><li>Press <b>SEQ</b> to choose a mother and a father, then tap <b>OCT+</b> to sow eight seedlings.</li><li>Press the first eight white keys to hear them. <b>OCT+</b> keeps the one you hear, <b>REC</b> drops it.</li><li>Lost? Hold <b>OCT+</b> and touch any knob, button or key: the screen says what it does, and nothing changes.</li></ol></section>
+<div class="box"><p><b>This is an early test build.</b> Back up your projects and presets first. You can put your other firmware back at any time.</p><p><b>Its garden shares a place</b> with some of Reel's presets and with a project of Tessera MIDI's. Achuma asks on the screen before it replaces theirs. They don't ask before replacing Achuma's, so back it up below.</p><p><b>MIDI:</b> it always follows a clock that comes in, by USB or TRS. Notes and clock out go over USB. Press GLO until you see the MIDI page to choose what each player sends.</p><p>If the FM-1 doesn't start: hold <b>OCT-</b> alone while you switch on, then install again.</p></div>
+<section><h2>Once it's on</h2><ol><li>Press <b>PLAY</b>. One plant is playing. Turn <b>PRESETS</b> to hear the other species.</li><li>Press <b>SEQ</b> to choose a mother and a father, then tap <b>OCT+</b> to sow eight seedlings.</li><li>Press the first eight white keys to hear them. <b>OCT+</b> keeps the one you hear, <b>REC</b> drops it.</li><li>Stop, and tap <b>SAVE</b>. It keeps your plants, the four players and every knob.</li><li>Lost? Hold <b>OCT+</b> and touch any knob, button or key: the screen says what it does, and nothing changes.</li></ol></section>
 <section><h2>A file from this computer</h2><p>A <code>.fwsc</code> you built or downloaded. The browser checks it here and sends it nowhere else.</p><p><input id="local" type="file" accept=".fwsc" aria-label="Achuma package (.fwsc)"></p><button class="btn" id="local-go" type="button" disabled>INSTALL THIS FILE</button></section>
+<section><h2 id="garden">Your garden</h2><p>The FM-1 keeps one copy. If the power goes in the moment it saves, that copy can be lost. <b>BACK UP</b> puts it in a <code>.syx</code> file here. <b>RESTORE</b> puts a file back over the garden on the FM-1. The FM-1 checks the file first, and changes nothing if it isn't whole.</p>
+<button class="btn" id="bk-go" type="button">BACK UP</button><p style="margin-top:24px"><input id="bk-file" type="file" accept=".syx" aria-label="An Achuma garden (.syx)"></p><button class="btn" id="rs-go" type="button" disabled>RESTORE THIS FILE</button><div class="status" id="pr-status" role="status" aria-live="polite"></div><div class="bar" id="pr-bar" hidden><i></i></div></section>
 <section><h2>If something goes wrong</h2><ol><li>Close other apps that use MIDI: a DAW, an editor, another tab. On Windows a MIDI port has one owner at a time.</li><li>Don't unplug the FM-1 while it writes. If the install is cut off, press Install again: the FM-1 waits in update mode until it is finished.</li><li>Still stuck? Hold <b>OCT-</b> alone while you switch on. The key lights flash three times. Press Install again.</li><li>To go back: <a href="https://rastapopolix.github.io/tessera/webapp/installer/">Tessera's installer</a> or <a href="https://rastapopolix.github.io/soft-wax/install/">Soft Wax's</a>.</li></ol></section>
 <script type="module" src="../achuma.js"></script>
 <script type="module">
@@ -135,6 +137,99 @@ async function flash(image) {
 }
 $("rel-go").addEventListener("click", () => rel && flash(rel));
 
+/* the garden (app/app.c aca_garden), after Reel's presets: F0 7D 'A' 'C' cmd .. F7. 01 asks for it: 10 nh nl, then n chunks 11 ih il (56 bytes, 7 bits a byte;
+ * numbers in two bytes, the high seven bits first). A file is the restore's own messages: 02 ih il .. for each chunk, then 03. The FM-1 answers 12 ih il
+ * to each, and 13 r at the end (0 written, 1 not whole, 2 flash refused, 3 no flash, 4 another firmware's data there: 03 01 goes over it) */
+const sayP = (t) => { $("pr-status").textContent = t; };
+const part = (pct) => { $("pr-bar").hidden = pct === null; if (pct !== null) $("pr-bar").firstChild.style.width = `calc(${pct}% - 4px)`; };
+const HDR = [0xF0, 0x7D, 0x41, 0x43], num = (m) => m[5] << 7 | m[6];
+const ours = (m, cmd) => m && m.length >= 6 && HDR.every((b, i) => m[i] === b) && m[4] === cmd;
+async function findAchuma() {
+  if (!navigator.requestMIDIAccess) throw new Error("This browser has no Web MIDI. Use Chrome or Edge.");
+  let midi;
+  try { midi = await navigator.requestMIDIAccess({ sysex: true }); }
+  catch (_) { throw new Error("The browser refused MIDI access. Allow it (the icon in the address bar) and try again."); }
+  const up = new Updater(midi, log), d = await up.find((id) => id.text === ACHUMA);
+  if (d) return d;
+  const busy = (up.scan && up.scan.busy) || [];
+  throw new Error(busy.length ? ERR.busy : "No FM-1 running Achuma found. Connect it by USB, switch it on and try again.");
+}
+async function answer(link, cmd, ms = 2000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) { const m = await link.read(end - Date.now()); if (ours(m, cmd)) return m; }
+  return null;
+}
+let busy = false;
+$("bk-go").addEventListener("click", async () => {
+  if (busy || writing) return;
+  busy = true; $("log").textContent = "";
+  let d = null;
+  try {
+    sayP("Looking for Achuma..."); d = await findAchuma();
+    d.link.drain(); d.link.send([...HDR, 0x01, 0xF7]);
+    const head = await answer(d.link, 0x10);
+    if (!head) throw new Error("The FM-1 didn't answer. Install the newest build first: the first one couldn't save.");
+    const n = num(head);
+    if (!n) throw new Error("No garden saved on this FM-1 yet. Tap SAVE on it first.");
+    const chunks = [];
+    for (let i = 0; i < n; i++) {
+      const m = await answer(d.link, 0x11);
+      if (!m || num(m) !== i) throw new Error(`The backup stopped at part ${i + 1} of ${n}. Try again.`);
+      chunks.push(m);
+      part(((i + 1) / n) * 100);
+    }
+    const out = chunks.flatMap((m) => [...HDR, 0x02, ...m.slice(5)]).concat([...HDR, 0x03, 0xF7]);
+    const a = document.createElement("a"), day = new Date().toISOString().slice(0, 10);
+    a.href = URL.createObjectURL(new Blob([new Uint8Array(out)], { type: "application/octet-stream" }));
+    a.download = `achuma-garden-${day}.syx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    sayP(`Backed up: achuma-garden-${day}.syx, in your downloads.`);
+  } catch (e) { sayP(e.message); log(String(e && e.stack || e)); }
+  if (d) d.link.close();
+  part(null); busy = false;
+});
+let backup = null;
+$("bk-file").addEventListener("change", async () => {
+  backup = null; $("rs-go").disabled = true;
+  const f = $("bk-file").files[0];
+  if (!f) return;
+  const b = new Uint8Array(await f.arrayBuffer()), msgs = [];
+  for (let i = 0; i < b.length; i++) if (b[i] === 0xF0) { const j = b.indexOf(0xF7, i); if (j < 0) break; msgs.push(Array.from(b.slice(i, j + 1))); i = j; }
+  const parts = msgs.filter((m) => ours(m, 0x02));
+  if (!parts.length || !ours(msgs[msgs.length - 1], 0x03) || parts.some((m, i) => num(m) !== i || m.length !== 72)) { sayP(`${f.name}: not an Achuma garden.`); return; }
+  backup = msgs; $("rs-go").disabled = false;
+  sayP(`${f.name}: a garden, ready to restore.`);
+});
+$("rs-go").addEventListener("click", async () => {
+  if (busy || writing || !backup) return;
+  if (!confirm("Restore this garden? It replaces the one on the FM-1: the kept plants, the players and every knob.")) return;
+  busy = true; $("log").textContent = "";
+  let d = null;
+  try {
+    sayP("Looking for Achuma..."); d = await findAchuma();
+    d.link.drain();
+    const parts = backup.length - 1;
+    for (let i = 0; i < parts; i++) {
+      let ok = null;
+      for (let t = 0; t < 3 && !ok; t++) { d.link.send(backup[i]); ok = await answer(d.link, 0x12, 1000); }
+      if (!ok || num(ok) !== i) throw new Error(`The FM-1 didn't take part ${i + 1} of ${parts}. Nothing was changed. Try again.`);
+      part(((i + 1) / parts) * 95);
+    }
+    sayP("Writing...");
+    d.link.send(backup[parts]);
+    let r = await answer(d.link, 0x13, 4000);
+    if (r && r[5] === 4) {                               // another firmware's data is there: only with a yes
+      if (!confirm("The FM-1 keeps another firmware's data in that place: Reel's presets, or a Tessera MIDI project. Replace it with this garden?")) throw new Error("Nothing was changed.");
+      d.link.send([...HDR, 0x03, 0x01, 0xF7]); r = await answer(d.link, 0x13, 4000);
+    }
+    const WHY = ["Restored. The FM-1 is playing this garden now.", "The FM-1 found the file damaged. Nothing was changed.",
+      "The FM-1's memory refused the write. Try again; if it keeps failing, switch the FM-1 off and on.", "The FM-1 has no memory to write to."];
+    if (!r) throw new Error("The FM-1 didn't confirm. Switch it off and on to see which garden it has.");
+    sayP(WHY[r[5]] || `The FM-1 answered ${r[5]}.`);
+    if (!r[5]) part(100);
+  } catch (e) { sayP(e.message); log(String(e && e.stack || e)); }
+  if (d) d.link.close();
+  setTimeout(() => part(null), 1500); busy = false;
+});
 $("local-go").addEventListener("click", () => local && flash(local));
 </script>
 </main>

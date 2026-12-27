@@ -3,7 +3,7 @@
  *   python3 tessera/tools/build.py --app .
  * After Ferric's app.c. The platform keeps the boot, USB and TRS MIDI, the audio interrupt and the update entry; this file defines
  * the app_* hooks and hands the panel, the screen and the sound to src/achuma.c, the same code as the browser's.
- * Nothing is written to flash: the plants are gone at power-off (this version). MIDI in is not heard yet. */
+ * The garden (src/save.c) is kept in one flash sector, AC_SECTOR, written only while stopped. MIDI: src/midi.c. */
 #include "build_options.h"
 #ifndef MELODEE_CACHE_RAM
 #define MELODEE_CACHE_RAM 0
@@ -30,6 +30,11 @@
 #define APP_USB_STR4 {22, 3, 'A', 0, 'c', 0, 'h', 0, 'u', 0, 'm', 0, 'a', 0, ' ', 0, 'O', 0, 'u', 0, 't', 0}
 #define TESS_BIG_SCREEN 0
 #include <stdint.h>
+/* the garden's flash sector, and with it what the flash driver may write. Before the HAL, whose files are compiled with this. Never anything in the
+ * app area [0x4000, 0x93000): the bootloader checks all of it. Reel's main and Tessera MIDI's slot D copy live in this sector too, so what is
+ * there is looked at first, and never written over without the player's yes (save.c, SV_OTHER) */
+#define AC_SECTOR 0xF9000u
+#define FL_RANGE_OK(off, n) (FL_STORE_OK(off, n) || FL_IN(off, n, FL_OTA_LO, FL_OTA_HI) || FL_IN(off, n, AC_SECTOR, AC_SECTOR + 0x1000u))
 #include "fm1_time.h"
 #include "fm1_sys.h"
 #include "fm1_power.h"
@@ -55,7 +60,20 @@
 #define MIDI_TICKS_PER_MS (1000u * FM1_TICKS_PER_US)
 #include "usb.c"
 #include "midi_uart.c"
-static void app_sysex_byte(uint8_t b) { (void)b; }      /* (a web editor's, later) */
+/* F0 7D 'A' 'C' ..: the garden's backup (aca_sysex). Collected here (the USB interrupt), handled in the main loop, one at a time */
+static uint8_t aca_sx[80], aca_sx_at, aca_sx_on;
+static volatile uint8_t aca_sx_n;                       /* a whole message waits: its length (0: none) */
+static void app_sysex_byte(uint8_t b)
+{
+    if (b >= 0xF8u) return;                             /* (realtime, anywhere) */
+    if (b == 0xF0u) { aca_sx_on = !aca_sx_n; aca_sx_at = 0; return; }
+    if (!aca_sx_on) return;
+    if (b == 0xF7u) {
+        aca_sx_on = 0;
+        if (aca_sx_at > 3u && aca_sx[0] == 0x7Du && aca_sx[1] == 'A' && aca_sx[2] == 'C') { RING_PUBLISH(); aca_sx_n = aca_sx_at; }
+    } else if (b & 0x80u || aca_sx_at >= sizeof aca_sx) aca_sx_on = 0;
+    else aca_sx[aca_sx_at++] = b;
+}
 static int app_sysex_short(const uint8_t *m, uint32_t n) { (void)m; (void)n; return 0; }
 static void hexs(char *b, uint32_t v)
 {
@@ -78,12 +96,16 @@ static void crash_where(char *b, uint32_t audio, uint32_t stage, uint32_t page, 
 #define AC_LOCK() const uint32_t lock_ = irq_save()
 #define AC_FREE() irq_restore(lock_)
 #define AC_BLOCK 128
+#define AC_SEND(st, a, b) midi_out_event(((st) >= 0xF8 ? 15u : (uint32_t)(st) >> 4) | (uint32_t)(st) << 8 | (uint32_t)(a) << 16 | (uint32_t)(b) << 24)      /* (USB; from the audio, as it wants) */
 #include "ac_names.h"                                   /* its short names, apart from the platform's */
 #include "../src/achuma.c"
 #include "ac_names_end.h"
 typedef char aca_block_fits[(uint32_t)CTL <= (uint32_t)AC_BLOCK ? 1 : -1];
 
 static uint32_t aca_master = 1024u;
+static volatile uint8_t aca_hush;                       /* 1: the garden is being put in place, and the sound keeps off it */
+static void aca_garden(void);                           /* the sector, the backup (after the flash driver) */
+static int aca_open(void);
 static uint16_t aca_ink[2][64];                         /* night, day: an ink (bits 0-2) at a strength (3-5), as the page's */
 static void aca_inks(void)
 {
@@ -109,6 +131,7 @@ static void app_boot_state(void)
     ac_ring = (short *)(void *)_resource_start;
     memset(ac_ring, 0, ac_RING * sizeof(short));
     ac_boot(44100.0f, fm1_ticks());
+    (void)aca_open();
 }
 static void app_boot_cores(void) {}
 static void app_boot_start(void) {}
@@ -128,7 +151,7 @@ static void app_uboot_screen(const char *what, uint32_t wake)
     lcd_fill(0, 0, 240, 240, T_BG);
     draw_text_box(0, 110, 240, &AF_M, what, T_THEME, 1);
 }
-static void app_service(uint32_t ms) { (void)ms; }
+static void app_service(uint32_t ms) { (void)ms; aca_garden(); }
 static void app_service_after(uint32_t ms) { (void)ms; }
 static void app_quiet(void) { ac_go(0); }               /* (an update begins) */
 static void app_redraw(void) { gfx_forget(); }
@@ -190,14 +213,29 @@ static void app_frame(uint32_t m)
 
 /* ---- the audio interrupt ---- */
 static void app_audio_half(void) {}
+static void aca_midi_in(void)                           /* clock, Start, Continue, Stop and notes: USB or TRS */
+{
+    uint32_t left = 64u;
+    if (midi_in_overflow) { mi_r = mi_w; RING_PUBLISH(); midi_in_overflow = 0; }
+    while (mi_r != mi_w && left--) {
+        const uint32_t at = mi_r % MQ, q = midi_in_q[at], st = q >> 8 & 0xFFu, t = midi_in_time[at];
+        if (midi_render_timed && (int32_t)(t - midi_render_time) > 0) break;   /* (a later block's) */
+        mi_r++;
+        if (st == 0xF8u) ac_clock_in(t, (float)FM1_TICKS_PER_US * 1000000.0f);
+        else if (st == 0xFAu || st == 0xFBu) ac_start_in(st == 0xFBu);
+        else if (st == 0xFCu) ac_stop_in();
+        else if ((st & 0xF0u) == 0x90u && q >> 24 & 0x7Fu) ac_note_in((int)(q >> 16 & 0x7Fu));
+        RING_PUBLISH();
+    }
+}
 static void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
 {
     const float vol = (float)aca_master * (32767.0f / 1024.0f);
     const float *o;
     uint32_t i;
     (void)t_out;
-    mi_r = mi_w; RING_PUBLISH(); midi_in_overflow = 0;  /* (no MIDI in yet: what came is let go) */
-    if (!ac_ring) { memset(out, 0, n * 8u); return; }
+    if (!ac_ring || aca_hush) { memset(out, 0, n * 8u); return; }
+    aca_midi_in();
     o = ac_mix((int)n);
     for (i = 0; i < n; i++) {
         out[2u * i] = (int32_t)(o[i] * vol);
@@ -216,9 +254,119 @@ static uint32_t app_audio_done(uint32_t all)
 #include "audio.c"
 #include "fm1_flash.h"
 #include "storage_hw.c"
+static uint8_t flash_ok;
+static int aca_put(const uint8_t *im)                   /* the image into the sector, read back; 1: right. The sound stops for the erase (0.05 - 0.3 s) */
+{
+    uint8_t b[128];
+    uint32_t tries, i, j, took, f;
+    int rc;
+    if (!flash_ok) return 0;
+    for (tries = 0; tries < 2u; tries++) {
+        fm1_wdt_feed();
+        f = irq_save();
+        audio_silence();
+        fm1__led_lines(0);
+        rc = FL_FAR(fl_erase4k_ram)(AC_SECTOR, &took);
+        irq_restore(f);
+        if (rc || fl_write(AC_SECTOR, im, ac_SAVE_N)) continue;
+        for (i = 0; i < (uint32_t)ac_SAVE_N; i += sizeof b) {
+            if (st_read(AC_SECTOR + i, b, sizeof b)) break;
+            for (j = 0; j < sizeof b && b[j] == im[i + j]; j++) {}
+            if (j < sizeof b) break;
+        }
+        if (i >= (uint32_t)ac_SAVE_N) return 1;
+    }
+    return 0;
+}
+static int aca_open(void) { return ac_save_open(flash_ok && !st_read(AC_SECTOR, ac_sv_im, ac_SAVE_N)); }
+
+/* ---- the backup (the install page; any SysEx tool): F0 7D 'A' 'C' cmd .. F7, after Reel's (presets.c) ----
+ * The page asks, the FM-1 answers, one message at a time; a chunk's number and a count are two bytes, the high seven bits first:
+ *   01             the garden, please  -> 10 nh nl (n chunks follow; 0: nothing saved yet), then 11 ih il data each
+ *   02 ih il data  chunk i of one to restore  -> 12 ih il
+ *   03 [1]         written, if it is whole and sound -> 13 r (0 written, and playing from now on; 1 not whole or not sound, nothing written;
+ *                  2 the flash refused it; 3 no flash; 4 another firmware's data is there: 03 01 writes over it)
+ * A chunk: 56 bytes, packed 7 bits a byte, the lowest first: 64 bytes. A backup file is the restore's own messages */
+#define AC_BK 56u
+#define AC_BK_N 69u
+typedef char aca_bk_fits[AC_BK * AC_BK_N >= ac_SAVE_N && AC_BK * (AC_BK_N - 1u) < ac_SAVE_N ? 1 : -1];
+static uint8_t aca_bk[AC_BK * AC_BK_N] __attribute__((section(".pool"))), aca_got[(AC_BK_N + 7u) / 8u];
+static uint32_t aca_bk_out = AC_BK_N;                    /* the next chunk to send (AC_BK_N: none) */
+static void aca_send(uint32_t cmd, const uint8_t *d, uint32_t n)
+{
+    uint8_t m[80];
+    uint32_t i, k = 5;
+    m[0] = 0xF0; m[1] = 0x7D; m[2] = 'A'; m[3] = 'C'; m[4] = (uint8_t)cmd;
+    for (i = 0; i < n && k < sizeof m - 1u; i++) m[k++] = d[i] & 0x7Fu;
+    m[k++] = 0xF7;
+    (void)ota_wire_send(m, k);
+}
+static int aca_sound(const uint8_t *im)                 /* is it a garden, whole? (through the engine's own look, in its buffer) */
+{
+    if (im[0] != 'A' || im[1] != 'C' || im[2] != 'H' || im[3] != '1') return 0;
+    return ac_r32_(im + 4) == ac_crc_(im, ac_SAVE_N);
+}
+static uint32_t aca_restore(int over)
+{
+    uint32_t i;
+    if (!flash_ok) return 3;
+    for (i = 0; i < AC_BK_N; i++) if (!(aca_got[i >> 3] >> (i & 7u) & 1u)) return 1;
+    if (!aca_sound(aca_bk)) return 1;
+    if (ac_sv_host == ac_SV_OTHER && !over) return 4;
+    ac_go(0);
+    if (!aca_put(aca_bk)) return 2;
+    aca_hush = 1; RING_PUBLISH();
+    ac_boot(44100.0f, fm1_ticks());                     /* from the power-on's picture, with the new garden */
+    (void)aca_open();
+    RING_PUBLISH(); aca_hush = 0;
+    return 0;
+}
+static void aca_garden(void)                            /* each turn of the main loop */
+{
+    uint32_t n = aca_sx_n, i, acc = 0, nb = 0, k = 0;
+    if (ac_save_due()) ac_save_done(aca_put(ac_sv_im));
+    if (n) {
+        const uint8_t *m = aca_sx + 3;                  /* (after 7D 'A' 'C') */
+        if (m[0] == 0x01u) {
+            uint8_t r[2] = {0, 0};
+            memset(aca_bk, 0, sizeof aca_bk);
+            aca_bk_out = AC_BK_N;
+            if (flash_ok && !st_read(AC_SECTOR, aca_bk, ac_SAVE_N) && aca_sound(aca_bk)) { r[1] = AC_BK_N; aca_bk_out = 0; }
+            aca_send(0x10u, r, 2);
+        } else if (m[0] == 0x02u && n == 3u + 3u + 64u && !m[1] && m[2] < AC_BK_N) {
+            uint8_t a[2];
+            const uint32_t c = m[2];
+            if (!c) memset(aca_got, 0, sizeof aca_got);
+            aca_bk_out = AC_BK_N;                       /* (a backup going out stops) */
+            for (i = 0; i < 64u && k < AC_BK; i++) {
+                acc |= (uint32_t)(m[3 + i] & 0x7Fu) << nb; nb += 7u;
+                if (nb >= 8u) { aca_bk[c * AC_BK + k++] = (uint8_t)acc; acc >>= 8; nb -= 8u; }
+            }
+            aca_got[c >> 3] |= (uint8_t)(1u << (c & 7u));
+            a[0] = 0; a[1] = (uint8_t)c;
+            aca_send(0x12u, a, 2);
+        } else if (m[0] == 0x03u) {
+            uint8_t r = (uint8_t)aca_restore(n > 4u && m[1] == 1u);
+            if (r != 4u) memset(aca_got, 0, sizeof aca_got);
+            aca_send(0x13u, &r, 1);
+        }
+        RING_PUBLISH();
+        aca_sx_n = 0;
+    }
+    while (aca_bk_out < AC_BK_N && so_w - so_r + 24u <= SXQ) {   /* 24 packets a chunk: as there is room, never waiting */
+        uint8_t d[2u + 64u];
+        acc = nb = 0; k = 2;
+        d[0] = 0; d[1] = (uint8_t)aca_bk_out;
+        for (i = 0; i < AC_BK; i++) {
+            acc |= (uint32_t)aca_bk[aca_bk_out * AC_BK + i] << nb; nb += 8u;
+            while (nb >= 7u) { d[k++] = (uint8_t)(acc & 0x7Fu); acc >>= 7; nb -= 7u; }
+        }
+        aca_send(0x11u, d, k); aca_bk_out++;
+    }
+}
 #include "ota.c"
 #include "ota_hw.c"
-static void app_boot_storage(void)                      /* only what an interrupted update left; no settings */
+static void app_boot_storage(void)                      /* only what an interrupted update left; the garden: aca_open, after ac_boot */
 {
     uint32_t f = irq_save(), jid = FL_FAR(fl_jedec_ram)();
     flash_ok = jid == 0x856014u || jid == 0xB36014u;

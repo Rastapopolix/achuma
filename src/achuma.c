@@ -11,6 +11,7 @@ typedef unsigned char u8; typedef unsigned int u32; typedef signed char i8;
 #define AC_HOT                                               /* sound, run from its fast memory */
 #define AC_LOCK()                                            /* between these the sound's interrupt waits: there the panel and the sound run side by side */
 #define AC_FREE()
+#define AC_SEND(st, a, b) sent_midi(st, a, b)
 #define AC_BLOCK 2048
 #endif
 enum { RIBS = 9, RIB_MIN = 4, AREOLES = 4, SOUND = 10, PLANTS = 128, PLAYERS = 4, VOICES = 14, BLOCK = AC_BLOCK };
@@ -212,7 +213,8 @@ EXPORT(init) void init(float sr)
     for (int i = 0; i <= TAB * 16; i++) { if (!(i & 15)) sine[i >> 4] = s; s += c * w; c -= s * w; }
     float f = 8.1757989f; for (int i = 0; i < 128; i++) { semi[i] = f; f *= 1.0594631f; }
 }
-EXPORT(tempo) void tempo(float bpm) { spb = rate * 15.f / bpm; }
+static void send_note(int p, int nt, int vel, float secs); static void midi_block(int n); static void pulses_out(float gone); static volatile int ext_; static int sent_, due_; static u8 as_out[PLAYERS];      /* midi.c */
+EXPORT(tempo) void tempo(float bpm) { if (!ext_) spb = rate * 15.f / bpm; }          /* (a clock in has the tempo) */
 EXPORT(tune) void tune(int k, int s) { key = k; scale = s; }
 static void ready(int p, int slot, look_t *l)                    /* a plant as a player plays it, its knobs over what was bred */
 {
@@ -240,8 +242,10 @@ static int rib_at(const look_t *l, u32 at)
 }
 static void note(const u8 *g, int deg, int spine, int p, float soft)
 {
+    int nt = pitch(deg, 1 + g[S_OCT] + pl[p].oct);
+    if (as_out[p]) { send_note(p, nt, (int)((float)(spine * 40) * soft * (pl[p].trim[0] ? (float)(pl[p].trim[0] - 1) * .02f : 1.f)), .05f + (float)(g[S_DECAY] * g[S_DECAY]) * 3.0e-5f); if (as_out[p] == 2) return; }     /* 2: MIDI alone */
     voice_t *o = &v[nextv]; nextv = (nextv + 1) % VOICES;
-    float f = semi[pitch(deg, 1 + g[S_OCT] + pl[p].oct)] / rate * 4294967296.f, vel = (float)spine * (1.f / 3.f) * soft, lv = pl[p].trim[0] ? (float)(pl[p].trim[0] - 1) * .02f : 1.f;
+    float f = semi[nt] / rate * 4294967296.f, vel = (float)spine * (1.f / 3.f) * soft, lv = pl[p].trim[0] ? (float)(pl[p].trim[0] - 1) * .02f : 1.f;
     if (f > 1.6e9f) f = 1.6e9f;
     float fm = f * RATIO[g[S_RATIO]]; if (fm > 2.0e9f) fm = 2.0e9f;
     o->pc = o->pm = o->pb = 0; o->ic = (u32)f; o->im = (u32)fm; o->ib = (u32)(f * 1.0035f);
@@ -266,9 +270,12 @@ static void tick(void)
 EXPORT(render) AC_HOT float *render(int n)
 {
     for (int i = 0; i < n * 3; i++) out[i] = 0.f;
+    midi_block(n);
+    if (due_) { due_ = 0; if (run) { pulses_out(spb); sent_ = 0; tick(); left_ = spb; } }                       /* a clock in: its pulse says when */
     for (int i = 0; i < n; ) {
-        if (run && left_ <= 0.f) { tick(); left_ += spb; }
-        int m = n - i; if (run && (float)m > left_) { m = (int)left_; if (m < 1) m = 1; }
+        const int own = run && !ext_;
+        if (own && left_ <= 0.f) { pulses_out(spb); sent_ = 0; tick(); left_ += spb; }
+        int m = n - i; if (own && (float)m > left_) { m = (int)left_; if (m < 1) m = 1; }
         for (int k = 0; k < VOICES; k++) if (v[k].on) {
             voice_t *o = &v[k];
             for (int j = i; j < i + m; j++) {
@@ -281,7 +288,7 @@ EXPORT(render) AC_HOT float *render(int n)
             }
             if (o->amp < 1.0e-4f) o->on = 0;
         }
-        i += m; if (run) left_ -= (float)m;
+        i += m; if (run) { left_ -= (float)m; if (left_ < -spb) left_ = -spb; pulses_out(spb - left_); }
     }
     return out;
 }
@@ -306,6 +313,14 @@ EXPORT(mix) AC_HOT float *mix(int n)
     }
     return out;
 }
+
+#ifndef ACHUMA_FM1
+static u32 wire_[256]; static u32 wired_;                    /* what went out, for whoever asks: status, a, b, from the lowest byte */
+static void sent_midi(int st, int a, int b) { wire_[wired_++ & 255u] = (u32)st | (u32)a << 8 | (u32)b << 16; }
+EXPORT(wire) u32 *wire(void) { return wire_; }
+EXPORT(wired) u32 wired(void) { return wired_; }
+#endif
+#include "midi.c"
 
 #include "screen.c"
 #include "land.c"

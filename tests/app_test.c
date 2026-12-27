@@ -48,12 +48,19 @@ int main(void)
     hold(ID[SAVE_]); btn(ID[OD_]); let(ID[SAVE_]); ok("SAVE held, OCT-: undone", ac_S.count == 0);
     hold(ID[SAVE_]); btn(ID[GLO_]); let(ID[SAVE_]); run(200); ok("SAVE held, GLO: day", ac_is_day() && swap16(scr[0]) > 0xE000u); shot("day");
     hold(ID[OU_]); run(600); ok("OCT+ held: help", 1); shot("help"); let(ID[OU_]);
+    /* MIDI, through the platform's own queues: a clock with its Start by TRS, the notes out by USB, Stop */
+    { unsigned k, on = 0, off = 0, clk = 0, odd = 0; if (ac_run) btn(ID[PLAY_]); audio(200); ac_page_to(ac_PG_MIDI); ac_who = 0; usb.config = 1; enc(2, 1); enc(4, 1); run(200); shot("midi"); mo_r = mo_w;
+      midi_enqueue(0x0000FA0Fu, 2u); for (k = 0; k < 24 * 8; k++) { midi_enqueue(0x0000F80Fu, 2u); audio(20); fm1_ms += 20; for (; mo_r != mo_w; mo_r++) { unsigned q = midi_out_q[mo_r % 64], st = q >> 8 & 0xFF; on += st == 0x90 && (q & 15) == 9 && q >> 24; off += st == 0x80 && (q & 15) == 8; clk += st >= 0xF8; odd += st != 0x80 && st != 0x90 && st < 0xF8; } }
+      ok("MIDI: a clock's Start and pulses play it, a sixteenth to six", ac_run && ac_now() == 24 * 8 / 6 - 1);
+      midi_enqueue(0x0000FC0Fu, 2u); audio(200); for (; mo_r != mo_w; mo_r++) off += (midi_out_q[mo_r % 64] >> 8 & 0xFF) == 0x80; ok("  its Stop stops it", !ac_run);
+      ok("  notes out on channel 1, each let go, and no clock of its own beside it", on > 8 && off == on && !clk && !odd);
+      audio(1000); btn(ID[PLAY_]); audio(500); for (clk = 0; mo_r != mo_w; mo_r++) clk += (midi_out_q[mo_r % 64] >> 8 & 0xFF) == 0xF8; ok("  by itself: its own clock out", clk > 10); btn(ID[PLAY_]); enc(4, -1); enc(2, -1); audio(9000); mo_r = mo_w; }
     /* a hundred seconds of anything at all, the sound cutting in between */
     peak = 0; for (i = 0; i < 6000; i++) { r = r * 1664525u + 1013904223u; unsigned q = r >> 8; if (q % 5 == 0) btn(ID[(q >> 4) % 14]); else if (q % 5 == 1) key((q >> 4) % 27); else enc((q >> 4) % 7, (q >> 9 & 1) ? 1 + (int)(q >> 10) % 4 : -1); audio(17); }
     ok("6,000 things done at random: the sound stays inside its limits", !bad && peak > .05f && peak < 1.f);
     app_quiet(); audio(60000); peak = 0; audio(300); ok("an update begins: it stops, and the echoes die, however long", !ac_run && peak < .02f);
 #ifdef TIMES
-    { extern int clock_gettime(int, long *); long a_[2], b_[2]; double t; int p, k; static const char *P[] = {"HOME", "PLNT", "TONE", "ENV", "ECHO", "SCAL", "OPEN", "CROS", "TRAY", "KEPT", "MIX", "LAND"};
+    { extern int clock_gettime(int, long *); long a_[2], b_[2]; double t; int p, k; static const char *P[] = {"HOME", "PLNT", "TONE", "ENV", "ECHO", "SCAL", "OPEN", "CROS", "TRAY", "KEPT", "MIX", "LAND", "MIDI"};
       for (p = 0; p < 12; p++) { ac_page_to(p); clock_gettime(1, a_); for (k = 0; k < 300; k++) ac_draw(.03f); clock_gettime(1, b_); t = ((b_[0] - a_[0]) * 1e9 + (b_[1] - a_[1])) / 300e3; printf("     .. %s %.0f us\n", P[p], t); }
       ac_go(1); for (p = 0; p < 4; p++) { ac_S.on[p] = 1; ac_S.slot[p] = 3; } ac_sound(); audio(3000); clock_gettime(1, a_); audio(20000); clock_gettime(1, b_); t = ((b_[0] - a_[0]) * 1e9 + (b_[1] - a_[1])); printf("     .. sound: %.2f %% of real time\n", t / 20e9 * 100); }
 #endif
