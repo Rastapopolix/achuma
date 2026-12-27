@@ -34,6 +34,9 @@ for(const[a,b]of[[0,0],[1,1],[2,2],[3,3],[0,1],[0,3],[2,3],[1,3],[2,0]]){pair(a,
 pair(2,0);sow();const set=(q,k)=>{const m=M();m[q+1]=k;m[q+59]=k&3};for(let k=0;k<8;k++)set(e.plant(100+k),k);wait(2);shot('kinds');for(let k=0;k<8;k++){check('TRAY kinds');wait(2);check('TRAY kinds');e.enc(2,1)}
 go(HOME);press(12);check('octave');press(13);wait(2);const kept=[...Array(24).keys()].map(i=>e.plant(4+i)),old=kept.map(q=>[M()[q+1],M()[q+59]]);for(const k of[1,2,4,5,6,7]){for(const q of kept)set(q,k);e.play(0,6+k,1);for(const p of[HOME,PLANT]){go(p);for(let v=0;v<8;v++){beats(1);check(NAME[p]+' kind')}}shot('kind'+k)}
 kept.forEach((q,i)=>set(q,[1,2,4,1,2,4][i%6]));go(LAND);wait(2);shot('land-kinds');kept.forEach((q,i)=>{M()[q+1]=old[i][0];M()[q+59]=old[i][1]});
+// the moon: a phase further each sixteen bars: it fills over four crossings, empties over the next four, and the ninth is as the first
+{go(LAND);const moon=()=>{const a=draw(3),r=[];for(let y=14;y<31;y++)r.push([...a.slice(y*120+49,y*120+64)].map(v=>(v&7)===1&&v!==(1|(3<<3))?1:v?2:0));return r.map(q=>q.join('')).join('/')},n=[],at=k=>{while(e.now()<k*256+118)e.mix(256);return moon()};
+e.go(1);for(let k=0;k<9;k++)n.push((at(k).match(/1/g)||[]).length);assert(n[0]<n[1]&&n[1]<n[2]&&n[2]<n[3],'it fills: '+n);assert(n[3]>n[4]&&n[4]>n[5]&&n[5]>n[6]&&n[6]>n[7],'and empties: '+n);assert(Math.abs(n[8]-n[0])<4,'and again: '+n);console.log('moon:',n.join(' '));e.go(0)}
 // the kept plants by PRESETS, long numbers and all, on every player
 for(const p of[HOME,PLANT]){go(p);turn(1,-9);turn(2,-40);for(let i=0;i<30;i++){check(NAME[p]+' kept');e.enc(2,1);beats(1)}for(let q=0;q<4;q++){e.enc(1,1);check('player');turn(2,20+q);check('player');beats(1)}wait(2);shot(NAME[p]+'-four')}go(MIX);shot('mix-four');go(OPEN);shot('open-four');
 // LAND by night and day; every key and button on every page

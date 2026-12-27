@@ -454,13 +454,13 @@ static void stand(float grow, float bloom, int all, int dim)            /* the f
 static void land_page(void)
 {
     float sky = (float)(step % 256u) / 256.f;
-    land_back(run ? sky : .72f, run ? 12 : 30, day_, 10, 0, (int)(now_t * 2.f)); shut_ = day_; stand(1.f, 1.f, 0, 0); frame("LANDSCAPE");
+    land_back(run ? sky : .72f, run ? 12 : 30, day_, 10, 0, (int)(now_t * 2.f), run ? (int)(step / 256u % 8u) : 0); shut_ = day_; stand(1.f, 1.f, 0, 0); frame("LANDSCAPE");
     if (hot_t > 0.f) { rect(0, 10, SW, 40, 0); list(0, "BPM", num_(0, "", bpm)); list(1, "KEY", KEYN[key]); list(2, "SCALE", SCN[scale]); dial(3, "ECHO", echo); dots_(); }
 }
 static void big(int x, int y, const char *s, int n) { for (int i = 0; s[i] && i < n; i++, x += 12) for (int r = 0; r < 7; r++) for (int k = 0; k < 5; k++) if (FONT[s[i] - 32][r] >> (4 - k) & 1) rect(x + 2 * k, y + 2 * r, 2, 2, INK_G); }
 static float ramp(float a, float b) { float t = (boot_t - a) / (b - a); return t < 0.f ? 0.f : t > 1.f ? 1.f : t; }
 /* the power-on, 2.2 s: the stand grows as the moon rises, a flower opens, the name */
-static void boot_page(void) { land_back(.15f + .6f * ramp(0.f, 1.5f), (int)(30.f * ramp(0.f, .5f)), day_, 0, 0, 0); shut_ = day_; stand(ramp(0.f, 1.2f), ramp(1.2f, 1.6f), 1, 0); if (boot_t > 1.3f) big(25, 102, "ACHUMA", (int)(ramp(1.3f, 1.65f) * 6.01f)); }
+static void boot_page(void) { land_back(.15f + .6f * ramp(0.f, 1.5f), (int)(30.f * ramp(0.f, .5f)), day_, 0, 0, 0, 0); shut_ = day_; stand(ramp(0.f, 1.2f), ramp(1.2f, 1.6f), 1, 0); if (boot_t > 1.3f) big(25, 102, "ACHUMA", (int)(ramp(1.3f, 1.65f) * 6.01f)); }
 static void clear_(void) { memset(fb, 0, sizeof fb); memset(pool, 0, sizeof pool); txn = pooln = 0; }
 EXPORT(draw) u8 *draw(float dt)
 {
@@ -472,7 +472,7 @@ EXPORT(draw) u8 *draw(float dt)
     return fb;
 }
 /* the install page's picture: how much is written, 0..1; failed: it fades and stops; at 1 all four flower (bloom 0..1) */
-EXPORT(install) u8 *install(float done, float bloom, int failed, int day) { clear_(); land_back(.05f + .85f * done, failed ? 0 : 30, day, 0, failed ? D45 : 0, 0); shut_ = day; stand(.12f + .88f * done, bloom, 2, failed ? D45 : 0); return fb; }
+EXPORT(install) u8 *install(float done, float bloom, int failed, int day) { clear_(); land_back(.05f + .85f * done, failed ? 0 : 30, day, 0, failed ? D45 : 0, 0, 0); shut_ = day; stand(.12f + .88f * done, bloom, 2, failed ? D45 : 0); return fb; }
 EXPORT(is_day) int is_day(void) { return day_; }
 EXPORT(set_day) void set_day(int d) { day_ = d; }
 EXPORT(page_now) int page_now(void) { return page_; }
