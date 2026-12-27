@@ -4,7 +4,7 @@
  *     HOME  the four players: SELECT the tempo, OCT- OCT+ the octave
  *     EDIT  PLNT TONE, the player's sound     ENV  ENV     FX  ECHO     SEL  SCAL     ARP  OPEN: open pollination
  *     SEQ   CROS TRAY KEPT, breeding          GLO  MIX LAND
- *   OCT+ tapped goes in: sows, keeps, plays. Held, it is help (help.c). OCT- goes back. REC composts. SAVE + OCT-: undo. SAVE + GLO: day, night.
+ *   OCT+ tapped goes in: sows, keeps, plays. Held, it is help (help.c). OCT- goes back. REC composts. SAVE tapped keeps the garden (save.c). SAVE + OCT-: undo. SAVE + GLO: day, night.
  * Buttons by their bit: 0 FX, 1 SEL, 2 ENV, 3 LFO, 4 EDIT, 5 GLO, 6 HOME, 7 SAVE, 8 ARP, 9 SEQ, 10 PLAY, 11 REC, 12 OCT-, 13 OCT+.
  * On the plant's own knobs 50 is as it grew, and nothing there is inherited. */
 enum { B_FX, B_SEL, B_ENV, B_LFO, B_EDIT, B_GLO, B_HOME, B_SAVE, B_ARP, B_SEQ, B_PLAY, B_REC, B_OCTD, B_OCTU };
@@ -112,6 +112,8 @@ static void scatter(void)
 }
 static void undo(void) { if (!un) { told("NOTHING TO UNDO"); return; } S = U[--un]; S.self = 0; un_key = 0; put(); scatter(); sound(); told("UNDONE"); }
 
+#include "save.c"
+
 /* Open pollination: every so many bars one player, turn about, goes over to a seedling of its own plant and another that is playing. Off until asked for, and it
  * keeps nothing: SEL on PLNT does. Undo has its last two, so it never pushes out more than that of what you did yourself */
 static void pollinate(void)
@@ -193,7 +195,8 @@ static void step_(int id, void (*f)(int, int), int a, int b)
     if (id != un_key || un_t <= 0.f) { push(&was); un_key = id; }
     un_t = 1.5f;
 }
-EXPORT(enc) void enc(int e, int d) { touch_(); if (octu_) { help_ = 1 + e; return; } step_(1 + e + 8 * page_ + 128 * who, enc_, e, d); }
+static int let_be(void) { int a = sv_ask > 0.f; sv_ask = 0.f; return a; }          /* the question about another firmware's data: anything but SAVE leaves it, and does nothing else */
+EXPORT(enc) void enc(int e, int d) { touch_(); if (let_be()) return; if (octu_) { help_ = 1 + e; return; } step_(1 + e + 8 * page_ + 128 * who, enc_, e, d); }
 static void octave(int d) { pl[who].oct = lim(pl[who].oct + d, -2, 2); told(pl[who].oct ? pl[who].oct < 0 ? "OCTAVE DOWN" : "OCTAVE UP" : "AS IT GREW"); }
 static void enter(void)                                                  /* OCT+: into what is on the page */
 {
@@ -204,6 +207,7 @@ static void btn_(int b, int on);
 EXPORT(btn) void btn(int b, int on)
 {
     if (on) touch_();
+    if (on && b != B_SAVE && let_be()) return;
     if (b == B_OCTU && !save_) {                                         /* it goes in when let go, unless it was held for help */
         if (on) { octu_ = 1; help_ = 0; octu_t = 0.f; } else if (octu_) { int tap = !help_ && octu_t < .4f; octu_ = help_ = 0; if (tap) step_(0, btn_, b, 1); }
         return;
@@ -213,7 +217,7 @@ EXPORT(btn) void btn(int b, int on)
 }
 static void btn_(int b, int on)
 {
-    if (b == B_SAVE) { if (on) save_ = 1; else { if (save_ == 1) told("NO SAVING YET"); save_ = 0; } return; }
+    if (b == B_SAVE) { if (on) { save_ = 1; save_t = 0.f; } else { if (save_ == 1 && save_t < .8f) save_tap(); save_ = 0; } return; }
     if (!on) return;
     if (save_) { save_ = 2; if (b == B_OCTD) undo(); else if (b == B_GLO) day_ ^= 1; return; }          /* 2: held for something, so letting go says nothing */
     switch (b) {
@@ -226,7 +230,7 @@ static void btn_(int b, int on)
 }
 static int white(int k) { for (int i = 0; i < RIBS; i++) if (WHITE8[i] == k) return i; return -1; }
 static void keys_(int k, int on);
-EXPORT(key_) void key_(int k, int on) { if (!on) return; touch_(); if (octu_) help_ = 8; else if (page_ == PG_CROSS) step_(0, keys_, k, 1); else keys_(k, 1); }      /* (the keys are played: only a held beat is a step) */
+EXPORT(key_) void key_(int k, int on) { if (!on) return; touch_(); if (let_be()) return; if (octu_) help_ = 8; else if (page_ == PG_CROSS) step_(0, keys_, k, 1); else keys_(k, 1); }      /* (the keys are played: only a held beat is a step) */
 static void keys_(int k, int on)
 {
     (void)on; int w = white(k);
@@ -415,7 +419,7 @@ static void stand(float grow, float bloom, int all, int dim)            /* the f
             /* a kept plant's come from its number, so they stay where they are: one open for sure, then perhaps another and a bud */
             u32 z = fo ? 0 : (u32)(id[k] >= WILD0 ? 100 + id[k] + 4 * S.wgen[id[k] - WILD0] : S.num[id[k] - KEPT0]) * 2654435761u; z ^= z >> 15; int m = fo ? 8 : 1 + (int)(z >> 4) % 3, sd = z & 1 ? 1 : -1;
             for (int j = 0; j < m; j++) {
-                int s_ = j & 1 ? -sd : sd, dn = 7 + (int)(z >> (8 + 4 * j)) % 8 + j * 9, how = j == 0 ? 3 - (int)(z >> 6 & 1) : j == 1 ? 1 + (int)(z >> 7 & 1) : 1;
+                int s_ = j & 1 ? -sd : sd, dn = 7 + (int)(z >> ((8 + 4 * j) & 31)) % 8 + j * 9, how = j == 0 ? 3 - (int)(z >> 6 & 1) : j == 1 ? 1 + (int)(z >> 7 & 1) : 1;
                 if (fo) { if (FF[j][0] != id[k] || (all == 1 && j)) continue; s_ = FF[j][1]; dn = FF[j][2]; how = FF[j][3]; }
                 if (dn > h - 14) { if (j) continue; dn = h > 20 ? 8 : 4; }
                 for (int t = 0; t < 4; t++) {                            /* clear of the others: else the other side, then lower */
@@ -448,8 +452,9 @@ static void boot_page(void) { land_back(.15f + .6f * ramp(0.f, 1.5f), (int)(30.f
 static void clear_(void) { memset(fb, 0, sizeof fb); memset(pool, 0, sizeof pool); txn = pooln = 0; }
 EXPORT(draw) u8 *draw(float dt)
 {
-    now_t += dt; if (hot_t > 0.f) hot_t -= dt; if (say_t > 0.f) say_t -= dt; if (un_t > 0.f) un_t -= dt; if (octu_) octu_t += dt; clear_(); open_check();
+    now_t += dt; if (hot_t > 0.f) hot_t -= dt; if (say_t > 0.f) say_t -= dt; if (un_t > 0.f) un_t -= dt; if (octu_) octu_t += dt; if (save_) save_t += dt; if (sv_ask > 0.f) sv_ask -= dt; sv_quiet = run ? 0.f : sv_quiet + dt; clear_(); open_check();
     if (boot_t < 2.2f) { boot_t += dt; boot_page(); return fb; }
+    if (sv_ask > 0.f) { card_page(H_ASK, "SAVE", "SAVE: REPLACE IT"); return fb; }
     if (octu_ && (help_ || octu_t >= .4f)) { help_page(help_); return fb; }
     static void (*const DRAW[PAGES])(void) = {home_page, plant_page, tone_page, env_page, echo_page, scale_page, open_page, cross_page, tray_page, kept_page, mix_page, land_page}; DRAW[page_]();
     return fb;

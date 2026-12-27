@@ -85,6 +85,9 @@
 #pragma push_macro("GROWN")
 #undef GROWN
 #define GROWN ac_GROWN
+#pragma push_macro("H_ASK")
+#undef H_ASK
+#define H_ASK ac_H_ASK
 #pragma push_macro("H_BTN")
 #undef H_BTN
 #define H_BTN ac_H_BTN
@@ -134,6 +137,9 @@
 #pragma push_macro("KEPT0")
 #undef KEPT0
 #define KEPT0 ac_KEPT0
+#pragma push_macro("KEPT_N")
+#undef KEPT_N
+#define KEPT_N ac_KEPT_N
 #pragma push_macro("KEYN")
 #undef KEYN
 #define KEYN ac_KEYN
@@ -227,6 +233,9 @@
 #pragma push_macro("S")
 #undef S
 #define S ac_S
+#pragma push_macro("SAVE_N")
+#undef SAVE_N
+#define SAVE_N ac_SAVE_N
 #pragma push_macro("SC")
 #undef SC
 #define SC ac_SC
@@ -257,6 +266,18 @@
 #pragma push_macro("SPARE")
 #undef SPARE
 #define SPARE ac_SPARE
+#pragma push_macro("SV_NONE")
+#undef SV_NONE
+#define SV_NONE ac_SV_NONE
+#pragma push_macro("SV_OTHER")
+#undef SV_OTHER
+#define SV_OTHER ac_SV_OTHER
+#pragma push_macro("SV_OURS")
+#undef SV_OURS
+#define SV_OURS ac_SV_OURS
+#pragma push_macro("SV_TORN")
+#undef SV_TORN
+#define SV_TORN ac_SV_TORN
 #pragma push_macro("SW")
 #undef SW
 #define SW ac_SW
@@ -358,6 +379,9 @@
 #pragma push_macro("WILD0")
 #undef WILD0
 #define WILD0 ac_WILD0
+#pragma push_macro("WILD_N")
+#undef WILD_N
+#define WILD_N ac_WILD_N
 #pragma push_macro("X")
 #undef X
 #pragma push_macro("alike")
@@ -402,6 +426,9 @@
 #pragma push_macro("card")
 #undef card
 #define card ac_card
+#pragma push_macro("card_page")
+#undef card_page
+#define card_page ac_card_page
 #pragma push_macro("card_t")
 #undef card_t
 #define card_t ac_card_t
@@ -426,6 +453,9 @@
 #pragma push_macro("cosn")
 #undef cosn
 #define cosn ac_cosn
+#pragma push_macro("crc_")
+#undef crc_
+#define crc_ ac_crc_
 #pragma push_macro("crest_")
 #undef crest_
 #define crest_ ac_crest_
@@ -483,6 +513,9 @@
 #pragma push_macro("enc_")
 #undef enc_
 #define enc_ ac_enc_
+#pragma push_macro("end_")
+#undef end_
+#define end_ ac_end_
 #pragma push_macro("enter")
 #undef enter
 #define enter ac_enter
@@ -528,6 +561,15 @@
 #pragma push_macro("gamete")
 #undef gamete
 #define gamete ac_gamete
+#pragma push_macro("garden_in")
+#undef garden_in
+#define garden_in ac_garden_in
+#pragma push_macro("garden_is")
+#undef garden_is
+#define garden_is ac_garden_is
+#pragma push_macro("garden_out")
+#undef garden_out
+#define garden_out ac_garden_out
 #pragma push_macro("gather")
 #undef gather
 #define gather ac_gather
@@ -651,6 +693,9 @@
 #pragma push_macro("len")
 #undef len
 #define len ac_len
+#pragma push_macro("let_be")
+#undef let_be
+#define let_be ac_let_be
 #pragma push_macro("lights")
 #undef lights
 #define lights ac_lights
@@ -768,6 +813,9 @@
 #pragma push_macro("page_to")
 #undef page_to
 #define page_to ac_page_to
+#pragma push_macro("part_")
+#undef part_
+#define part_ ac_part_
 #pragma push_macro("pitch")
 #undef pitch
 #define pitch ac_pitch
@@ -783,6 +831,9 @@
 #pragma push_macro("plant_")
 #undef plant_
 #define plant_ ac_plant_
+#pragma push_macro("plant_out")
+#undef plant_out
+#define plant_out ac_plant_out
 #pragma push_macro("plant_page")
 #undef plant_page
 #define plant_page ac_plant_page
@@ -819,6 +870,9 @@
 #pragma push_macro("put")
 #undef put
 #define put ac_put
+#pragma push_macro("r32_")
+#undef r32_
+#define r32_ ac_r32_
 #pragma push_macro("ramp")
 #undef ramp
 #define ramp ac_ramp
@@ -867,6 +921,27 @@
 #pragma push_macro("save_")
 #undef save_
 #define save_ ac_save_
+#pragma push_macro("save_buf")
+#undef save_buf
+#define save_buf ac_save_buf
+#pragma push_macro("save_done")
+#undef save_done
+#define save_done ac_save_done
+#pragma push_macro("save_due")
+#undef save_due
+#define save_due ac_save_due
+#pragma push_macro("save_fits")
+#undef save_fits
+#define save_fits ac_save_fits
+#pragma push_macro("save_open")
+#undef save_open
+#define save_open ac_save_open
+#pragma push_macro("save_t")
+#undef save_t
+#define save_t ac_save_t
+#pragma push_macro("save_tap")
+#undef save_tap
+#define save_tap ac_save_tap
 #pragma push_macro("say_")
 #undef say_
 #define say_ ac_say_
@@ -948,6 +1023,24 @@
 #pragma push_macro("sunken")
 #undef sunken
 #define sunken ac_sunken
+#pragma push_macro("sv_ask")
+#undef sv_ask
+#define sv_ask ac_sv_ask
+#pragma push_macro("sv_due")
+#undef sv_due
+#define sv_due ac_sv_due
+#pragma push_macro("sv_host")
+#undef sv_host
+#define sv_host ac_sv_host
+#pragma push_macro("sv_im")
+#undef sv_im
+#define sv_im ac_sv_im
+#pragma push_macro("sv_n")
+#undef sv_n
+#define sv_n ac_sv_n
+#pragma push_macro("sv_quiet")
+#undef sv_quiet
+#define sv_quiet ac_sv_quiet
 #pragma push_macro("tb")
 #undef tb
 #define tb ac_tb
@@ -1029,6 +1122,12 @@
 #pragma push_macro("voice_t")
 #undef voice_t
 #define voice_t ac_voice_t
+#pragma push_macro("w32_")
+#undef w32_
+#define w32_ ac_w32_
+#pragma push_macro("w_")
+#undef w_
+#define w_ ac_w_
 #pragma push_macro("white")
 #undef white
 #define white ac_white
