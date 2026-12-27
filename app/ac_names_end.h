@@ -116,6 +116,8 @@
 #pragma pop_macro("MOM")
 #undef MONST
 #pragma pop_macro("MONST")
+#undef MOON
+#pragma pop_macro("MOON")
 #undef N9
 #pragma pop_macro("N9")
 #undef O_BOTH
@@ -546,6 +548,8 @@
 #pragma pop_macro("mix_page")
 #undef monst_
 #pragma pop_macro("monst_")
+#undef moon_at
+#pragma pop_macro("moon_at")
 #undef mother
 #pragma pop_macro("mother")
 #undef mut

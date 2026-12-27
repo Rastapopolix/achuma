@@ -167,6 +167,9 @@
 #pragma push_macro("MONST")
 #undef MONST
 #define MONST ac_MONST
+#pragma push_macro("MOON")
+#undef MOON
+#define MOON ac_MOON
 #pragma push_macro("N9")
 #undef N9
 #define N9 ac_N9
@@ -807,6 +810,9 @@
 #pragma push_macro("monst_")
 #undef monst_
 #define monst_ ac_monst_
+#pragma push_macro("moon_at")
+#undef moon_at
+#define moon_at ac_moon_at
 #pragma push_macro("mother")
 #undef mother
 #define mother ac_mother
