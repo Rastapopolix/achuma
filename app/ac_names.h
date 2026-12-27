@@ -50,6 +50,9 @@
 #pragma push_macro("B_SEQ")
 #undef B_SEQ
 #define B_SEQ ac_B_SEQ
+#pragma push_macro("CLK_N")
+#undef CLK_N
+#define CLK_N ac_CLK_N
 #pragma push_macro("CREST")
 #undef CREST
 #define CREST ac_CREST
@@ -85,6 +88,9 @@
 #pragma push_macro("GROWN")
 #undef GROWN
 #define GROWN ac_GROWN
+#pragma push_macro("HELD_N")
+#undef HELD_N
+#define HELD_N ac_HELD_N
 #pragma push_macro("H_ASK")
 #undef H_ASK
 #define H_ASK ac_H_ASK
@@ -164,6 +170,15 @@
 #pragma push_macro("N9")
 #undef N9
 #define N9 ac_N9
+#pragma push_macro("O_BOTH")
+#undef O_BOTH
+#define O_BOTH ac_O_BOTH
+#pragma push_macro("O_FM1")
+#undef O_FM1
+#define O_FM1 ac_O_FM1
+#pragma push_macro("O_MIDI")
+#undef O_MIDI
+#define O_MIDI ac_O_MIDI
 #pragma push_macro("PAGE")
 #undef PAGE
 #define PAGE ac_PAGE
@@ -188,6 +203,9 @@
 #pragma push_macro("PG_LAND")
 #undef PG_LAND
 #define PG_LAND ac_PG_LAND
+#pragma push_macro("PG_MIDI")
+#undef PG_MIDI
+#define PG_MIDI ac_PG_MIDI
 #pragma push_macro("PG_MIX")
 #undef PG_MIX
 #define PG_MIX ac_PG_MIX
@@ -387,6 +405,12 @@
 #pragma push_macro("alike")
 #undef alike
 #define alike ac_alike
+#pragma push_macro("as_ch")
+#undef as_ch
+#define as_ch ac_as_ch
+#pragma push_macro("as_out")
+#undef as_out
+#define as_out ac_as_out
 #pragma push_macro("beat_of")
 #undef beat_of
 #define beat_of ac_beat_of
@@ -432,15 +456,27 @@
 #pragma push_macro("card_t")
 #undef card_t
 #define card_t ac_card_t
+#pragma push_macro("chan_")
+#undef chan_
+#define chan_ ac_chan_
 #pragma push_macro("chance")
 #undef chance
 #define chance ac_chance
 #pragma push_macro("clear_")
 #undef clear_
 #define clear_ ac_clear_
+#pragma push_macro("clk_out")
+#undef clk_out
+#define clk_out ac_clk_out
+#pragma push_macro("clock_in")
+#undef clock_in
+#define clock_in ac_clock_in
 #pragma push_macro("closed")
 #undef closed
 #define closed ac_closed
+#pragma push_macro("cn_")
+#undef cn_
+#define cn_ ac_cn_
 #pragma push_macro("column")
 #undef column
 #define column ac_column
@@ -465,6 +501,9 @@
 #pragma push_macro("cross_page")
 #undef cross_page
 #define cross_page ac_cross_page
+#pragma push_macro("ct_")
+#undef ct_
+#define ct_ ac_ct_
 #pragma push_macro("curve_")
 #undef curve_
 #define curve_ ac_curve_
@@ -492,6 +531,9 @@
 #pragma push_macro("draw_plant")
 #undef draw_plant
 #define draw_plant ac_draw_plant
+#pragma push_macro("due_")
+#undef due_
+#define due_ ac_due_
 #pragma push_macro("dy_")
 #undef dy_
 #define dy_ ac_dy_
@@ -528,6 +570,9 @@
 #pragma push_macro("express")
 #undef express
 #define express ac_express
+#pragma push_macro("ext_")
+#undef ext_
+#define ext_ ac_ext_
 #pragma push_macro("fb")
 #undef fb
 #define fb ac_fb
@@ -597,6 +642,9 @@
 #pragma push_macro("hap_t")
 #undef hap_t
 #define hap_t ac_hap_t
+#pragma push_macro("hd")
+#undef hd
+#define hd ac_hd
 #pragma push_macro("held_")
 #undef held_
 #define held_ ac_held_
@@ -663,6 +711,9 @@
 #pragma push_macro("key_")
 #undef key_
 #define key_ ac_key_
+#pragma push_macro("key_in")
+#undef key_in
+#define key_in ac_key_in
 #pragma push_macro("keys_")
 #undef keys_
 #define keys_ ac_keys_
@@ -693,9 +744,15 @@
 #pragma push_macro("len")
 #undef len
 #define len ac_len
+#pragma push_macro("let_")
+#undef let_
+#define let_ ac_let_
 #pragma push_macro("let_be")
 #undef let_be
 #define let_be ac_let_be
+#pragma push_macro("let_player")
+#undef let_player
+#define let_player ac_let_player
 #pragma push_macro("lights")
 #undef lights
 #define lights ac_lights
@@ -732,6 +789,12 @@
 #pragma push_macro("mark_")
 #undef mark_
 #define mark_ ac_mark_
+#pragma push_macro("midi_block")
+#undef midi_block
+#define midi_block ac_midi_block
+#pragma push_macro("midi_page")
+#undef midi_page
+#define midi_page ac_midi_page
 #pragma push_macro("mix")
 #undef mix
 #define mix ac_mix
@@ -765,6 +828,9 @@
 #pragma push_macro("note")
 #undef note
 #define note ac_note
+#pragma push_macro("note_in")
+#undef note_in
+#define note_in ac_note_in
 #pragma push_macro("now")
 #undef now
 #define now ac_now
@@ -804,6 +870,9 @@
 #pragma push_macro("out")
 #undef out
 #define out ac_out
+#pragma push_macro("out_")
+#undef out_
+#define out_ ac_out_
 #pragma push_macro("page_")
 #undef page_
 #define page_ ac_page_
@@ -864,6 +933,12 @@
 #pragma push_macro("pooln")
 #undef pooln
 #define pooln ac_pooln
+#pragma push_macro("pulse_")
+#undef pulse_
+#define pulse_ ac_pulse_
+#pragma push_macro("pulses_out")
+#undef pulses_out
+#define pulses_out ac_pulses_out
 #pragma push_macro("push")
 #undef push
 #define push ac_push
@@ -966,6 +1041,15 @@
 #pragma push_macro("semi")
 #undef semi
 #define semi ac_semi
+#pragma push_macro("send_note")
+#undef send_note
+#define send_note ac_send_note
+#pragma push_macro("sent_")
+#undef sent_
+#define sent_ ac_sent_
+#pragma push_macro("sent_midi")
+#undef sent_midi
+#define sent_midi ac_sent_midi
 #pragma push_macro("set_day")
 #undef set_day
 #define set_day ac_set_day
@@ -1008,6 +1092,9 @@
 #pragma push_macro("stand")
 #undef stand
 #define stand ac_stand
+#pragma push_macro("start_in")
+#undef start_in
+#define start_in ac_start_in
 #pragma push_macro("step")
 #undef step
 #define step ac_step
@@ -1020,6 +1107,9 @@
 #pragma push_macro("stir_")
 #undef stir_
 #define stir_ ac_stir_
+#pragma push_macro("stop_in")
+#undef stop_in
+#define stop_in ac_stop_in
 #pragma push_macro("sunken")
 #undef sunken
 #define sunken ac_sunken
@@ -1128,6 +1218,9 @@
 #pragma push_macro("w_")
 #undef w_
 #define w_ ac_w_
+#pragma push_macro("was_run")
+#undef was_run
+#define was_run ac_was_run
 #pragma push_macro("white")
 #undef white
 #define white ac_white
@@ -1140,3 +1233,15 @@
 #pragma push_macro("wild_ribs")
 #undef wild_ribs
 #define wild_ribs ac_wild_ribs
+#pragma push_macro("wire")
+#undef wire
+#define wire ac_wire
+#pragma push_macro("wire_")
+#undef wire_
+#define wire_ ac_wire_
+#pragma push_macro("wired")
+#undef wired
+#define wired ac_wired
+#pragma push_macro("wired_")
+#undef wired_
+#define wired_ ac_wired_

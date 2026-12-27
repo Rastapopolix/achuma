@@ -2,7 +2,7 @@
  * day are the same drawing. Part of achuma.c's unit. No libm: angles come from the sine table, in turns. */
 #include "font.h"
 enum { SW = 120, INK_BG = 0, INK_G, INK_M, INK_F, INK_X, INK_W, D75 = 8, D60 = 16, D45 = 24, D30 = 32 };
-enum { PG_HOME, PG_PLANT, PG_TONE, PG_ENV, PG_ECHO, PG_SCALE, PG_OPEN, PG_CROSS, PG_TRAY, PG_KEPT, PG_MIX, PG_LAND, PAGES };
+enum { PG_HOME, PG_PLANT, PG_TONE, PG_ENV, PG_ECHO, PG_SCALE, PG_OPEN, PG_CROSS, PG_TRAY, PG_KEPT, PG_MIX, PG_LAND, PG_MIDI, PAGES };
 static u8 fb[SW * SW];
 static float trn(float t) { t -= (float)(int)t; if (t < 0.f) t += 1.f; return sine[(int)(t * (float)TAB)]; }      /* sine of t turns */
 static float cosn(float t) { return trn(t + .25f); }
