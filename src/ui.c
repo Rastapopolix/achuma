@@ -157,7 +157,8 @@ static void plant_(int s)                                                /* PRES
     if (!S.on[who]) { if (s > 0) S.on[who] = 1; } else if (s < 0 && !S.slot[who] && who) S.on[who] = 0; else S.slot[who] = (u8)nudge(S.slot[who] >= WILD0 ? home(who) : S.slot[who], s);
     sound(); if (S.on[who]) kin(S.slot[who]);
 }
-static void seedling(int s) { if (S.ts[0]) { S.cur = (u8)lim(S.cur + s, 0, 7); sound(); kin(TRAY0 + S.cur); } }
+static void seedling(int to) { if (S.ts[0]) { to = lim(to, 0, 7); if (to != S.cur) grow_ = WHOLE; S.cur = (u8)to; sound();     /* (another one: whole again, so each looks and sounds like itself) */
+    kin(TRAY0 + S.cur); } }
 static void kept_(int k) { if (S.count) { kc_ = lim(k, 0, S.count - 1); sound(); kin(nth(kc_)); } }
 static int grown(int *of) { *of = graft(MOM, TRAY0 + S.cur, 0, SPARE); return grow_ > *of ? *of : grow_; }          /* GROW: how many beats, of how many */
 /* what a page's four knobs set of the plant: a T_ each, or -1 */
@@ -167,7 +168,7 @@ static void enc_(int e, int d)
     int s = d > 0 ? 1 : -1, k = e - 3;
     if (e == 0) { if (page_ == PG_HOME) bpm_(d); else { int q = page_ + s; if (q > 0 && q < PAGES && PAGE[q].group == PAGE[page_].group) page_to(q); } return; }
     if (e == 1) { who = lim(who + s, 0, PLAYERS - 1); sound(); return; }
-    if (e == 2) { if (page_ == PG_CROSS) mother(s); else if (page_ == PG_TRAY) seedling(s); else if (page_ == PG_KEPT) kept_(kc_ + s); else plant_(s); return; }
+    if (e == 2) { if (page_ == PG_CROSS) mother(s); else if (page_ == PG_TRAY) seedling(S.cur + s); else if (page_ == PG_KEPT) kept_(kc_ + s); else plant_(s); return; }
     if (k < 0 || k > 3) return;
     hot = k; hot_t = 1.6f;
     switch (page_) {
@@ -180,7 +181,7 @@ static void enc_(int e, int d)
         else if (k == 1) mut = lim(mut + d, 0, 100);
         break;
     case PG_CROSS: if (!k) mother(s); else if (k == 1) S.dad = (u8)nudge(S.dad, s); else if (k == 2) mut = lim(mut + d, 0, 100); else if (s > 0) sow(); break;
-    case PG_TRAY: if (!k) seedling(s); else if (k == 1 && S.ts[0]) { int t, g = grown(&t); g = lim(g + s, 0, t); grow_ = g == t ? WHOLE : g; sound(); } break;      /* GROW: a beat a click, from its mother to the seedling */
+    case PG_TRAY: if (!k) seedling(S.cur + s); else if (k == 1 && S.ts[0]) { int t, g = grown(&t); g = lim(g + s, 0, t); grow_ = g == t ? WHOLE : g; sound(); } break;      /* GROW: a beat a click, from its mother to the seedling */
     case PG_KEPT: if (!k) kept_(kc_ + s); break;
     case PG_MIDI: if (!k) out_[who] = (u8)lim(out_[who] + s, 0, 2); else if (k == 1) chan_[who] = (u8)lim(chan_[who] + s, 0, 15); else if (k == 2) clk_out = s > 0; else key_in = s > 0; break;
     default: if (!k) bpm_(d); else if (k == 1) key = lim(key + s, 0, 11); else if (k == 2) scale = lim(scale + s, 0, 4); else { echo = lim(echo + d, 0, 100); echo_ = (float)echo * .01f; }
@@ -236,7 +237,7 @@ EXPORT(key_) void key_(int k, int on) { if (!on) return; touch_(); if (let_be())
 static void keys_(int k, int on)
 {
     (void)on; int w = white(k);
-    if (page_ == PG_TRAY) { if (w >= 0 && w < 8 && S.ts[w]) { S.cur = (u8)w; seedling(0); if (!run) go(1); } return; }
+    if (page_ == PG_TRAY) { if (w >= 0 && w < 8 && S.ts[w]) { seedling(w); if (!run) go(1); } return; }
     if (page_ == PG_KEPT) { if (w >= 0 && w < 8 && (kc_ & ~7) + w < S.count) { kept_((kc_ & ~7) + w); if (!run) go(1); } return; }
     if (page_ == PG_CROSS) {                                             /* one of the mother's beats, for every seedling to have */
         look_t l; express(&plants[S.mum], &l); int n = 0; if (w < 0 || w >= l.ribs) return;
