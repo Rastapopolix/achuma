@@ -450,6 +450,8 @@
 #pragma pop_macro("SOUND")
 #undef SPARE
 #pragma pop_macro("SPARE")
+#undef STR
+#pragma pop_macro("STR")
 #undef SV_NONE
 #pragma pop_macro("SV_NONE")
 #undef SV_OTHER

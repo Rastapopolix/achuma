@@ -660,6 +660,8 @@
 #pragma push_macro("SPARE")
 #undef SPARE
 #define SPARE ac_SPARE
+#pragma push_macro("STR")
+#undef STR
 #pragma push_macro("SV_NONE")
 #undef SV_NONE
 #define SV_NONE ac_SV_NONE

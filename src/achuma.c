@@ -220,8 +220,9 @@ EXPORT(tidy) void tidy(int i)
 /* ---- the sound: two operators and a body, one shared pool of voices ---- */
 #define TAB 1024
 static float sine[TAB + 1], semi[128], rate = 44100.f, out[BLOCK * 4];   /* left, right, echo send, reverb send */
-typedef struct { u32 pc, pm, pb, ic, im, ib; float amp, da, att, dat, ix, dix, fb, last, body, pan, send, l, r, e, w, yl, yr; int on, p, eng; u32 vb; float lo, bp, sw, chf, hold, a0, len, damp, back, was, ap; int at; } voice_t;      /* from eng: the flute's and the string's own */
-static AC_POOL float str_[VOICES][1024];                                   /* a string for each voice */
+typedef struct { u32 pc, pm, pb, ic, im, ib; float amp, da, att, dat, ix, dix, fb, last, body, pan, send, l, r, e, w, yl, yr; int on, p, eng; u32 vb; float lo, bp, sw, chf, hold, a0, len, damp, back, was, ap, left; int at; } voice_t;      /* from eng: the flute's and the string's own */
+static AC_POOL short str_[VOICES][1024];                                   /* a string for each voice, 1 as STR; what the rounding leaves goes to the next dot */
+#define STR 20000.f
 static u32 nz_ = 0x2545F491u;
 static inline __attribute__((always_inline)) float hiss(void) { nz_ ^= nz_ << 13; nz_ ^= nz_ >> 17; nz_ ^= nz_ << 5; return (float)(int)nz_ * (1.f / 2147483648.f); }      /* l, r, e, w: how much of it goes left, right, into the echo and into the reverb, gliding to where the LFO has it */
 static voice_t v[VOICES]; static int nextv; static float pop_[2];         /* pop_: where a note cut short left off, let down to nothing */
@@ -312,14 +313,14 @@ static void blow(voice_t *o, const u8 *g, float vel, float dec)
     o->dat = 1.f / ((.022f + (float)g[S_ATT] * .0012f) * rate); o->fb = .05f + (float)g[S_FB] * .0016f; o->chf = .55f * acc; o->dix = 1.f - 1.f / ((.025f + (float)g[S_IDEC] * .0004f) * rate);
     o->lo = o->bp = 0.f; o->sw = (float)o->ic * (6.2831853f / 4294967296.f); if (o->sw > .9f) o->sw = .9f; o->vb = 0;
 }
-static void pluck(voice_t *o, const u8 *g, float vel, float dec, float f, float *b)
+static void pluck(voice_t *o, const u8 *g, float vel, float dec, float f, short *b)
 {
     float turn = rate / f, br = (float)g[S_INDEX] * .0032f * (1.f - (float)g[S_ACC] * .0025f + vel * (float)g[S_ACC] * .005f), lp = 0.f, dc = 0.f, k; while (turn > 1000.f) turn *= .5f;
     br = br > 1.f ? 1.f : br; k = .12f + .8f * br; int n = (int)turn + 2, pos = 1 + (int)(turn * .19f);
-    for (int i = 0; i < 2 * n; i++) { int q = i % n; lp += ((q < pos ? .81f : -.19f) + hiss() * (.06f + .3f * br) - lp) * k; if (i >= n) b[q] = lp; }       /* plucked a fifth along, so a pulse that wide goes round; and the nail's own noise */
-    for (int i = 0; i < n; i++) dc += b[i]; dc /= (float)n; for (int i = 0; i < n; i++) b[i] -= dc;
+    for (int i = 0; i < 2 * n; i++) { int q = i % n; lp += ((q < pos ? .81f : -.19f) + hiss() * (.06f + .3f * br) - lp) * k; if (i >= n) { b[q] = (short)(lp * STR); dc += lp; } }       /* plucked a fifth along, so a pulse that wide goes round; and the nail's own noise */
+    dc *= STR / (float)n; for (int i = 0; i < n; i++) b[i] = (short)((float)b[i] - dc);
     float tau = .12f + dec * 1.4f; o->at = n; o->len = turn; o->damp = .5f - .0017f * (float)g[S_IDEC] * (.4f + .6f * br) - .05f * br; if (f > 400.f) o->damp *= 400.f / f * root(400.f / f); if (o->damp < .004f) o->damp = .004f;
-    o->back = 1.f - turn / (tau * rate); o->was = o->ap = 0.f; o->a0 = o->amp * 1.5f; o->da = 1.f - 1.f / (tau * rate); o->dat = 1.f / ((.0008f + (float)g[S_ATT] * .0012f) * rate);
+    o->back = 1.f - turn / (tau * rate); o->was = o->ap = o->left = 0.f; o->a0 = o->amp * 1.5f; o->da = 1.f - 1.f / (tau * rate); o->dat = 1.f / ((.0008f + (float)g[S_ATT] * .0012f) * rate);
 }
 static void note(const u8 *g, int deg, int spine, int p, float soft)
 {
@@ -393,10 +394,10 @@ EXPORT(render) AC_HOT float *render(int n)
                     s *= o->amp * o->att; L += dl; R += dr; E += de; W += dw; out[j] += s * L; out[n + j] += s * R; out[2 * n + j] += s * E; out[3 * n + j] += s * W;
                 }
             } else if (o->eng) {
-                float *b = str_[k], dm = o->damp / ixk; dm = dm > .5f ? .5f : dm; float far = o->len / pk - dm; if (far > 1021.f) far = 1021.f;
+                short *b = str_[k]; float dm = o->damp / ixk; dm = dm > .5f ? .5f : dm; float far = o->len / pk - dm; if (far > 1021.f) far = 1021.f;
                 const int back = (int)(far - .3f); const float bit = far - (float)back, co = (1.f - bit) / (1.f + bit);      /* (what is left of a dot, by an all-pass: it takes nothing off the top) */
                 for (int j = i; j < i + m; j++) {
-                    const float x0 = b[(o->at - back) & 1023], x = co * (x0 - o->ap) + b[(o->at - back - 1) & 1023]; float y = (x + (o->was - x) * dm) * o->back; o->was = x; o->ap = x; b[o->at++ & 1023] = y;
+                    const float x0 = (float)b[(o->at - back) & 1023] * (1.f / STR), x = co * (x0 - o->ap) + (float)b[(o->at - back - 1) & 1023] * (1.f / STR); float y = (x + (o->was - x) * dm) * o->back; o->was = x; o->ap = x; { float q = y * STR + o->left; q = q > 32000.f ? 32000.f : q < -32000.f ? -32000.f : q; const short w = (short)q; o->left = q - (float)w; b[o->at++ & 1023] = w; }
                     y *= 1.f + 2.5f * fb * (y < 0.f ? -y : y); y += sn(o->pb) * o->body * .5f * o->amp / o->a0; o->pb += ib;
                     if (o->att < 1.f) { o->att += o->dat; if (o->att > 1.f) o->att = 1.f; } o->amp *= o->da;
                     s = y * o->a0 * o->att; L += dl; R += dr; E += de; W += dw; out[j] += s * L; out[n + j] += s * R; out[2 * n + j] += s * E; out[3 * n + j] += s * W;
