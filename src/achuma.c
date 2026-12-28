@@ -197,8 +197,8 @@ EXPORT(tidy) void tidy(int i)
 
 /* ---- the sound: two operators and a body, one shared pool of voices ---- */
 #define TAB 1024
-static float sine[TAB + 1], semi[128], rate = 44100.f, out[BLOCK * 3];   /* left, right, echo send */
-typedef struct { u32 pc, pm, pb, ic, im, ib; float amp, da, att, dat, ix, dix, fb, last, body, pan, send, l, r, e; int on, p; } voice_t;      /* l, r, e: how much of it goes left, right and into the echo, gliding to where the LFO has it */
+static float sine[TAB + 1], semi[128], rate = 44100.f, out[BLOCK * 4];   /* left, right, echo send, reverb send */
+typedef struct { u32 pc, pm, pb, ic, im, ib; float amp, da, att, dat, ix, dix, fb, last, body, pan, send, l, r, e, w; int on, p; } voice_t;      /* l, r, e, w: how much of it goes left, right, into the echo and into the reverb, gliding to where the LFO has it */
 static voice_t v[VOICES]; static int nextv;
 enum { T_LEVEL, T_TONE, T_DECAY, T_ECHO, T_ATT, T_FADE, T_EDGE, T_BODY, T_ACC, TRIMS };
 static struct { int slot, on, next, oct; u8 trim[TRIMS]; look_t l, n; } pl[PLAYERS];        /* trim: 50 as it grew; next: a slot + 1, and n what it will play: the sound never reads the plants themselves */
@@ -206,6 +206,7 @@ static int run, key, scale; static u32 step; static float left_, spb = 6615.f;
 /* an LFO a player, in time: a turn is 1 << rate sixteenths, 16 bars at most, from the first beat. SINE TRIANGLE RAMP SQUARE RANDOM, -1 to 1, by its depth; a
  * dest is a sound's, and moves what is ringing. Only LEVEL and DECAY also reach the notes that go out (note) */
 enum { L_RATE, L_DEPTH, L_SHAPE, L_DEST, LFOS, RATES = 9, SHAPES = 5, LD_TONE = 0, LD_EDGE, LD_DECAY, LD_LEVEL, LD_ECHO, LD_PAN, LD_PITCH, DESTS };
+static u8 room[PLAYERS];                                                 /* how much of a player goes into the reverb, 0 to 100 */
 static u8 lfo[PLAYERS][LFOS]; static u32 lfo_p;                           /* lfo_p: where they are, in sixteenths << 16 */
 /* the scales: Tessera's of twelve notes (its scales.h), a bit a semitone above the key; then USER, set on the keys. A scale's number is saved: it stays,
  * and a new one goes after USER. ORDER is how a knob goes through them, Tessera's */
@@ -305,7 +306,7 @@ static void tick(void)
 }
 EXPORT(render) AC_HOT float *render(int n)
 {
-    for (int i = 0; i < n * 3; i++) out[i] = 0.f;
+    for (int i = 0; i < n * 4; i++) out[i] = 0.f;
     midi_block(n);
     if (due_) { due_ = 0; if (run) { pulses_out(spb); sent_ = 0; tick(); left_ = spb; } }                       /* a clock in: its pulse says when */
     for (int i = 0; i < n; ) {
@@ -327,8 +328,8 @@ EXPORT(render) AC_HOT float *render(int n)
             case LD_PITCH: pk = 1.f + lf * .0595f; break;                /* a semitone each way */
             default: break;
             }
-            const float tl = gain * (1.f - pan), tr = gain * pan, te = gain * send, per = 1.f / (float)m; if (o->l < 0.f) { o->l = tl; o->r = tr; o->e = te; }
-            const float dl = (tl - o->l) * per, dr = (tr - o->r) * per, de = (te - o->e) * per; float L = o->l, R = o->r, E = o->e;
+            const float tl = gain * (1.f - pan), tr = gain * pan, te = gain * send, tw = gain * (float)room[o->p] * .0025f, per = 1.f / (float)m; if (o->l < 0.f) { o->l = tl; o->r = tr; o->e = te; o->w = tw; }
+            const float dl = (tl - o->l) * per, dr = (tr - o->r) * per, de = (te - o->e) * per, dw = (tw - o->w) * per; float L = o->l, R = o->r, E = o->e, W = o->w;
             const u32 ic = lf != 0.f ? (u32)((float)o->ic * pk) : o->ic, im = lf != 0.f ? (u32)((float)o->im * pk) : o->im, ib = lf != 0.f ? (u32)((float)o->ib * pk) : o->ib;
             for (int j = i; j < i + m; j++) {
                 float mo = sn(o->pm + (u32)(int)(o->last * fb * 6.0e8f)); o->last = mo;
@@ -336,9 +337,9 @@ EXPORT(render) AC_HOT float *render(int n)
                 o->pc += ic; o->pm += im; o->pb += ib;
                 if (o->att < 1.f) { o->att += o->dat; if (o->att > 1.f) o->att = 1.f; } else o->amp *= o->da;
                 o->ix *= o->dix; s *= o->amp * o->att;
-                L += dl; R += dr; E += de; out[j] += s * L; out[n + j] += s * R; out[2 * n + j] += s * E;
+                L += dl; R += dr; E += de; W += dw; out[j] += s * L; out[n + j] += s * R; out[2 * n + j] += s * E; out[3 * n + j] += s * W;
             }
-            o->l = tl; o->r = tr; o->e = te;
+            o->l = tl; o->r = tr; o->e = te; o->w = tw;
             if (o->amp < 1.0e-4f) o->on = 0;
         }
         i += m; if (run) { left_ -= (float)m; if (left_ < -spb) left_ = -spb; pulses_out(spb - left_); }
@@ -346,24 +347,37 @@ EXPORT(render) AC_HOT float *render(int n)
     return out;
 }
 
-/* the echo, a dotted eighth late unless set: 16-bit, so it fits the FM-1's audio arena. After render(): out's first two parts, the echo added */
-enum { RING = 50000 };
+/* the echo, a dotted eighth late unless set, and the reverb, Carpincho's: four lines that feed each other. 16-bit, so they fit the FM-1's audio arena. After
+ * render(): out's first two parts, both added */
+enum { RING = 50000, VERB = 4096, WET = RING + 4 * VERB };
 #ifdef ACHUMA_FM1
-static short *ring;                                          /* the app gives it its memory, cleared, before the sound starts */
+static short *ring;                                          /* the app gives it its memory, WET of them, cleared, before the sound starts */
 #else
-static short ring[RING];
+static short ring[WET];
 #endif
 static int rp; static float lp_, echo_ = .8f, fdbk_ = .52f; static int late_ = 3;          /* late_: in sixteenths */
+static u32 vp_; static float vd_[4], rv_len = .75f, rv_to = .75f, rv_fb = .85f, rv_damp = .4f, rv_in = 1.f, rv_out = .5f;      /* the lines' tops taken off; how long they are, of the most, and where that is going; feedback; damping; what goes in, less for a longer one, so SIZE isn't loudness; level */
+static void verb_set(int size, int tone_, int level) { float z = (float)size * .01f, t = (float)tone_ * .01f; rv_to = .5f + .5f * z; rv_fb = .5f + .47f * (1.f - (1.f - z) * (1.f - z)); rv_damp = .06f + .84f * t * t; rv_in = 1.6f - 1.15f * z; rv_out = (float)level * .01f; }
+static inline __attribute__((always_inline)) short s16_(float v) { v *= 24000.f; return (short)(v > 32767.f ? 32767.f : v < -32767.f ? -32767.f : v); }
 EXPORT(mix) AC_HOT float *mix(int n)
 {
+    static const float LEN_[4] = {1801.f, 2399.f, 3109.f, 4051.f}; u32 ln_[4]; short *vb = ring + RING; const float fb = rv_fb, damp = rv_damp, into = rv_in, lev = rv_out;
     render(n); int d = (int)(spb * (float)late_); while (d > RING - 1) d >>= 1;                /* (too long for the memory: half, so it stays in time) */
+    { float to = rv_to - rv_len, most = (float)n * 4.0e-6f; rv_len += to > most ? most : to < -most ? -most : to; }          /* (it grows and shrinks slowly: a jump would click) */
+    for (int k = 0; k < 4; k++) ln_[k] = (u32)(LEN_[k] * rv_len);
     for (int i = 0; i < n; i++) {
         int q = rp - d; if (q < 0) q += RING;
         lp_ += ((float)ring[q] * (1.f / 32767.f) - lp_) * .29f;
         float w = out[2 * n + i] + lp_ * fdbk_; w = w > .99f ? .99f : w < -.99f ? -.99f : w;
         ring[rp] = (short)(w * 32767.f); if (++rp == RING) rp = 0;
-        for (int c = 0; c < 2; c++) { float y = out[c * n + i] + lp_ * echo_; if (y > .7f) y = .7f + (y - .7f) / (1.f + (y - .7f) * 3.4f); else if (y < -.7f) y = -.7f + (y + .7f) / (1.f - (y + .7f) * 3.4f); out[c * n + i] = y; }   /* (soft above .7, never past 1) */
+        for (int k = 0; k < 4; k++) vd_[k] += damp * ((float)vb[k * VERB + (int)((vp_ - ln_[k]) & (VERB - 1u))] * (1.f / 24000.f) - vd_[k]);
+        const float h = (vd_[0] + vd_[1] + vd_[2] + vd_[3]) * .5f, in = out[3 * n + i] * into, wet[2] = {(vd_[0] + vd_[1]) * lev, (vd_[0] + vd_[2]) * lev};      /* (a line in common: it stays whole in mono) */
+        for (int k = 0; k < 4; k++) vb[k * VERB + (int)(vp_ & (VERB - 1u))] = s16_(in + (vd_[k] - h) * fb);
+        vp_++;
+        for (int c = 0; c < 2; c++) { float y = out[c * n + i] + lp_ * echo_ + wet[c]; if (y > .7f) y = .7f + (y - .7f) / (1.f + (y - .7f) * 3.4f); else if (y < -.7f) y = -.7f + (y + .7f) / (1.f - (y + .7f) * 3.4f); out[c * n + i] = y; }   /* (soft above .7, never past 1) */
     }
+    for (int k = 0; k < 4; k++) if (vd_[k] < 1.0e-9f && vd_[k] > -1.0e-9f) vd_[k] = 0.f;      /* (to silence, not to the smallest of numbers, which are slow) */
+    if (lp_ < 1.0e-9f && lp_ > -1.0e-9f) lp_ = 0.f;
     return out;
 }
 

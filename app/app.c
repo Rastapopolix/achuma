@@ -131,12 +131,12 @@ static void aca_inks(void)
 static void app_boot_settings(void) { ux.bg = 0; ux.theme = ux.text = ux.ink = 0x67F0u; }
 static void app_boot_clock(uint32_t mhz) { (void)mhz; }
 static void app_boot_splash(void) { lcd_fill(0, 0, 240, 240, 0); }
-extern uint8_t _resource_start[], _resource_end[];      /* the platform's free memory (app.ld): 139 KB at least, for the echo */
+extern uint8_t _resource_start[], _resource_end[];      /* the platform's free memory (app.ld): 139 KB at least, for the echo and the reverb */
 static void app_boot_state(void)
 {
-    if ((uint32_t)(_resource_end - _resource_start) < ac_RING * sizeof(short)) return;   /* (never: the linker promises more) */
+    if ((uint32_t)(_resource_end - _resource_start) < ac_WET * sizeof(short)) return;   /* (never: the linker promises more) */
     ac_ring = (short *)(void *)_resource_start;
-    memset(ac_ring, 0, ac_RING * sizeof(short));
+    memset(ac_ring, 0, ac_WET * sizeof(short));
     ac_boot(44100.0f, fm1_ticks());
     (void)aca_open();
 }

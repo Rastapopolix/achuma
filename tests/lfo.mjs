@@ -7,7 +7,7 @@ const words=()=>{e.draw(0);const p=e.lint_text(),m=new Uint8Array(e.memory.buffe
 const RATE=3,DEPTH=4,SHAPE=5,DEST=6,set=(r,d,s,t)=>{turn(RATE,-9);turn(RATE,r);turn(DEPTH,-100);turn(DEPTH,d);turn(SHAPE,-9);turn(SHAPE,s);turn(DEST,-9);turn(DEST,t)};
 const play=(blocks,n=512)=>{const l=[],r=[],s=[];e.go(1);for(let k=0;k<blocks;k++){const p=e.render(n),f=new Float32Array(e.memory.buffer,p,n*3);for(let i=0;i<n;i++){l.push(f[i]);r.push(f[n+i]);s.push(f[2*n+i])}}e.go(0);for(let k=0;k<400;k++)e.render(2048);return{l,r,s}};
 const rms=(a,b=0,c=a.length)=>{let q=0;for(let i=b;i<c;i++)q+=a[i]*a[i];return Math.sqrt(q/(c-b))},near=(a,b)=>a.every((v,i)=>Math.abs(v-b[i])<1e-5),same=(a,b)=>near(a.l,b.l)&&near(a.r,b.r)&&near(a.s,b.s);      // (voices are added in turn: the last bit may differ)
-await boot();const dry=play(500);press(3);assert.equal(e.page_now(),13);assert(words().includes('DEPTH IS 0: OFF'));
+await boot();const dry=play(500);press(3);assert.equal(e.page_now(),4);assert(words().includes('DEPTH IS 0: OFF'));
 for(let t=0;t<7;t++){set(3,0,0,t);assert(same(play(500),dry),'depth 0 is as it was: '+t);set(3,100,0,t);const w=play(500);assert(!same(w,dry),'moved: '+t);assert(w.l.every(v=>Math.abs(v)<1));
  const[a,b]=[rms(w.l),rms(dry.l)];if(t===3)assert(a<b*.9,'LEVEL is never louder');if(t===4)assert(Math.abs(a-b)<b*.001&&Math.abs(rms(w.s)/rms(dry.s)-1)>.02,'ECHO is only what goes to the echo')}
 // PAN: a square of a bar is all left, then all right, half a bar each

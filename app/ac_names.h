@@ -564,6 +564,9 @@
 #pragma push_macro("PG_TRAY")
 #undef PG_TRAY
 #define PG_TRAY ac_PG_TRAY
+#pragma push_macro("PG_VERB")
+#undef PG_VERB
+#define PG_VERB ac_PG_VERB
 #pragma push_macro("PLANTS")
 #undef PLANTS
 #define PLANTS ac_PLANTS
@@ -746,9 +749,15 @@
 #pragma push_macro("VARIE")
 #undef VARIE
 #define VARIE ac_VARIE
+#pragma push_macro("VERB")
+#undef VERB
+#define VERB ac_VERB
 #pragma push_macro("VOICES")
 #undef VOICES
 #define VOICES ac_VOICES
+#pragma push_macro("WET")
+#undef WET
+#define WET ac_WET
 #pragma push_macro("WHITE8")
 #undef WHITE8
 #define WHITE8 ac_WHITE8
@@ -1657,6 +1666,9 @@
 #pragma push_macro("rng")
 #undef rng
 #define rng ac_rng
+#pragma push_macro("room")
+#undef room
+#define room ac_room
 #pragma push_macro("root")
 #undef root
 #define root ac_root
@@ -1675,6 +1687,30 @@
 #pragma push_macro("run")
 #undef run
 #define run ac_run
+#pragma push_macro("rv")
+#undef rv
+#define rv ac_rv
+#pragma push_macro("rv_damp")
+#undef rv_damp
+#define rv_damp ac_rv_damp
+#pragma push_macro("rv_fb")
+#undef rv_fb
+#define rv_fb ac_rv_fb
+#pragma push_macro("rv_in")
+#undef rv_in
+#define rv_in ac_rv_in
+#pragma push_macro("rv_len")
+#undef rv_len
+#define rv_len ac_rv_len
+#pragma push_macro("rv_out")
+#undef rv_out
+#define rv_out ac_rv_out
+#pragma push_macro("rv_to")
+#undef rv_to
+#define rv_to ac_rv_to
+#pragma push_macro("s16_")
+#undef s16_
+#define s16_ ac_s16_
 #pragma push_macro("save_")
 #undef save_
 #define save_ ac_save_
@@ -1933,6 +1969,15 @@
 #pragma push_macro("v")
 #undef v
 #define v ac_v
+#pragma push_macro("vd_")
+#undef vd_
+#define vd_ ac_vd_
+#pragma push_macro("verb_page")
+#undef verb_page
+#define verb_page ac_verb_page
+#pragma push_macro("verb_set")
+#undef verb_set
+#define verb_set ac_verb_set
 #pragma push_macro("voice_t")
 #undef voice_t
 #define voice_t ac_voice_t
@@ -1945,6 +1990,9 @@
 #pragma push_macro("volts_in")
 #undef volts_in
 #define volts_in ac_volts_in
+#pragma push_macro("vp_")
+#undef vp_
+#define vp_ ac_vp_
 #pragma push_macro("w32_")
 #undef w32_
 #define w32_ ac_w32_

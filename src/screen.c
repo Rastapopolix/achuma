@@ -4,7 +4,7 @@
 /* the ground; the words and lines; a flower's eye; (not used); its bud; what is chosen or sounds; its green; the sun. With bit 6, plants: P1 to P4's,
  * nobody's, and in one ink one that plays */
 enum { SW = 120, INK_BG = 0, INK_G, INK_M, INK_X = 4, INK_W, INK_L, INK_S, D75 = 8, D60 = 16, D45 = 24, D30 = 32, INK_P = 64, INK_NO = 68, INK_NOW };
-enum { PG_HOME, PG_PLANT, PG_TONE, PG_ENV, PG_ECHO, PG_SCALE, PG_OPEN, PG_CROSS, PG_TRAY, PG_KEPT, PG_MIX, PG_LAND, PG_MIDI, PG_LFO, PAGES };
+enum { PG_HOME, PG_PLANT, PG_TONE, PG_ENV, PG_LFO, PG_SCALE, PG_OPEN, PG_CROSS, PG_TRAY, PG_KEPT, PG_MIX, PG_LAND, PG_MIDI, PG_ECHO, PG_VERB, PAGES };
 static u8 fb[SW * SW];
 static float trn(float t) { t -= (float)(int)t; if (t < 0.f) t += 1.f; return sine[(int)(t * (float)TAB)]; }      /* sine of t turns */
 static float cosn(float t) { return trn(t + .25f); }

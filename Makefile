@@ -12,6 +12,7 @@ test: all
 	node tests/midi.mjs
 	node tests/crow.mjs
 	node tests/lfo.mjs
+	node tests/verb.mjs
 	node tests/scales.mjs
 	node tests/menu.mjs
 	node tests/look.mjs
