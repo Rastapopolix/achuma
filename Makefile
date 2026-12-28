@@ -13,6 +13,7 @@ test: all
 	node tests/scales.mjs
 	node tests/menu.mjs
 	node tests/look.mjs
+	node tests/manual.mjs
 screens: $(WASM)
 	rm -f build/*.raw; node tests/ui.mjs build && python3 tests/png.py build
 .PHONY: screens
@@ -20,3 +21,7 @@ arm:                                    # does it compile for a 32-bit ARM, as a
 	clang --target=arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -O2 -std=c11 -Wdouble-promotion -Wno-unknown-attributes -Werror -ffreestanding -fno-builtin -c -o build/arm.o src/achuma.c
 	llvm-size build/arm.o; ! llvm-nm -u build/arm.o | grep -v 'mem\(cpy\|set\|clr\)'
 .PHONY: all test arm
+
+manual: $(WASM)                         # the manual's screens, again (docs/img/m-*.png)
+	python3 tools/manual_screens.py
+.PHONY: manual

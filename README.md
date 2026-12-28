@@ -17,13 +17,14 @@ of its own.
 
 ## Play it
 
-[rastapopolix.github.io/achuma](https://rastapopolix.github.io/achuma/), or open `web/try.html` in a browser. Everything you see on its screen and hear is `src/achuma.c`
+[rastapopolix.github.io/achuma](https://rastapopolix.github.io/achuma/), or open `web/try.html` in a browser. How it works: the [manual](https://rastapopolix.github.io/achuma/manual/). Everything you see on its screen and hear is `src/achuma.c`
 running in the page.
 
 ## Build it
 
 ```
 make        # src/achuma.c to web/try.html and the site in docs/ (clang with wasm-ld, python3)
+make manual # the manual's screens (docs/img/m-*.png), after a change to the screen (python3 with Pillow)
 make test   # the engine: inheritance, levels, no bad numbers (node)
 ./build.sh  # the FM-1 package (JieLi's toolchain and SDK: see Tessera's BUILDING.md), as GitHub builds it
 python3 tests/app_host.py tests/app_test.c build/app_test && build/app_test     # the whole firmware, booted and played on a PC (needs tessera/, which build.sh fetches)
