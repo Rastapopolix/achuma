@@ -591,6 +591,9 @@
 #pragma push_macro("RATIO")
 #undef RATIO
 #define RATIO ac_RATIO
+#pragma push_macro("RATIOS")
+#undef RATIOS
+#define RATIOS ac_RATIOS
 #pragma push_macro("RIBS")
 #undef RIBS
 #define RIBS ac_RIBS
@@ -615,6 +618,12 @@
 #pragma push_macro("ROWS")
 #undef ROWS
 #define ROWS ac_ROWS
+#pragma push_macro("R_FLUTE")
+#undef R_FLUTE
+#define R_FLUTE ac_R_FLUTE
+#pragma push_macro("R_STRING")
+#undef R_STRING
+#define R_STRING ac_R_STRING
 #pragma push_macro("S")
 #undef S
 #define S ac_S
@@ -805,6 +814,9 @@
 #pragma push_macro("alike")
 #undef alike
 #define alike ac_alike
+#pragma push_macro("amid")
+#undef amid
+#define amid ac_amid
 #pragma push_macro("ap_")
 #undef ap_
 #define ap_ ac_ap_
@@ -829,6 +841,9 @@
 #pragma push_macro("big")
 #undef big
 #define big ac_big
+#pragma push_macro("blow")
+#undef blow
+#define blow ac_blow
 #pragma push_macro("boot")
 #undef boot
 #define boot ac_boot
@@ -1192,6 +1207,9 @@
 #pragma push_macro("hint")
 #undef hint
 #define hint ac_hint
+#pragma push_macro("hiss")
+#undef hiss
+#define hiss ac_hiss
 #pragma push_macro("hold")
 #undef hold
 #define hold ac_hold
@@ -1528,6 +1546,9 @@
 #pragma push_macro("num_")
 #undef num_
 #define num_ ac_num_
+#pragma push_macro("nz_")
+#undef nz_
+#define nz_ ac_nz_
 #pragma push_macro("octave")
 #undef octave
 #define octave ac_octave
@@ -1618,6 +1639,9 @@
 #pragma push_macro("plays_")
 #undef plays_
 #define plays_ ac_plays_
+#pragma push_macro("pluck")
+#undef pluck
+#define pluck ac_pluck
 #pragma push_macro("pollinate")
 #undef pollinate
 #define pollinate ac_pollinate
@@ -1654,6 +1678,9 @@
 #pragma push_macro("ramp")
 #undef ramp
 #define ramp ac_ramp
+#pragma push_macro("range_name")
+#undef range_name
+#define range_name ac_range_name
 #pragma push_macro("rate")
 #undef rate
 #define rate ac_rate
@@ -1900,6 +1927,9 @@
 #pragma push_macro("stop_in")
 #undef stop_in
 #define stop_in ac_stop_in
+#pragma push_macro("str_")
+#undef str_
+#define str_ ac_str_
 #pragma push_macro("sunken")
 #undef sunken
 #define sunken ac_sunken
@@ -2023,6 +2053,9 @@
 #pragma push_macro("verb_set")
 #undef verb_set
 #define verb_set ac_verb_set
+#pragma push_macro("voice_name")
+#undef voice_name
+#define voice_name ac_voice_name
 #pragma push_macro("voice_t")
 #undef voice_t
 #define voice_t ac_voice_t

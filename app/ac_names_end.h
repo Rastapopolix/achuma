@@ -402,6 +402,8 @@
 #pragma pop_macro("RATES")
 #undef RATIO
 #pragma pop_macro("RATIO")
+#undef RATIOS
+#pragma pop_macro("RATIOS")
 #undef RIBS
 #pragma pop_macro("RIBS")
 #undef RIB_MIN
@@ -418,6 +420,10 @@
 #pragma pop_macro("ROW2")
 #undef ROWS
 #pragma pop_macro("ROWS")
+#undef R_FLUTE
+#pragma pop_macro("R_FLUTE")
+#undef R_STRING
+#pragma pop_macro("R_STRING")
 #undef S
 #pragma pop_macro("S")
 #undef SAVE_N
@@ -548,6 +554,8 @@
 #pragma pop_macro("ah_")
 #undef alike
 #pragma pop_macro("alike")
+#undef amid
+#pragma pop_macro("amid")
 #undef ap_
 #pragma pop_macro("ap_")
 #undef as_ch
@@ -564,6 +572,8 @@
 #pragma pop_macro("bench")
 #undef big
 #pragma pop_macro("big")
+#undef blow
+#pragma pop_macro("blow")
 #undef boot
 #pragma pop_macro("boot")
 #undef boot_page
@@ -806,6 +816,8 @@
 #pragma pop_macro("help_page")
 #undef hint
 #pragma pop_macro("hint")
+#undef hiss
+#pragma pop_macro("hiss")
 #undef hold
 #pragma pop_macro("hold")
 #undef home
@@ -1030,6 +1042,8 @@
 #pragma pop_macro("nudge")
 #undef num_
 #pragma pop_macro("num_")
+#undef nz_
+#pragma pop_macro("nz_")
 #undef octave
 #pragma pop_macro("octave")
 #undef octu_
@@ -1090,6 +1104,8 @@
 #pragma pop_macro("player")
 #undef plays_
 #pragma pop_macro("plays_")
+#undef pluck
+#pragma pop_macro("pluck")
 #undef pollinate
 #pragma pop_macro("pollinate")
 #undef pool
@@ -1114,6 +1130,8 @@
 #pragma pop_macro("r32_")
 #undef ramp
 #pragma pop_macro("ramp")
+#undef range_name
+#pragma pop_macro("range_name")
 #undef rate
 #pragma pop_macro("rate")
 #undef ray
@@ -1278,6 +1296,8 @@
 #pragma pop_macro("stir_")
 #undef stop_in
 #pragma pop_macro("stop_in")
+#undef str_
+#pragma pop_macro("str_")
 #undef sunken
 #pragma pop_macro("sunken")
 #undef sv_ask
@@ -1360,6 +1380,8 @@
 #pragma pop_macro("verb_page")
 #undef verb_set
 #pragma pop_macro("verb_set")
+#undef voice_name
+#pragma pop_macro("voice_name")
 #undef voice_t
 #pragma pop_macro("voice_t")
 #undef volt_

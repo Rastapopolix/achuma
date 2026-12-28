@@ -404,20 +404,26 @@ static void home_page(void)
     for (int x = 0; x < SW; x += 2) dot(x, 74, INK_G | D45);
     static const char *const L_[4] = {"LEVEL", "TONE", "DECAY", "ECHO"}; dy_ = 66; for (int k = 0; k < 4; k++) dial(k, L_[k], trim_of(who, KNOBS[0][k])); dy_ = 0;
 }
+static const char *voice_name(int r) { return r == R_FLUTE ? "FLUTE" : r == R_STRING ? "STRING" : "FM"; }
+static const char *range_name(int o) { return o < 1 ? "LOW" : o > 1 ? "HIGH" : "MID"; }        /* the plant's own octave and OCT's */
+static void amid(int y, const char *t) { int w = len(t) * 6 - 1, x = 60 - w / 2; rect(x - 2, y - 1, w + 4, 9, INK_BG); text(x, y, t, INK_G | D75); }
 static void plant_page(void)
 {
     int s = S.slot[who]; frame(S.on[who] ? name_(s) : "OFF");
     if (S.on[who]) draw_plant(60, 59, 29.f, &plants[pl[who].on ? pl[who].slot : s], pl[who].on ? beat_of() : -1, plant_ink(who, run && pl[who].on)); else text(24, 56, "TURN PRESETS", INK_G | D75);
     corner(0, "LEVEL"); corner(1, "TONE"); corner(2, "DECAY"); corner(3, "ECHO");
+    if (S.on[who]) { look_t l; express(&plants[s], &l); amid(11, range_name(l.sound[S_OCT] + pl[who].oct)); amid(101, voice_name(l.sound[S_RATIO])); }
 }
 static void line_(int x, int y, int *was, int c) { int a = *was < 0 ? y : *was, b = y; if (a > b) { int t = a; a = b; b = t; } rect(x, a, 1, b - a + 1, c); *was = y; }
 static void tone_page(void)                                              /* two turns of its wave, as a note starts */
 {
     static const char *const L_[4] = {"TONE", "EDGE", "BODY", "ACCNT"}; frame("TONE"); for (int k = 0; k < 4; k++) dial(k, L_[k], trim_of(who, KNOBS[PG_TONE][k])); dots_();
-    const u8 *g = pl[who].l.sound; float ix = (float)g[S_INDEX] * .013f / (g[S_RATIO] > 3 ? 2.f : 1.f), fb_ = (float)g[S_FB] * .0022f, bd = (float)g[S_BODY] * .0035f, last = 0.f; int was = -1; u32 pc = 0, pm = 0, st = 0xFFFFFFFFu / 224u;
+    const u8 *g = pl[who].l.sound; float ix = (float)g[S_INDEX] * .013f / (g[S_RATIO] > 3 ? 2.f : 1.f), fb_ = (float)g[S_FB] * .0022f, bd = (float)g[S_BODY] * .0035f, last = 0.f, low = -.19f; int was = -1, eng = g[S_RATIO] < R_FLUTE ? 0 : g[S_RATIO]; u32 pc = 0, pm = 0, st = 0xFFFFFFFFu / 224u;
     for (int x = 0; x < 112; x++) for (int j = 0; j < 4; j++) {
         last = sn(pm + (u32)(int)(last * fb_ * 6.0e8f)); float y = (sn(pc + ((u32)(int)(last * ix * 2.67e6f) << 8)) + sn(pc) * bd) / (1.f + bd);
-        pc += st; pm += (u32)((float)st * RATIO[g[S_RATIO]]); if (j == 3) line_(4 + x, 80 - rnd0(y * 23.f), &was, INK_G);
+        if (eng == R_FLUTE) { float h = .05f + (float)g[S_INDEX] * .0022f; y = (sn(pc) + sn(pc * 3u) * h + sn(pc * 5u) * h * h * .8f + sn(pc) * bd * .7f + ((float)(mix_((u32)(x * 4 + j) + 7u) >> 24) * (1.f / 128.f) - 1.f) * (float)g[S_FB] * .0012f) / (1.2f + bd * .7f); }
+        else if (eng) { low += ((pc < 0x30A3D70Au ? .81f : -.19f) - low) * (.02f + (float)g[S_INDEX] * .0016f); y = low * (1.f + 2.5f * fb_ * (low < 0.f ? -low : low)) * .8f; }
+        pc += st; pm += (u32)((float)st * RATIO[eng ? 1 : g[S_RATIO]]); if (j == 3) line_(4 + x, 80 - rnd0(y * 23.f), &was, INK_G);
     }
 }
 static void env_page(void)                                               /* a second and a half: how loud, and, dimmer, how bright */

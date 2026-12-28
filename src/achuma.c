@@ -21,6 +21,7 @@ enum { CREST = 1, MONST = 2, VARIE = 4 };
 typedef struct { u8 ribs, crest, dom[RIBS], step[RIBS][AREOLES], sdom, sound[SOUND]; } hap_t;      /* 58 bytes */
 typedef struct { hap_t h[2]; } plant_t;
 enum { S_RATIO, S_INDEX, S_IDEC, S_DECAY, S_ATT, S_FB, S_BODY, S_OCT, S_ACC, S_ECHO };
+enum { R_FLUTE = 7, R_STRING, RATIOS };       /* S_RATIO: below these the FM's ratio; these two are engines of their own. It is inherited whole, never blended. An older build plays them as FM */
 typedef struct { u8 ribs, crest, carries, from[RIBS], step[RIBS][AREOLES], sound[SOUND], sfrom, kind; unsigned short pale; u8 alt[SOUND]; } look_t;      /* kind: the three that show; pale: a variegated plant's ribs of the other sound, alt */
 
 #ifdef __wasm__
@@ -41,9 +42,9 @@ static const founder_t F[] = {                               /* the four on the 
  /* pachanoi: balanced */
  {6,1,{1,62,75,115,2,20,75,1,70,90},{{0,X,X,3},{2,X,4,X},{0,X,2,X},{X,3,X,0}},{{3,0,0,2},{2,0,1,0},{2,0,2,0},{0,2,0,1}},{"01001010","23322323"},{{0,0,-1,0,2,0,0,0},{0,0,1,0,0,-1,0,0}},{0,27,41,22,7,3}},
  /* scopulicola: sparse and round */
- {5,0,{1,24,130,205,9,0,125,1,30,160},{{0,X,X,X},{X,X,3,X},{4,X,X,X},{X,X,X,1}},{{3,0,0,0},{0,0,2,0},{2,0,0,0},{0,0,0,2}},{"01010010","23232232"},{{0,0,2,0,-1,0,0,0},{0,0,-2,0,0,0,0,0}},{6,40,37,17,0,0}},
+ {5,0,{R_FLUTE,24,130,205,9,0,125,1,30,160},{{0,X,X,X},{X,X,3,X},{4,X,X,X},{X,X,X,1}},{{3,0,0,0},{0,0,2,0},{2,0,0,0},{0,0,0,2}},{"01010010","23232232"},{{0,0,2,0,-1,0,0,0},{0,0,-2,0,0,0,0,0}},{6,40,37,17,0,0}},
  /* bridgesii: long leaps and long spines */
- {5,3,{3,135,65,155,0,60,20,2,170,120},{{0,X,X,9},{X,X,7,X},{5,X,X,0},{X,8,X,X}},{{3,0,0,3},{0,0,3,0},{3,0,0,2},{0,3,0,0}},{"01001010","23232232"},{{0,0,-1,1,0,0,-1,0},{0,0,0,1,-2,0,0,0}},{8,46,46,0,0,0}},
+ {5,3,{R_STRING,135,65,155,0,60,20,2,170,120},{{0,X,X,9},{X,X,7,X},{5,X,X,0},{X,8,X,X}},{{3,0,0,3},{0,0,3,0},{3,0,0,2},{0,3,0,0}},{"01001010","23232232"},{{0,0,-1,1,0,0,-1,0},{0,0,0,1,-2,0,0,0}},{8,46,46,0,0,0}},
  /* peruvianus: dense and bold */
  {8,2,{1,148,60,80,0,110,100,0,120,50},{{0,0,X,3},{0,X,4,3},{0,2,3,X},{X,0,5,4}},{{3,1,0,2},{3,0,2,1},{3,2,2,0},{0,2,3,1}},{"01010011","23232323"},{{0,0,0,2,0,0,-1,0},{0,0,0,0,2,0,-1,0}},{0,0,22,36,29,13}},
 };
@@ -90,7 +91,7 @@ static void found(int i, int dst, u32 seed)
         for (int g = 0; g < SOUND; g++) {
             int v = f->sound[g];
             if (c && g != S_RATIO && g != S_OCT) v = lim(v + (int)(rnd() >> 8) % 61 - 30, 0, 255);
-            if (c && g == S_RATIO) v = (int)(rnd() >> 8) % 7;
+            if (c && g == S_RATIO) { int q = (int)(rnd() >> 8) % 7; if (v < R_FLUTE) v = q; }         /* (a flute or a string is one in both copies) */
             h->sound[g] = (u8)v;
         }
     }
@@ -212,14 +213,17 @@ EXPORT(plant_size) int plant_size(void) { return (int)sizeof(plant_t); }
 /* A code from outside can hold anything: bring every gene into range before it is used */
 EXPORT(tidy) void tidy(int i)
 {
-    for (int c = 0; c < 2; c++) { hap_t *h = &plants[i].h[c]; h->ribs = (u8)lim(h->ribs, RIB_MIN, RIBS); h->crest &= c ? 3 : 7; h->sound[S_RATIO] %= 7; h->sound[S_OCT] &= 3;
+    for (int c = 0; c < 2; c++) { hap_t *h = &plants[i].h[c]; h->ribs = (u8)lim(h->ribs, RIB_MIN, RIBS); h->crest &= c ? 3 : 7; if (h->sound[S_RATIO] >= RATIOS) h->sound[S_RATIO] %= 7; h->sound[S_OCT] &= 3;
         for (int r = 0; r < RIBS; r++) for (int a = 0; a < AREOLES; a++) h->step[r][a] &= 0x7F; }
 }
 
 /* ---- the sound: two operators and a body, one shared pool of voices ---- */
 #define TAB 1024
 static float sine[TAB + 1], semi[128], rate = 44100.f, out[BLOCK * 4];   /* left, right, echo send, reverb send */
-typedef struct { u32 pc, pm, pb, ic, im, ib; float amp, da, att, dat, ix, dix, fb, last, body, pan, send, l, r, e, w, yl, yr; int on, p; } voice_t;      /* l, r, e, w: how much of it goes left, right, into the echo and into the reverb, gliding to where the LFO has it */
+typedef struct { u32 pc, pm, pb, ic, im, ib; float amp, da, att, dat, ix, dix, fb, last, body, pan, send, l, r, e, w, yl, yr; int on, p, eng; u32 vb; float lo, bp, sw, chf, hold, a0, len, damp, back, was, ap; int at; } voice_t;      /* from eng: the flute's and the string's own */
+static AC_POOL float str_[VOICES][1024];                                   /* a string for each voice */
+static u32 nz_ = 0x2545F491u;
+static inline __attribute__((always_inline)) float hiss(void) { nz_ ^= nz_ << 13; nz_ ^= nz_ >> 17; nz_ ^= nz_ << 5; return (float)(int)nz_ * (1.f / 2147483648.f); }      /* l, r, e, w: how much of it goes left, right, into the echo and into the reverb, gliding to where the LFO has it */
 static voice_t v[VOICES]; static int nextv; static float pop_[2];         /* pop_: where a note cut short left off, let down to nothing */
 enum { T_LEVEL, T_TONE, T_DECAY, T_ECHO, T_ATT, T_FADE, T_EDGE, T_BODY, T_ACC, TRIMS };
 static struct { int slot, on, next, oct; u8 trim[TRIMS]; look_t l, n; } pl[PLAYERS];        /* trim: 50 as it grew; next: a slot + 1, and n what it will play: the sound never reads the plants themselves */
@@ -296,6 +300,27 @@ static int rib_at(const look_t *l, u32 at)
 #else
 #define AWAY(o) ((o) == 2)
 #endif
+/* The flute: a closed pipe, so its odd overtones, and breath: noise through a band at its pitch, most as the note is blown. It holds, then lets go.
+ * The knobs: TONE its overtones, EDGE the breath, BODY a second pipe a little sharp, ATTACK, DECAY how long it holds, FADE how long the blow is heard.
+ * The string: a pluck the length of one turn, going round and losing its top each time (Karplus and Strong, 1983). TONE how bright it is plucked, EDGE a buzz,
+ * BODY its wooden box, DECAY how long it rings, FADE how slowly it darkens */
+static float root(float x);
+static void blow(voice_t *o, const u8 *g, float vel, float dec)
+{
+    float acc = 1.f - (float)g[S_ACC] * .0025f + vel * (float)g[S_ACC] * .005f;
+    o->ix = (.05f + (float)g[S_INDEX] * .0022f) * acc; o->hold = dec * .6f * rate; o->da = 1.f - 1.f / (.07f * rate); o->amp *= .64f;
+    o->dat = 1.f / ((.022f + (float)g[S_ATT] * .0012f) * rate); o->fb = .05f + (float)g[S_FB] * .0016f; o->chf = .55f * acc; o->dix = 1.f - 1.f / ((.025f + (float)g[S_IDEC] * .0004f) * rate);
+    o->lo = o->bp = 0.f; o->sw = (float)o->ic * (6.2831853f / 4294967296.f); if (o->sw > .9f) o->sw = .9f; o->vb = 0;
+}
+static void pluck(voice_t *o, const u8 *g, float vel, float dec, float f, float *b)
+{
+    float turn = rate / f, br = (float)g[S_INDEX] * .0032f * (1.f - (float)g[S_ACC] * .0025f + vel * (float)g[S_ACC] * .005f), lp = 0.f, dc = 0.f, k; while (turn > 1000.f) turn *= .5f;
+    br = br > 1.f ? 1.f : br; k = .12f + .8f * br; int n = (int)turn + 2, pos = 1 + (int)(turn * .19f);
+    for (int i = 0; i < 2 * n; i++) { int q = i % n; lp += ((q < pos ? .81f : -.19f) + hiss() * (.06f + .3f * br) - lp) * k; if (i >= n) b[q] = lp; }       /* plucked a fifth along, so a pulse that wide goes round; and the nail's own noise */
+    for (int i = 0; i < n; i++) dc += b[i]; dc /= (float)n; for (int i = 0; i < n; i++) b[i] -= dc;
+    float tau = .12f + dec * 1.4f; o->at = n; o->len = turn; o->damp = .5f - .0017f * (float)g[S_IDEC] * (.4f + .6f * br) - .05f * br; if (f > 400.f) o->damp *= 400.f / f * root(400.f / f); if (o->damp < .004f) o->damp = .004f;
+    o->back = 1.f - turn / (tau * rate); o->was = o->ap = 0.f; o->a0 = o->amp * 1.5f; o->da = 1.f - 1.f / (tau * rate); o->dat = 1.f / ((.0008f + (float)g[S_ATT] * .0012f) * rate);
+}
 static void note(const u8 *g, int deg, int spine, int p, float soft)
 {
     int nt = pitch(deg, 1 + g[S_OCT] + pl[p].oct), dc = g[S_DECAY]; float lf = lfo_now(p); if (lfo[p][L_DEST] == LD_DECAY) dc = lim(dc + (int)(lf * 125.f), 0, 255);
@@ -306,14 +331,16 @@ static void note(const u8 *g, int deg, int spine, int p, float soft)
     voice_t *o = &v[at]; nextv = (at + 1) % VOICES; o->yl = o->yr = 0.f;
     float f = semi[nt] / rate * 4294967296.f, vel = (float)spine * (1.f / 3.f) * soft, lv = pl[p].trim[0] ? (float)(pl[p].trim[0] - 1) * .02f : 1.f;
     if (f > 1.6e9f) f = 1.6e9f;
-    float fm = f * RATIO[g[S_RATIO]]; if (fm > 2.0e9f) fm = 2.0e9f;
+    float fm = f * RATIO[g[S_RATIO] < R_FLUTE ? g[S_RATIO] : 1]; if (fm > 2.0e9f) fm = 2.0e9f;
     o->pc = o->pm = o->pb = 0; o->ic = (u32)f; o->im = (u32)fm; o->ib = (u32)(f * 1.0035f);
     float id = .02f + (float)(g[S_IDEC] * g[S_IDEC]) * 1.6e-5f;
     o->da = 1.f - 1.f / (dec * rate); o->dix = 1.f - 1.f / (id * rate);
     o->ix = (float)g[S_INDEX] * .013f * (1.f - (float)g[S_ACC] * .003f + vel * (float)g[S_ACC] * .006f) / (g[S_RATIO] > 3 ? 2.f : 1.f);
     o->amp = (.35f + .65f * vel) * vel * .5f * lv; o->att = 0.f; o->dat = 1.f / ((.001f + (float)g[S_ATT] * .0012f) * rate);
     o->fb = (float)g[S_FB] * .0022f; o->last = 0.f; o->body = (float)g[S_BODY] * .0035f;
-    o->pan = p == 0 ? .5f : p == 1 ? .32f : p == 2 ? .68f : .5f; o->send = (float)g[S_ECHO] * .003f; o->l = -1.f; o->p = p; o->on = 1;
+    o->pan = p == 0 ? .5f : p == 1 ? .32f : p == 2 ? .68f : .5f; o->send = (float)g[S_ECHO] * .003f; o->l = -1.f; o->p = p;
+    o->eng = g[S_RATIO] < R_FLUTE ? 0 : g[S_RATIO]; if (o->eng == R_FLUTE) blow(o, g, vel, dec); else if (o->eng) pluck(o, g, vel, dec, semi[nt], str_[at]);
+    o->on = 1;
 }
 static void tick(void)
 {
@@ -355,7 +382,26 @@ EXPORT(render) AC_HOT float *render(int n)
             const float tl = gain * (1.f - pan), tr = gain * pan, te = gain * send, tw = gain * (float)room[o->p] * .0025f, per = 1.f / (float)m; if (o->l < 0.f) { o->l = tl; o->r = tr; o->e = te; o->w = tw; }
             const float dl = (tl - o->l) * per, dr = (tr - o->r) * per, de = (te - o->e) * per, dw = (tw - o->w) * per; float L = o->l, R = o->r, E = o->e, W = o->w, s = 0.f;
             const u32 ic = lf != 0.f ? (u32)((float)o->ic * pk) : o->ic, im = lf != 0.f ? (u32)((float)o->im * pk) : o->im, ib = lf != 0.f ? (u32)((float)o->ib * pk) : o->ib;
-            for (int j = i; j < i + m; j++) {
+            if (o->eng == R_FLUTE) {
+                const float far = o->vb > 0x40000000u ? 1.f : 0.f, wob = 1.f + sn(o->vb * 8u) * .0035f * far; const u32 dv = (u32)(5.1f / 8.f / rate * 4294967296.f);
+                const u32 fc = (u32)((float)ic * wob), fb2 = (u32)((float)ib * wob); const float h3 = fc < 0x20000000u ? o->ix * ixk : 0.f, h5 = fc < 0x12000000u ? h3 * h3 * .8f : 0.f, c = o->sw;
+                for (int j = i; j < i + m; j++) {
+                    const float h = hiss(); o->lo += c * o->bp; o->bp += c * (h - o->lo - .16f * o->bp);
+                    s = sn(o->pc) + sn(o->pc * 3u) * (h3 + o->chf * .3f) + sn(o->pc * 5u) * h5 + sn(o->pb) * o->body * .7f + (o->bp + h * .1f) * (fb + o->chf);
+                    o->pc += fc; o->pb += fb2; if (o->vb < 0xF0000000u) o->vb += dv; else o->vb -= 0x20000000u; o->chf *= o->dix;
+                    if (o->att < 1.f) { o->att += o->dat; if (o->att > 1.f) o->att = 1.f; } else if (o->hold > 0.f) o->hold -= 1.f; else o->amp *= o->da;
+                    s *= o->amp * o->att; L += dl; R += dr; E += de; W += dw; out[j] += s * L; out[n + j] += s * R; out[2 * n + j] += s * E; out[3 * n + j] += s * W;
+                }
+            } else if (o->eng) {
+                float *b = str_[k], dm = o->damp / ixk; dm = dm > .5f ? .5f : dm; float far = o->len / pk - dm; if (far > 1021.f) far = 1021.f;
+                const int back = (int)(far - .3f); const float bit = far - (float)back, co = (1.f - bit) / (1.f + bit);      /* (what is left of a dot, by an all-pass: it takes nothing off the top) */
+                for (int j = i; j < i + m; j++) {
+                    const float x0 = b[(o->at - back) & 1023], x = co * (x0 - o->ap) + b[(o->at - back - 1) & 1023]; float y = (x + (o->was - x) * dm) * o->back; o->was = x; o->ap = x; b[o->at++ & 1023] = y;
+                    y *= 1.f + 2.5f * fb * (y < 0.f ? -y : y); y += sn(o->pb) * o->body * .5f * o->amp / o->a0; o->pb += ib;
+                    if (o->att < 1.f) { o->att += o->dat; if (o->att > 1.f) o->att = 1.f; } o->amp *= o->da;
+                    s = y * o->a0 * o->att; L += dl; R += dr; E += de; W += dw; out[j] += s * L; out[n + j] += s * R; out[2 * n + j] += s * E; out[3 * n + j] += s * W;
+                }
+            } else for (int j = i; j < i + m; j++) {
                 float mo = sn(o->pm + (u32)(int)(o->last * fb * 6.0e8f)); o->last = mo;
                 s = sn(o->pc + ((u32)(int)(mo * o->ix * ixk * 2.67e6f) << 8)); s += sn(o->pb) * o->body;
                 o->pc += ic; o->pm += im; o->pb += ib;

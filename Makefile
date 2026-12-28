@@ -12,6 +12,7 @@ test: all
 	node tests/midi.mjs
 	node tests/tunes.mjs
 	node tests/clean.mjs
+	node tests/voices.mjs
 	node tests/crow.mjs
 	node tests/lfo.mjs
 	node tests/verb.mjs
