@@ -902,6 +902,8 @@
 #pragma pop_macro("menu_head")
 #undef menu_list
 #pragma pop_macro("menu_list")
+#undef menu_new
+#pragma pop_macro("menu_new")
 #undef menu_now
 #pragma pop_macro("menu_now")
 #undef menu_page

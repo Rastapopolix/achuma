@@ -1336,6 +1336,9 @@
 #pragma push_macro("menu_list")
 #undef menu_list
 #define menu_list ac_menu_list
+#pragma push_macro("menu_new")
+#undef menu_new
+#define menu_new ac_menu_new
 #pragma push_macro("menu_now")
 #undef menu_now
 #define menu_now ac_menu_now
