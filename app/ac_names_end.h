@@ -296,6 +296,8 @@
 #pragma pop_macro("MARK")
 #undef ME_CODE
 #pragma pop_macro("ME_CODE")
+#undef ME_COLS
+#pragma pop_macro("ME_COLS")
 #undef ME_LIST
 #pragma pop_macro("ME_LIST")
 #undef ME_MARK
@@ -482,6 +484,8 @@
 #pragma pop_macro("SV_TORN")
 #undef SW
 #pragma pop_macro("SW")
+#undef SWATCH
+#pragma pop_macro("SWATCH")
 #undef S_ACC
 #pragma pop_macro("S_ACC")
 #undef S_ATT
@@ -1016,6 +1020,8 @@
 #pragma pop_macro("menu_")
 #undef menu_btn
 #pragma pop_macro("menu_btn")
+#undef menu_cols
+#pragma pop_macro("menu_cols")
 #undef menu_enc
 #pragma pop_macro("menu_enc")
 #undef menu_head

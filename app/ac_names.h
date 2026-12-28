@@ -432,6 +432,9 @@
 #pragma push_macro("ME_CODE")
 #undef ME_CODE
 #define ME_CODE ac_ME_CODE
+#pragma push_macro("ME_COLS")
+#undef ME_COLS
+#define ME_COLS ac_ME_COLS
 #pragma push_macro("ME_LIST")
 #undef ME_LIST
 #define ME_LIST ac_ME_LIST
@@ -707,6 +710,8 @@
 #pragma push_macro("SW")
 #undef SW
 #define SW ac_SW
+#pragma push_macro("SWATCH")
+#undef SWATCH
 #pragma push_macro("S_ACC")
 #undef S_ACC
 #define S_ACC ac_S_ACC
@@ -1506,6 +1511,9 @@
 #pragma push_macro("menu_btn")
 #undef menu_btn
 #define menu_btn ac_menu_btn
+#pragma push_macro("menu_cols")
+#undef menu_cols
+#define menu_cols ac_menu_cols
 #pragma push_macro("menu_enc")
 #undef menu_enc
 #define menu_enc ac_menu_enc

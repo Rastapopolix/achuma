@@ -22,11 +22,12 @@ static int label_ink(int p) { return mosaic() ? INK_P + p : INK_G; }      /* wha
 static const char *look_name(void) { int l = day_ ? LOOK[look_].as : look_; return day_ && l == L_WHITE ? "BLACK" : LOOK[l].name; }
 static void look_step(int s) { if (day_) look_ = LOOK[look_].as; do look_ = (look_ + LOOKS + s) % LOOKS; while (day_ && LOOK[look_].as != look_); }
 typedef char looks_fit[LOOKS == LOOKS_ ? 1 : -1];
+#define SWATCH(c) (40 + (c))
 static u8 cols_[128 * 3]; static int col_was = -1; static u32 col_rev;
 /* red, green, blue of every byte the screen may hold. After draw() or install(); col_rev goes up when they change */
 EXPORT(colours) const u8 *colours(void)
 {
-    static const u8 S_[2][8] = {{100, 75, 60, 45, 30, 30, 30, 30}, {100, 85, 65, 50, 35, 35, 35, 35}}; int is = look_ | col_day << 4 | (col_who + 1) << 5; if (is == col_was) return cols_;
+    static const u8 S_[2][8] = {{100, 75, 60, 45, 30, 30, 30, 30}, {100, 85, 65, 50, 35, 35, 35, 35}}; int sheet = menu_ == ME_COLS, is = look_ | col_day << 4 | (col_who + 1) << 5 | sheet << 8; if (is == col_was) return cols_;
     const u8 (*K)[3] = col_day ? PAPER_ : NIGHT_, *of = col_day ? LOOK[look_].d : LOOK[look_].n, *bg = col_day ? (const u8 *)"\354\350\334" : (const u8 *)"\0\0\0";
     int white = col_day ? C_CHAR : K_WHITE, green = col_day ? C_FOREST : K_GREEN, yellow = col_day ? C_SEPIA : K_YELLOW, pink = col_day ? C_CRIMSON : K_HOT;
     for (int v = 0; v < 128; v++) {
@@ -38,6 +39,7 @@ EXPORT(colours) const u8 *colours(void)
         much = k == INK_BG ? 0 : much * S_[col_day][v >> 3 & 7];
         for (int i = 0; i < 3; i++) cols_[3 * v + i] = (u8)((K[c][i] * much + bg[i] * (10000 - much) + 5000) / 10000);
     }
+    if (sheet) for (int c = 0; c < (col_day ? C_N : K_N); c++) memcpy(cols_ + 3 * SWATCH(c), K[c], 3);      /* the sheet of colours shows them all at once, in strengths nothing else uses */
     col_was = is; col_rev++; return cols_;
 }
 EXPORT(colours_rev) u32 colours_rev(void) { colours(); return col_rev; }
