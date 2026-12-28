@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Made by tools/names.py: Achuma's own names, so that none meets the platform's in the one unit */
+#pragma push_macro("AC_BUILD")
+#undef AC_BUILD
 #pragma push_macro("ARCH")
 #undef ARCH
 #pragma push_macro("AREOLES")
@@ -127,11 +129,18 @@
 #define H_LEFT ac_H_LEFT
 #pragma push_macro("H_LEVEL")
 #undef H_LEVEL
+#pragma push_macro("H_MENU")
+#undef H_MENU
+#define H_MENU ac_H_MENU
 #pragma push_macro("H_MUT")
 #undef H_MUT
+#pragma push_macro("H_NIL")
+#undef H_NIL
 #pragma push_macro("H_PAGE")
 #undef H_PAGE
 #define H_PAGE ac_H_PAGE
+#pragma push_macro("H_ROW")
+#undef H_ROW
 #pragma push_macro("H_TONE")
 #undef H_TONE
 #pragma push_macro("INK_BG")
@@ -176,6 +185,9 @@
 #pragma push_macro("LONG_")
 #undef LONG_
 #define LONG_ ac_LONG_
+#pragma push_macro("MARK")
+#undef MARK
+#define MARK ac_MARK
 #pragma push_macro("MOM")
 #undef MOM
 #define MOM ac_MOM
@@ -185,6 +197,18 @@
 #pragma push_macro("MOON")
 #undef MOON
 #define MOON ac_MOON
+#pragma push_macro("M_ABOUT")
+#undef M_ABOUT
+#define M_ABOUT ac_M_ABOUT
+#pragma push_macro("M_CLOCK")
+#undef M_CLOCK
+#define M_CLOCK ac_M_CLOCK
+#pragma push_macro("M_GROUND")
+#undef M_GROUND
+#define M_GROUND ac_M_GROUND
+#pragma push_macro("M_KEYS")
+#undef M_KEYS
+#define M_KEYS ac_M_KEYS
 #pragma push_macro("N9")
 #undef N9
 #define N9 ac_N9
@@ -254,6 +278,12 @@
 #pragma push_macro("P_")
 #undef P_
 #define P_ ac_P_
+#pragma push_macro("QR")
+#undef QR
+#define QR ac_QR
+#pragma push_macro("QR_N")
+#undef QR_N
+#define QR_N ac_QR_N
 #pragma push_macro("RATIO")
 #undef RATIO
 #define RATIO ac_RATIO
@@ -269,6 +299,12 @@
 #pragma push_macro("RING")
 #undef RING
 #define RING ac_RING
+#pragma push_macro("ROW")
+#undef ROW
+#define ROW ac_ROW
+#pragma push_macro("ROWS")
+#undef ROWS
+#define ROWS ac_ROWS
 #pragma push_macro("S")
 #undef S
 #define S ac_S
@@ -423,6 +459,18 @@
 #define WILD_N ac_WILD_N
 #pragma push_macro("X")
 #undef X
+#pragma push_macro("about_code")
+#undef about_code
+#define about_code ac_about_code
+#pragma push_macro("about_mark")
+#undef about_mark
+#define about_mark ac_about_mark
+#pragma push_macro("about_t")
+#undef about_t
+#define about_t ac_about_t
+#pragma push_macro("about_words")
+#undef about_words
+#define about_words ac_about_words
 #pragma push_macro("alike")
 #undef alike
 #define alike ac_alike
@@ -690,9 +738,15 @@
 #pragma push_macro("home")
 #undef home
 #define home ac_home
+#pragma push_macro("home_")
+#undef home_
+#define home_ ac_home_
 #pragma push_macro("home_page")
 #undef home_page
 #define home_page ac_home_page
+#pragma push_macro("home_t")
+#undef home_t
+#define home_t ac_home_t
 #pragma push_macro("hot")
 #undef hot
 #define hot ac_hot
@@ -801,6 +855,12 @@
 #pragma push_macro("load")
 #undef load
 #define load ac_load
+#pragma push_macro("load_")
+#undef load_
+#define load_ ac_load_
+#pragma push_macro("load_is")
+#undef load_is
+#define load_is ac_load_is
 #pragma push_macro("lone")
 #undef lone
 #define lone ac_lone
@@ -816,6 +876,33 @@
 #pragma push_macro("mark_")
 #undef mark_
 #define mark_ ac_mark_
+#pragma push_macro("menu_")
+#undef menu_
+#define menu_ ac_menu_
+#pragma push_macro("menu_btn")
+#undef menu_btn
+#define menu_btn ac_menu_btn
+#pragma push_macro("menu_enc")
+#undef menu_enc
+#define menu_enc ac_menu_enc
+#pragma push_macro("menu_head")
+#undef menu_head
+#define menu_head ac_menu_head
+#pragma push_macro("menu_list")
+#undef menu_list
+#define menu_list ac_menu_list
+#pragma push_macro("menu_now")
+#undef menu_now
+#define menu_now ac_menu_now
+#pragma push_macro("menu_page")
+#undef menu_page
+#define menu_page ac_menu_page
+#pragma push_macro("menu_shut")
+#undef menu_shut
+#define menu_shut ac_menu_shut
+#pragma push_macro("mid_")
+#undef mid_
+#define mid_ ac_mid_
 #pragma push_macro("midi_block")
 #undef midi_block
 #define midi_block ac_midi_block
@@ -1020,6 +1107,15 @@
 #pragma push_macro("root")
 #undef root
 #define root ac_root
+#pragma push_macro("row_")
+#undef row_
+#define row_ ac_row_
+#pragma push_macro("row_set")
+#undef row_set
+#define row_set ac_row_set
+#pragma push_macro("row_value")
+#undef row_value
+#define row_value ac_row_value
 #pragma push_macro("rp")
 #undef rp
 #define rp ac_rp
@@ -1284,3 +1380,6 @@
 #pragma push_macro("wired_")
 #undef wired_
 #define wired_ ac_wired_
+#pragma push_macro("words_")
+#undef words_
+#define words_ ac_words_

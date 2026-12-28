@@ -98,6 +98,7 @@ static void crash_where(char *b, uint32_t audio, uint32_t stage, uint32_t page, 
 #define AC_BLOCK 128
 #define AC_SEND(st, a, b) midi_out_event(((st) >= 0xF8 ? 15u : (uint32_t)(st) >> 4) | (uint32_t)(st) << 8 | (uint32_t)(a) << 16 | (uint32_t)(b) << 24)      /* (USB; from the audio, as it wants) */
 #include "ac_names.h"                                   /* its short names, apart from the platform's */
+#define AC_BUILD MELODEE_VERSION
 #include "../src/achuma.c"
 #include "ac_names_end.h"
 typedef char aca_block_fits[(uint32_t)CTL <= (uint32_t)AC_BLOCK ? 1 : -1];
@@ -203,6 +204,7 @@ static void app_frame(uint32_t m)
     dt = m - shown;
     if (dt < 33u) return;
     shown = m;
+    ac_load_is((int)(aca_cpu * 100u >> 8));
     fb = ac_draw(dt > 100u ? 0.1f : (float)dt * 0.001f);
     led = ac_lights();
     fm1_led_dim_mask[0] = 15u;

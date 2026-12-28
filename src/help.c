@@ -14,7 +14,7 @@ static const char *const H_PAGE[PAGES] = {
     "THE PLANTS YOU HAVE KEPT, 24 AT MOST. ANY OF THEM CAN BE A PARENT ON CROS. A LINE UNDER ONE: IT IS PLAYING.",
     "THE FOUR PLAYERS' LEVELS.",
     "YOUR PLANTS. THOSE PLAYING ARE IN FLOWER AT NIGHT. TURN A KNOB FOR TEMPO, KEY, SCALE AND ECHO.",
-    "WHERE EACH PLAYER'S NOTES GO, OVER USB. A CLOCK COMING IN, BY USB OR TRS, IS ALWAYS FOLLOWED, WITH ITS START AND STOP."};
+    "WHERE EACH PLAYER'S NOTES GO, OVER USB. A CLOCK COMING IN, BY USB OR TRS, IS ALWAYS FOLLOWED. THE CLOCK OUT IS IN THE SETTINGS."};
 #define H_LEVEL {"LEVEL", "HOW LOUD THIS PLAYER IS. 50 IS AS THE PLANT GREW."}
 #define H_TONE {"TONE", "HOW BRIGHT THIS PLAYER IS. DOWN IS DULL AND ROUND, UP IS HARD."}
 #define H_DECAY {"DECAY", "HOW LONG ITS NOTES RING."}
@@ -32,10 +32,10 @@ static const card_t H_KNOB[PAGES][4] = {
     {{"PLANT", "WHICH KEPT PLANT YOU HEAR. IT COMES IN ON THE NEXT BEAT."}, {"KNOB 2", "NOTHING ON THIS PAGE."}, {"KNOB 3", "NOTHING ON THIS PAGE."}, {"KNOB 4", "NOTHING ON THIS PAGE."}},
     {{"P1 LEVEL", "HOW LOUD PLAYER 1 IS."}, {"P2 LEVEL", "HOW LOUD PLAYER 2 IS."}, {"P3 LEVEL", "HOW LOUD PLAYER 3 IS."}, {"P4 LEVEL", "HOW LOUD PLAYER 4 IS."}},
     {{"TEMPO", "BEATS A MINUTE, 40 TO 200. SELECT SETS IT ON HOME TOO."}, {"KEY", "THE NOTE THE SCALE STARTS FROM."}, {"SCALE", "THE NOTES THE PLANTS MAY USE."}, {"ECHO LEVEL", "HOW LOUD THE ECHO IS, FOR ALL FOUR."}},
-    {{"OUT", "THIS PLAYER: THE FM-1'S SOUND, MIDI NOTES, OR BOTH. DECAY SETS THE NOTES' LENGTH AND LEVEL THEIR VELOCITY."}, {"CHANNEL", "THE MIDI CHANNEL THIS PLAYER'S NOTES GO OUT ON."}, {"CLOCK OUT", "SENDS CLOCK, START AND STOP WHILE IT PLAYS. NOT WHILE IT FOLLOWS ANOTHER CLOCK."}, {"KEYS IN", "ON: A MIDI NOTE COMING IN, ON ANY CHANNEL, SETS THE KEY ALL FOUR PLAY IN."}}};
+    {{"OUT", "THIS PLAYER: THE FM-1'S SOUND, MIDI NOTES, OR BOTH. DECAY SETS THE NOTES' LENGTH AND LEVEL THEIR VELOCITY."}, {"CHANNEL", "THE MIDI CHANNEL THIS PLAYER'S NOTES GO OUT ON."}, {"KNOB 3", "NOTHING ON THIS PAGE."}, {"KNOB 4", "NOTHING ON THIS PAGE."}}};
 static const card_t H_BTN[14] = {
     {"FX", "THE ECHO."}, {"SEL", "THE KEY AND THE SCALE."}, {"ENV", "HOW THIS PLAYER'S NOTES START AND END."}, {"LFO", "NOTHING YET."},
-    {"EDIT", "THIS PLAYER'S SOUND: ITS PLANT, THEN ITS TONE. PRESS AGAIN FOR THE NEXT PAGE."}, {"GLO", "THE FOUR LEVELS, THE LANDSCAPE, THEN MIDI. WITH SAVE HELD: DAY OR NIGHT."}, {"HOME", "THE FOUR PLAYERS."},
+    {"EDIT", "THIS PLAYER'S SOUND: ITS PLANT, THEN ITS TONE. PRESS AGAIN FOR THE NEXT PAGE."}, {"GLO", "THE FOUR LEVELS, THE LANDSCAPE, THEN MIDI. WITH SAVE HELD: DAY OR NIGHT."}, {"HOME", "THE FOUR PLAYERS. HELD: THE SETTINGS."},
     {"SAVE", "TAPPED, IT KEEPS YOUR PLANTS, PLAYERS AND KNOBS, NOT THE TRAY. PLAYING, IT WAITS FOR STOP. HELD WITH OCT-: UNDO. WITH GLO: DAY OR NIGHT."}, {"ARP", "OPEN POLLINATION: PLAYERS THAT BREED BY THEMSELVES."},
     {"SEQ", "BREEDING: CROSS, THE TRAY, THEN WHAT YOU KEPT. PRESS AGAIN FOR THE NEXT PAGE."}, {"PLAY", "START AND STOP. IT STARTS FROM THE FIRST BEAT."},
     {"REC", "COMPOSTS THE PLANT CHOSEN ON TRAY OR KEPT. ON OPEN, THE PLAYER GOES BACK TO WHAT IT HAD. UNDO BRINGS IT BACK."},
@@ -46,22 +46,33 @@ static const card_t H_LEFT[3] = {{"SELECT", "TURNS THIS BUTTON'S PAGES AND STOPS
 static const card_t H_KEYS[5] = {{"THE KEYS", "THEY SET THE KEY THAT ALL FOUR PLAYERS PLAY IN."}, {"WHITE KEYS", "HOLD ONE OR TWO OF THE MOTHER'S BEATS. EVERY SEEDLING THEN PLAYS THEM. PRESS AGAIN TO LET GO."},
     {"WHITE KEYS", "THE FIRST EIGHT PLAY THE EIGHT SEEDLINGS."}, {"WHITE KEYS", "THE FIRST EIGHT PLAY THE EIGHT PLANTS SHOWN."},
     {"THE KEYS", "EACH PUTS ITS NOTE IN YOUR SCALE OR TAKES IT OUT. THE KEY'S OWN NOTE STAYS."}};
+#define H_ROW "WHICH SETTING. ON ABOUT: THE MARK, THE BUILD, THE MANUAL'S CODE."
+#define H_NIL "NOTHING IN THE SETTINGS."
+static const card_t H_MENU[11] = {{"SETTINGS", "WHAT YOU SET ONCE. TAP SAVE AND THEY ARE KEPT WITH YOUR GARDEN. HOLD HOME AGAIN, OR PRESS OCT-, TO GO BACK TO WHERE YOU WERE."},
+    {"SELECT", H_ROW}, {"ALGORITHM", H_NIL}, {"PRESETS", H_ROW}, {"KNOB 1", H_ROW}, {"KNOB 2", "THE SETTING'S VALUE."}, {"KNOB 3", H_NIL}, {"KNOB 4", H_NIL}, {"THE KEYS", H_NIL},
+    {"OCT-", "BACK. WITH SAVE HELD: UNDO."}, {"OCT+", "THE NEXT VALUE. ON ABOUT, IT GOES IN. HELD, HELP."}};
 /* a card by its number: 0 the page, 1-7 the knobs from SELECT, 8 the keys, 10-23 the buttons */
 static card_t card(int id)
 {
+    if (menu_ && (id < 9 || id >= 10 + B_OCTD)) return H_MENU[id < 9 ? id : id - 10 - B_OCTD + 9];
     if (!id) return (card_t){PAGE[page_].title, H_PAGE[page_]};
     return id < 4 ? H_LEFT[id - 1] : id < 8 ? H_KNOB[page_][id - 4] : id == 8 ? H_KEYS[page_ == PG_CROSS ? 1 : page_ == PG_TRAY ? 2 : page_ == PG_KEPT ? 3 : page_ == PG_SCALE && scale == USER_ ? 4 : 0] : H_BTN[id - 10];
 }
 static const card_t H_ASK = {"REPLACE?", "THIS PLACE HOLDS ANOTHER FIRMWARE'S DATA: REEL'S PRESETS, OR A TESSERA MIDI PROJECT. SAVE AGAIN PUTS YOUR GARDEN OVER IT. ANYTHING ELSE LEAVES IT."};
-static void card_page(card_t c, const char *from, const char *foot)
+static const char *words_(const char *s, char (*w)[20], int most, int y)  /* in lines of nineteen, ten rows apart; what did not fit */
 {
-    static char w[9][20]; const char *s = c.says; int n = 0;
-    inv(2, 1, c.name, INK_G); text(120 - len(from) * 6, 1, from, INK_G | D75); rect(0, 9, SW, 1, INK_G); rect(0, 109, SW, 1, INK_G);
-    for (; *s && n < 9; n++) {
+    for (int n = 0; *s && n < most; n++) {
         int l = 0, cut = 0; while (l < 19 && s[l]) { l++; if (!s[l] || s[l] == ' ') cut = l; }
-        for (int i = 0; i < cut; i++) w[n][i] = s[i]; w[n][cut] = 0; text(3, 15 + n * 10, w[n], INK_G);
+        for (int i = 0; i < cut; i++) w[n][i] = s[i]; w[n][cut] = 0; text(3, y + n * 10, w[n], INK_G);
         s += cut; while (*s == ' ') s++;
     }
+    return s;
+}
+static void card_page(card_t c, const char *from, const char *foot)
+{
+    static char w[9][20]; const char *s;
+    inv(2, 1, c.name, INK_G); text(120 - len(from) * 6, 1, from, INK_G | D75); rect(0, 9, SW, 1, INK_G); rect(0, 109, SW, 1, INK_G);
+    s = words_(c.says, w, 9, 15);
     if (*s) text(3, 105, "...", INK_W);                                  /* (too long: tests/ui.mjs looks for it) */
     text(3, 112, foot, INK_G | D75);
 }

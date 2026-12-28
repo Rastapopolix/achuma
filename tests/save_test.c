@@ -34,7 +34,7 @@ static int says(const char *s) { return ac_say_t > 0 && !strcmp(ac_say_, s); }
 static void grow(int n)
 {
     int i; tap(SEQ_); for (i = 0; i < n; i++) { enc(6, i & 1 ? 1 : -1); tap(OU_); tap(OU_); ac_page_to(ac_PG_CROSS); }
-    enc(1, 1); tap(HOME_); enc(6, 1); enc(6, 1); enc(2, 7); enc(3, -9); enc(1, 1); enc(6, 1); enc(0, 11); ac_page_to(ac_PG_MIDI); enc(2, 1); enc(3, 6); enc(4, 1); enc(5, 1); tap(HOME_); hold(SAVE_); tap(GLO_); let(SAVE_); tap(OU_); wait_(200);
+    enc(1, 1); tap(HOME_); enc(6, 1); enc(6, 1); enc(2, 7); enc(3, -9); enc(1, 1); enc(6, 1); enc(0, 11); ac_page_to(ac_PG_MIDI); enc(2, 1); enc(3, 6); tap(HOME_); hold(HOME_); wait_(600); let(HOME_); enc(2, 1); enc(3, 1); enc(2, 1); enc(3, 1); tap(HOME_); hold(SAVE_); tap(GLO_); let(SAVE_); tap(OU_); wait_(200);
 }
 static void look(unsigned char *to) { unsigned i; static unsigned char keep_[3840]; memcpy(keep_, ac_sv_im, 3840); ac_garden_out(); memcpy(to, ac_sv_im, 3840); for (i = 4; i < 12; i++) to[i] = 0; memcpy(ac_sv_im, keep_, 3840); }          /* (but its count and its CRC) */
 static int same(void) { static unsigned char b[3840]; look(b); return !memcmp(b, C->img, 3840); }
