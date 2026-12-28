@@ -5,13 +5,11 @@
 static const u8 RIDGE[SW] = {16,18,19,20,21,23,24,24,25,26,27,27,27,27,27,27,27,27,26,25,25,24,23,23,23,23,23,23,23,23,22,22,21,20,19,19,18,17,16,15,13,12,11,11,10,11,12,13,15,16,17,18,19,20,21,21,22,23,23,24,24,24,24,24,24,24,24,24,25,26,26,27,27,27,27,27,27,26,26,25,24,24,23,21,20,19,18,16,15,15,15,15,14,14,14,14,14,14,14,15,15,16,16,17,17,18,18,18,18,18,19,20,21,22,23,24,25,26,27,27};      /* the hills, dots above the ground */
 static const i8 SOIL[SW] = {0,0,0,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,1,1,1,1,1,1,0,0,0,0,-1,-1,-1,-1,-1,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-1,-1,-1,-1,-1,-1,0,0,0,0,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,1,1,1,1,1,0,0,0,0,0,-1,-1,-1,-1,-1,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-1,-1,-1,-1,-1,0,0,0,0,0,1,1,1,1};      /* the ground's own rise and fall */
 static int ground(int top) { return top ? top + 72 : 70; }               /* a page with a header and a foot, or the whole screen */
-/* the moon lies on its back, as over the Andes, where these cacti are from: a bowl that fills from below, a little to the left as it grows
- * and to the right as it shrinks. Thin, half and fat, dot by dot (a row each, bit 0 the left); 3 full, 4..6 the same three back, mirrored, 7 new: dim */
-static const unsigned short MOON[3][13] = {
-    {0x0,0x0,0x0,0x2,0x2,0x3,0x1003,0x1807,0x1c0f,0xf3e,0xffe,0x7fc,0x1f0},
-    {0x0,0x0,0x2,0x6,0xe,0x100f,0x181f,0x1c7f,0x1fff,0xffe,0xffe,0x7fc,0x1f0},
-    {0x0,0x0,0x1e,0xfe,0x7ff,0x1fff,0x1fff,0x1fff,0x1fff,0xffe,0xffe,0x7fc,0x1f0}};
-static int moon_at(int x, int y, int ph) { int k = ph < 4 ? ph : 6 - ph; return ph == 3 || ph == 7 || MOON[k][y + 6] >> (ph < 4 ? x + 6 : 6 - x) & 1; }
+/* the moon lies on its back, as over the Andes, where these cacti are from: a bowl that fills from below and empties the same way, each phase the same
+ * on its left and right (Theo, 2026-12-29: leaning, at this size, it looked wrong). How far down the light starts, a column each from the middle out:
+ * thin, half, fat; 3 full, 4..6 the three back again, 7 new: dim */
+static const i8 MOON[3][7] = {{4,4,3,2,1,-1,-3}, {1,1,1,0,-1,-2,-3}, {-3,-3,-3,-2,-2,-1,0}};
+static int moon_at(int x, int y, int ph) { return ph == 3 || ph == 7 || y >= MOON[ph < 4 ? ph : 6 - ph][x < 0 ? -x : x]; }
 /* ph: the moon's phase, 0..7. sky: 0..1, how far the moon is across. stars: how many of 30. day: a sun, no stars. dim: added to every ink (a failed install) */
 static void land_back(float sky, int stars, int day, int top, int dim, int tw, int ph)
 {
