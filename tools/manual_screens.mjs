@@ -3,7 +3,7 @@
 import fs from 'fs';
 const O=process.argv[2],{instance:{exports:e}}=await WebAssembly.instantiate(fs.readFileSync(new URL('../build/achuma.wasm',import.meta.url)));
 const press=(b,save)=>{if(save)e.btn(7,1);e.btn(b,1);e.btn(b,0);if(save)e.btn(7,0);e.draw(.05)},turn=(k,n)=>{for(let i=0;i<Math.abs(n);i++)e.enc(k,Math.sign(n))},wait=s=>{for(let k=0;k<s*20;k++)e.draw(.05)},hold=b=>{e.btn(b,1);wait(.5);e.btn(b,0)};
-const G=[6,4,4,2,0,1,8,9,9,9,5,5,5],go=p=>{for(let n=0;e.page_now()!==p&&n<4;n++)press(G[p])},play=n=>{while(e.now()<n)e.mix(256)};
+const G=[6,4,4,2,0,1,8,9,9,9,5,5,5,3],go=p=>{for(let n=0;e.page_now()!==p&&n<4;n++)press(G[p])},play=n=>{while(e.now()<n)e.mix(256)};
 const shot=n=>{for(const day of[0,1]){e.set_day(day);const p=e.draw(0),m=new Uint8Array(e.memory.buffer).slice(p,p+14400);fs.writeFileSync(`${O}/${n}${day?'-day':''}.raw`,Buffer.concat([m,new Uint8Array(e.memory.buffer).slice(e.colours(),e.colours()+384)]))}e.set_day(0)};
 const player=p=>{turn(1,-9);turn(1,p)},cross=(a,b)=>{go(7);turn(3,-40);turn(3,a);turn(4,-40);turn(4,b)};
 e.boot(44100,11);wait(4);
@@ -12,5 +12,5 @@ for(const[a,b]of[[2,0],[1,3],[2,3]]){cross(a,b);press(13);turn(2,1);press(13);tu
 go(0);for(let p=1;p<4;p++){player(p);turn(2,1)}for(const[p,n]of[[0,4],[2,7]]){player(p);turn(2,n)}player(0);wait(2);
 press(10);play(117);go(0);wait(2);shot('home');go(1);wait(2);shot('plant');go(2);turn(3,14);wait(2);shot('tone');go(3);turn(5,-15);wait(2);shot('env');go(4);wait(2);shot('echo');go(5);wait(2);shot('scale');
 go(6);turn(3,2);wait(2);shot('open');turn(3,-9);go(9);turn(2,-30);turn(2,4);wait(2);shot('kept');go(10);wait(2);shot('mix');go(11);wait(3);shot('land');go(12);player(1);turn(3,1);player(3);turn(3,2);player(1);wait(2);shot('midi');turn(3,-9);player(3);turn(3,-9);
-go(5);turn(4,3);e.key_(11,1);e.key_(8,1);wait(2);shot('user');hold(6);wait(1);shot('settings');turn(3,9);press(13);wait(4);shot('about');press(12);turn(3,-1);e.crow_is(1,1);e.heard(0x90,60,99);press(13);wait(1);shot('monitor');press(12);turn(3,-1);press(13);turn(3,4);turn(4,3);wait(1);shot('crow');turn(4,-9);e.crow_is(0,0);press(12);press(12);
+go(3+10);player(0);turn(3,1);turn(4,70);play(e.now()+21);wait(1);shot('lfo');turn(4,-70);turn(3,-1);go(5);turn(4,3);e.key_(11,1);e.key_(8,1);wait(2);shot('user');hold(6);wait(1);shot('settings');turn(3,9);press(13);wait(4);shot('about');press(12);turn(3,-1);e.crow_is(1,1);e.heard(0x90,60,99);press(13);wait(1);shot('monitor');press(12);turn(3,-1);press(13);turn(3,4);turn(4,3);wait(1);shot('crow');turn(4,-9);e.crow_is(0,0);press(12);press(12);
 go(8);e.btn(13,1);wait(.5);e.enc(4,1);e.draw(.1);shot('help');e.btn(13,0);

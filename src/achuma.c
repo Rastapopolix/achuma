@@ -198,11 +198,15 @@ EXPORT(tidy) void tidy(int i)
 /* ---- the sound: two operators and a body, one shared pool of voices ---- */
 #define TAB 1024
 static float sine[TAB + 1], semi[128], rate = 44100.f, out[BLOCK * 3];   /* left, right, echo send */
-typedef struct { u32 pc, pm, pb, ic, im, ib; float amp, da, att, dat, ix, dix, fb, last, body, pan, send; int on; } voice_t;
+typedef struct { u32 pc, pm, pb, ic, im, ib; float amp, da, att, dat, ix, dix, fb, last, body, pan, send, l, r, e; int on, p; } voice_t;      /* l, r, e: how much of it goes left, right and into the echo, gliding to where the LFO has it */
 static voice_t v[VOICES]; static int nextv;
 enum { T_LEVEL, T_TONE, T_DECAY, T_ECHO, T_ATT, T_FADE, T_EDGE, T_BODY, T_ACC, TRIMS };
 static struct { int slot, on, next, oct; u8 trim[TRIMS]; look_t l, n; } pl[PLAYERS];        /* trim: 50 as it grew; next: a slot + 1, and n what it will play: the sound never reads the plants themselves */
 static int run, key, scale; static u32 step; static float left_, spb = 6615.f;
+/* an LFO a player, in time: a turn is 1 << rate sixteenths, 16 bars at most, from the first beat. SINE TRIANGLE RAMP SQUARE RANDOM, -1 to 1, by its depth; a
+ * dest is a sound's, and moves what is ringing. Only LEVEL and DECAY also reach the notes that go out (note) */
+enum { L_RATE, L_DEPTH, L_SHAPE, L_DEST, LFOS, RATES = 9, SHAPES = 5, LD_TONE = 0, LD_EDGE, LD_DECAY, LD_LEVEL, LD_ECHO, LD_PAN, LD_PITCH, DESTS };
+static u8 lfo[PLAYERS][LFOS]; static u32 lfo_p;                           /* lfo_p: where they are, in sixteenths << 16 */
 /* the scales: Tessera's of twelve notes (its scales.h), a bit a semitone above the key; then USER, set on the keys. A scale's number is saved: it stays,
  * and a new one goes after USER. ORDER is how a knob goes through them, Tessera's */
 enum { USER_ = 23, SCALES, F_ALL = 0, F_WEST, F_JAPAN, F_USER, FAMS };
@@ -224,6 +228,17 @@ EXPORT(init) void init(float sr)
     for (int i = 0; i <= TAB * 16; i++) { if (!(i & 15)) sine[i >> 4] = s; s += c * w; c -= s * w; }
     float f = 8.1757989f; for (int i = 0; i < 128; i++) { semi[i] = f; f *= 1.0594631f; }
 }
+static float lfo_wave(int sh, u32 cyc, u32 ph, int p)                   /* ph: the turn, all 32 bits of it */
+{
+    float t = (float)(ph >> 8) * (1.f / 16777216.f);
+    if (!sh) return sn(ph);
+    if (sh == 1) return t < .25f ? 4.f * t : t < .75f ? 2.f - 4.f * t : 4.f * t - 4.f;
+    if (sh == 2) return 2.f * t - 1.f;
+    if (sh == 3) return ph >> 31 ? -1.f : 1.f;
+    cyc = (cyc + 1u) * 0x9E3779B1u + (u32)p * 0x2C1B3C6Du; cyc ^= cyc >> 15; cyc *= 0x2C1B3C6Du; cyc ^= cyc >> 13; return (float)(cyc >> 8 & 0xFFFFu) * (1.f / 32767.5f) - 1.f;
+}
+static float lfo_now(int p) { const u8 *q = lfo[p]; int k = q[L_RATE]; return q[L_DEPTH] ? lfo_wave(q[L_SHAPE], lfo_p >> (16 + k), lfo_p << (16 - k), p) * (float)q[L_DEPTH] * .01f : 0.f; }
+static float lfo_gain(int p, float l) { return 1.f - ((float)lfo[p][L_DEPTH] * .01f - l) * .5f; }          /* LEVEL: never louder than its knob */
 static void send_note(int p, int nt, int vel, float secs); static void crow_step(void); static int by_crow(void); static void midi_block(int n); static void pulses_out(float gone); static volatile int ext_; static int sent_, due_; static u8 as_out[PLAYERS];      /* midi.c */
 EXPORT(tempo) void tempo(float bpm) { if (!ext_) spb = rate * 15.f / bpm; }          /* (a clock in has the tempo) */
 EXPORT(tune) void tune(int k, int s) { key = k; scale = lim(s, 0, SCALES - 1); }
@@ -261,22 +276,24 @@ static int rib_at(const look_t *l, u32 at)
 #endif
 static void note(const u8 *g, int deg, int spine, int p, float soft)
 {
-    int nt = pitch(deg, 1 + g[S_OCT] + pl[p].oct);
-    if (as_out[p]) { if (as_out[p] != 3 || soft == 1.f) send_note(p, nt, (int)((float)(spine * 40) * soft * (pl[p].trim[0] ? (float)(pl[p].trim[0] - 1) * .02f : 1.f)), .05f + (float)(g[S_DECAY] * g[S_DECAY]) * 3.0e-5f); if (AWAY(as_out[p])) return; }     /* MIDI alone, or crow, which has one pitch: a chord's first (heard here too in the browser, which has none) */
+    int nt = pitch(deg, 1 + g[S_OCT] + pl[p].oct), dc = g[S_DECAY]; float lf = lfo_now(p); if (lfo[p][L_DEST] == LD_DECAY) dc = lim(dc + (int)(lf * 125.f), 0, 255);
+    float dec = .05f + (float)(dc * dc) * 3.0e-5f;
+    if (as_out[p]) { if (as_out[p] != 3 || soft == 1.f) send_note(p, nt, (int)((float)(spine * 40) * soft * (pl[p].trim[0] ? (float)(pl[p].trim[0] - 1) * .02f : 1.f) * (lfo[p][L_DEST] == LD_LEVEL ? lfo_gain(p, lf) : 1.f)), dec); if (AWAY(as_out[p])) return; }     /* MIDI alone, or crow, which has one pitch: a chord's first (heard here too in the browser, which has none) */
     voice_t *o = &v[nextv]; nextv = (nextv + 1) % VOICES;
     float f = semi[nt] / rate * 4294967296.f, vel = (float)spine * (1.f / 3.f) * soft, lv = pl[p].trim[0] ? (float)(pl[p].trim[0] - 1) * .02f : 1.f;
     if (f > 1.6e9f) f = 1.6e9f;
     float fm = f * RATIO[g[S_RATIO]]; if (fm > 2.0e9f) fm = 2.0e9f;
     o->pc = o->pm = o->pb = 0; o->ic = (u32)f; o->im = (u32)fm; o->ib = (u32)(f * 1.0035f);
-    float dec = .05f + (float)(g[S_DECAY] * g[S_DECAY]) * 3.0e-5f, id = .02f + (float)(g[S_IDEC] * g[S_IDEC]) * 1.6e-5f;
+    float id = .02f + (float)(g[S_IDEC] * g[S_IDEC]) * 1.6e-5f;
     o->da = 1.f - 1.f / (dec * rate); o->dix = 1.f - 1.f / (id * rate);
     o->ix = (float)g[S_INDEX] * .013f * (1.f - (float)g[S_ACC] * .003f + vel * (float)g[S_ACC] * .006f) / (g[S_RATIO] > 3 ? 2.f : 1.f);
     o->amp = (.35f + .65f * vel) * vel * .5f * lv; o->att = 0.f; o->dat = 1.f / ((.001f + (float)g[S_ATT] * .0012f) * rate);
     o->fb = (float)g[S_FB] * .0022f; o->last = 0.f; o->body = (float)g[S_BODY] * .0035f;
-    o->pan = p == 0 ? .5f : p == 1 ? .32f : p == 2 ? .68f : .5f; o->send = (float)g[S_ECHO] * .003f; o->on = 1;
+    o->pan = p == 0 ? .5f : p == 1 ? .32f : p == 2 ? .68f : .5f; o->send = (float)g[S_ECHO] * .003f; o->l = -1.f; o->p = p; o->on = 1;
 }
 static void tick(void)
 {
+    lfo_p = step << 16;
     for (int p = 0; p < PLAYERS; p++) if (pl[p].on) {
         if (pl[p].next && !(step & 3)) { pl[p].l = pl[p].n; pl[p].slot = pl[p].next - 1; pl[p].next = 0; }
         const look_t *l = &pl[p].l; int r = rib_at(l, step), s = l->step[r][step & 3], spine = (s >> 4) & 3;
@@ -295,16 +312,33 @@ EXPORT(render) AC_HOT float *render(int n)
         const int own = run && !ext_ && !by_crow();
         if (own && left_ <= 0.f) { pulses_out(spb); sent_ = 0; tick(); left_ += spb; }
         int m = n - i; if (own && (float)m > left_) { m = (int)left_; if (m < 1) m = 1; }
+        if (m > 64) m = 64;                                              /* (the LFOs are read this often) */
+        { float in = 1.f - left_ / spb; if (!run) lfo_p += (u32)((float)m / spb * 65536.f); else if (step) lfo_p = ((step - 1) << 16) + (u32)((in < 0.f ? 0.f : in > .9999f ? .9999f : in) * 65536.f); }
+        float now[PLAYERS]; for (int p = 0; p < PLAYERS; p++) now[p] = lfo_now(p);
         for (int k = 0; k < VOICES; k++) if (v[k].on) {
-            voice_t *o = &v[k];
+            voice_t *o = &v[k]; const float lf = now[o->p]; const int to = lfo[o->p][L_DEST];
+            float gain = 1.f, pan = o->pan, send = o->send, ixk = 1.f, fb = o->fb, pk = 1.f;
+            switch (to) {
+            case LD_TONE: ixk = lf > 0.f ? 1.f + 2.f * lf : 1.f + .95f * lf; break;
+            case LD_EDGE: fb += lf * .275f; if (fb < 0.f) fb = 0.f; break;
+            case LD_LEVEL: gain = lfo_gain(o->p, lf); break;
+            case LD_ECHO: send += lf * .375f; if (send < 0.f) send = 0.f; break;
+            case LD_PAN: pan += lf * .5f; pan = pan < 0.f ? 0.f : pan > 1.f ? 1.f : pan; break;
+            case LD_PITCH: pk = 1.f + lf * .0595f; break;                /* a semitone each way */
+            default: break;
+            }
+            const float tl = gain * (1.f - pan), tr = gain * pan, te = gain * send, per = 1.f / (float)m; if (o->l < 0.f) { o->l = tl; o->r = tr; o->e = te; }
+            const float dl = (tl - o->l) * per, dr = (tr - o->r) * per, de = (te - o->e) * per; float L = o->l, R = o->r, E = o->e;
+            const u32 ic = lf != 0.f ? (u32)((float)o->ic * pk) : o->ic, im = lf != 0.f ? (u32)((float)o->im * pk) : o->im, ib = lf != 0.f ? (u32)((float)o->ib * pk) : o->ib;
             for (int j = i; j < i + m; j++) {
-                float mo = sn(o->pm + (u32)(int)(o->last * o->fb * 6.0e8f)); o->last = mo;
-                float s = sn(o->pc + ((u32)(int)(mo * o->ix * 2.67e6f) << 8)); s += sn(o->pb) * o->body;
-                o->pc += o->ic; o->pm += o->im; o->pb += o->ib;
+                float mo = sn(o->pm + (u32)(int)(o->last * fb * 6.0e8f)); o->last = mo;
+                float s = sn(o->pc + ((u32)(int)(mo * o->ix * ixk * 2.67e6f) << 8)); s += sn(o->pb) * o->body;
+                o->pc += ic; o->pm += im; o->pb += ib;
                 if (o->att < 1.f) { o->att += o->dat; if (o->att > 1.f) o->att = 1.f; } else o->amp *= o->da;
                 o->ix *= o->dix; s *= o->amp * o->att;
-                out[j] += s * (1.f - o->pan); out[n + j] += s * o->pan; out[2 * n + j] += s * o->send;
+                L += dl; R += dr; E += de; out[j] += s * L; out[n + j] += s * R; out[2 * n + j] += s * E;
             }
+            o->l = tl; o->r = tr; o->e = te;
             if (o->amp < 1.0e-4f) o->on = 0;
         }
         i += m; if (run) { left_ -= (float)m; if (left_ < -spb) left_ = -spb; pulses_out(spb - left_); }
