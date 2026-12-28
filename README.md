@@ -13,7 +13,7 @@ USB, or a monome crow's outputs, Just Friends or W/ (`src/crow.c`; USB HOST in t
 - A plant is a phrase. Each rib is a beat, played from the rim in, and each areole on it is a sixteenth.
 - A seedling takes whole ribs from its parents, so you can hear both of them in it. Their sounds blend.
 - Every plant carries genes you can't hear. They can come back in a later generation.
-- It starts from four species: pachanoi, scopulicola, bridgesii and peruvianus.
+- It starts from four species: pachanoi, scopulicola, bridgesii and peruvianus. Their tunes are new at every power-on.
 
 ## Play it
 

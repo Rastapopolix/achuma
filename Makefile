@@ -10,6 +10,7 @@ test: all
 	node tests/ui.mjs
 	node tests/breed.mjs
 	node tests/midi.mjs
+	node tests/tunes.mjs
 	node tests/crow.mjs
 	node tests/lfo.mjs
 	node tests/verb.mjs

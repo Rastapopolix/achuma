@@ -134,10 +134,13 @@ static void app_boot_splash(void) { lcd_fill(0, 0, 240, 240, 0); }
 extern uint8_t _resource_start[], _resource_end[];      /* the platform's free memory (app.ld): 139 KB at least, for the echo and the reverb */
 static void app_boot_state(void)
 {
+    uint32_t i, h = 2166136261u ^ fm1_ticks();
     if ((uint32_t)(_resource_end - _resource_start) < ac_WET * sizeof(short)) return;   /* (never: the linker promises more) */
     ac_ring = (short *)(void *)_resource_start;
+    for (i = 0; i < ac_WET / 2u; i++) h = (h ^ ((const uint32_t *)(const void *)_resource_start)[i]) * 16777619u, h ^= h >> 15;   /* chance: what the memory woke up with, and the time */
     memset(ac_ring, 0, ac_WET * sizeof(short));
-    ac_boot(44100.0f, fm1_ticks());
+    ac_boot(44100.0f, h);
+    ac_new_tunes(h ^ fm1_ticks());
     (void)aca_open();
 }
 static void app_boot_cores(void) {}
@@ -327,6 +330,7 @@ static uint32_t aca_restore(int over)
     if (!aca_put(aca_bk)) return 2;
     aca_hush = 1; RING_PUBLISH();
     ac_boot(44100.0f, fm1_ticks());                     /* from the power-on's picture, with the new garden */
+    ac_new_tunes(fm1_ticks());
     (void)aca_open();
     RING_PUBLISH(); aca_hush = 0;
     return 0;
