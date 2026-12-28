@@ -11,6 +11,7 @@ test: all
 	node tests/breed.mjs
 	node tests/midi.mjs
 	node tests/tunes.mjs
+	node tests/clean.mjs
 	node tests/crow.mjs
 	node tests/lfo.mjs
 	node tests/verb.mjs

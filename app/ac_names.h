@@ -2,6 +2,9 @@
 /* Made by tools/names.py: Achuma's own names, so that none meets the platform's in the one unit */
 #pragma push_macro("AC_BUILD")
 #undef AC_BUILD
+#pragma push_macro("AHEAD")
+#undef AHEAD
+#define AHEAD ac_AHEAD
 #pragma push_macro("ARCH")
 #undef ARCH
 #pragma push_macro("AREOLES")
@@ -793,9 +796,15 @@
 #pragma push_macro("act_v")
 #undef act_v
 #define act_v ac_act_v
+#pragma push_macro("ah_")
+#undef ah_
+#define ah_ ac_ah_
 #pragma push_macro("alike")
 #undef alike
 #define alike ac_alike
+#pragma push_macro("ap_")
+#undef ap_
+#define ap_ ac_ap_
 #pragma push_macro("as_ch")
 #undef as_ch
 #define as_ch ac_as_ch
@@ -1561,6 +1570,9 @@
 #pragma push_macro("pitch")
 #undef pitch
 #define pitch ac_pitch
+#pragma push_macro("pk_")
+#undef pk_
+#define pk_ ac_pk_
 #pragma push_macro("pl")
 #undef pl
 #define pl ac_pl
@@ -1612,6 +1624,9 @@
 #pragma push_macro("pooln")
 #undef pooln
 #define pooln ac_pooln
+#pragma push_macro("pop_")
+#undef pop_
+#define pop_ ac_pop_
 #pragma push_macro("power_")
 #undef power_
 #define power_ ac_power_
