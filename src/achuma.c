@@ -203,7 +203,18 @@ static voice_t v[VOICES]; static int nextv;
 enum { T_LEVEL, T_TONE, T_DECAY, T_ECHO, T_ATT, T_FADE, T_EDGE, T_BODY, T_ACC, TRIMS };
 static struct { int slot, on, next, oct; u8 trim[TRIMS]; look_t l, n; } pl[PLAYERS];        /* trim: 50 as it grew; next: a slot + 1, and n what it will play: the sound never reads the plants themselves */
 static int run, key, scale; static u32 step; static float left_, spb = 6615.f;
-static const i8 SC[5][7] = {{0,3,5,7,10,X,X},{0,2,3,5,7,9,10},{0,2,3,5,7,8,10},{0,2,4,7,9,X,X},{0,1,3,5,7,8,10}}; static const int SN[5] = {5,7,7,5,7};
+/* the scales: Tessera's of twelve notes (its scales.h), a bit a semitone above the key; then USER, set on the keys. A scale's number is saved: it stays,
+ * and a new one goes after USER. ORDER is how a knob goes through them, Tessera's */
+enum { USER_ = 23, SCALES, F_ALL = 0, F_WEST, F_JAPAN, F_USER, FAMS };
+static const struct { unsigned short notes; u8 fam; const char *tab, *name; } SC[SCALES] = {
+    {0x4A9, F_WEST, "MIN5", "MINOR PENTATONIC"}, {0x6AD, F_WEST, "DOR", "DORIAN"}, {0x5AD, F_WEST, "MIN", "NATURAL MINOR"}, {0x295, F_WEST, "MAJ5", "MAJOR PENTATONIC"}, {0x5AB, F_WEST, "PHRY", "PHRYGIAN"},
+    {0xFFF, F_WEST, "CHR", "CHROMATIC"}, {0xAB5, F_WEST, "MAJ", "MAJOR"}, {0x6B5, F_WEST, "MIX", "MIXOLYDIAN"}, {0x9AD, F_WEST, "HARM", "HARMONIC MINOR"}, {0xAD5, F_WEST, "LYD", "LYDIAN"},
+    {0x56B, F_WEST, "LOC", "LOCRIAN"}, {0xAAD, F_WEST, "MEL", "MELODIC MINOR"}, {0x4E9, F_WEST, "BLUE", "BLUES"}, {0x555, F_WEST, "WHOL", "WHOLE TONE"}, {0x6DB, F_WEST, "H-W", "HALF-WHOLE DIM."},
+    {0xB6D, F_WEST, "W-H", "WHOLE-HALF DIM."}, {0x1A3, F_JAPAN, "IN", "IN (MIYAKO-BUSHI)"}, {0x2A5, F_JAPAN, "YO", "YO"}, {0x18D, F_JAPAN, "HIRA", "HIRAJOSHI"}, {0x463, F_JAPAN, "IWAT", "IWATO"},
+    {0x28D, F_JAPAN, "KUMO", "KUMOI"}, {0x8B1, F_JAPAN, "RYUK", "RYUKYU"}, {0x4A9, F_JAPAN, "MINY", "MIN'YO"}, {0, F_USER, "USER", "YOUR OWN"}};
+static const u8 ORDER[SCALES] = {5, 6, 2, 1, 7, 3, 0, 8, 4, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, USER_};
+static unsigned short user = 0xAB5;                                      /* USER's notes, the key always among them; MAJ until it is changed */
+static u32 notes_(void) { int s = *(volatile int *)&scale; return s == USER_ ? user | 1u : SC[s].notes; }        /* (read once: a knob may turn while the sound asks) */
 static const float RATIO[7] = {.5f, 1.f, 1.f, 2.f, 3.f, 3.5f, 5.f};
 
 static inline __attribute__((always_inline)) float sn(u32 p) { u32 i = p >> 22; float f = (float)((p >> 6) & 0xFFFF) * (1.f / 65536.f); return sine[i] + (sine[i + 1] - sine[i]) * f; }
@@ -215,7 +226,7 @@ EXPORT(init) void init(float sr)
 }
 static void send_note(int p, int nt, int vel, float secs); static void midi_block(int n); static void pulses_out(float gone); static volatile int ext_; static int sent_, due_; static u8 as_out[PLAYERS];      /* midi.c */
 EXPORT(tempo) void tempo(float bpm) { if (!ext_) spb = rate * 15.f / bpm; }          /* (a clock in has the tempo) */
-EXPORT(tune) void tune(int k, int s) { key = k; scale = s; }
+EXPORT(tune) void tune(int k, int s) { key = k; scale = lim(s, 0, SCALES - 1); }
 static void ready(int p, int slot, look_t *l)                    /* a plant as a player plays it, its knobs over what was bred */
 {
     static const u8 G[TRIMS] = {0, S_INDEX, S_DECAY, S_ECHO, S_ATT, S_IDEC, S_FB, S_BODY, S_ACC}; express(&plants[slot], l);
@@ -229,8 +240,11 @@ EXPORT(now) int now(void) { return step ? (int)(step - 1) : -1; }
 
 static int pitch(int deg, int oct)
 {
-    int n = SN[scale], o = 0; while (deg < 0) { deg += n; o--; } while (deg >= n) { deg -= n; o++; }
-    return lim(36 + key + 12 * (o + oct) + SC[scale][deg], 0, 127);
+    u32 m = notes_(); int n = 0, o = 0, i = 0; for (int k = 0; k < 12; k++) n += (int)(m >> k & 1u);
+    while (deg < 0) { deg += n; o--; } while (deg >= n) { deg -= n; o++; }
+    if (n < 5) o = lim(o, -1, 2);                                        /* a USER scale of a few notes: no wider than five would be */
+    while (!(m >> i & 1u) || deg--) i++;
+    return lim(36 + key + 12 * (o + oct) + i, 0, 127);
 }
 /* the rib that sounds at a step. A monstrose plant has lost its order: after the first, its ribs come differently each time round */
 static int rib_at(const look_t *l, u32 at)

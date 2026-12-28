@@ -54,10 +54,20 @@
 #pragma pop_macro("EDGE")
 #undef F
 #pragma pop_macro("F")
+#undef FAMS
+#pragma pop_macro("FAMS")
 #undef FONT
 #pragma pop_macro("FONT")
 #undef FOUND
 #pragma pop_macro("FOUND")
+#undef F_ALL
+#pragma pop_macro("F_ALL")
+#undef F_JAPAN
+#pragma pop_macro("F_JAPAN")
+#undef F_USER
+#pragma pop_macro("F_USER")
+#undef F_WEST
+#pragma pop_macro("F_WEST")
 #undef GROWN
 #pragma pop_macro("GROWN")
 #undef HELD_N
@@ -120,6 +130,8 @@
 #pragma pop_macro("MOON")
 #undef N9
 #pragma pop_macro("N9")
+#undef ORDER
+#pragma pop_macro("ORDER")
 #undef O_BOTH
 #pragma pop_macro("O_BOTH")
 #undef O_FM1
@@ -178,8 +190,8 @@
 #pragma pop_macro("SAVE_N")
 #undef SC
 #pragma pop_macro("SC")
-#undef SCN
-#pragma pop_macro("SCN")
+#undef SCALES
+#pragma pop_macro("SCALES")
 #undef SEAM
 #pragma pop_macro("SEAM")
 #undef SHAPE
@@ -190,8 +202,6 @@
 #pragma pop_macro("SIDE")
 #undef SLOTS
 #pragma pop_macro("SLOTS")
-#undef SN
-#pragma pop_macro("SN")
 #undef SOIL
 #pragma pop_macro("SOIL")
 #undef SOUND
@@ -264,6 +274,8 @@
 #pragma pop_macro("U")
 #undef UNDOS
 #pragma pop_macro("UNDOS")
+#undef USER_
+#pragma pop_macro("USER_")
 #undef VARIE
 #pragma pop_macro("VARIE")
 #undef VOICES
@@ -374,6 +386,8 @@
 #pragma pop_macro("echo_")
 #undef echo_page
 #pragma pop_macro("echo_page")
+#undef editing
+#pragma pop_macro("editing")
 #undef eight
 #pragma pop_macro("eight")
 #undef enc
@@ -392,6 +406,8 @@
 #pragma pop_macro("express")
 #undef ext_
 #pragma pop_macro("ext_")
+#undef fam_
+#pragma pop_macro("fam_")
 #undef fb
 #pragma pop_macro("fb")
 #undef fdbk
@@ -566,6 +582,8 @@
 #pragma pop_macro("note")
 #undef note_in
 #pragma pop_macro("note_in")
+#undef notes_
+#pragma pop_macro("notes_")
 #undef now
 #pragma pop_macro("now")
 #undef now_t
@@ -698,6 +716,8 @@
 #pragma pop_macro("scale")
 #undef scale_page
 #pragma pop_macro("scale_page")
+#undef scale_to
+#pragma pop_macro("scale_to")
 #undef scatter
 #pragma pop_macro("scatter")
 #undef see
@@ -816,6 +836,8 @@
 #pragma pop_macro("un_t")
 #undef undo
 #pragma pop_macro("undo")
+#undef user
+#pragma pop_macro("user")
 #undef v
 #pragma pop_macro("v")
 #undef voice_t

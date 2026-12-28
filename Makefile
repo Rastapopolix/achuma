@@ -10,6 +10,7 @@ test: all
 	node tests/ui.mjs
 	node tests/breed.mjs
 	node tests/midi.mjs
+	node tests/scales.mjs
 screens: $(WASM)
 	rm -f build/*.raw; node tests/ui.mjs build && python3 tests/png.py build
 .PHONY: screens

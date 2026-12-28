@@ -79,12 +79,27 @@
 #pragma push_macro("F")
 #undef F
 #define F ac_F
+#pragma push_macro("FAMS")
+#undef FAMS
+#define FAMS ac_FAMS
 #pragma push_macro("FONT")
 #undef FONT
 #define FONT ac_FONT
 #pragma push_macro("FOUND")
 #undef FOUND
 #define FOUND ac_FOUND
+#pragma push_macro("F_ALL")
+#undef F_ALL
+#define F_ALL ac_F_ALL
+#pragma push_macro("F_JAPAN")
+#undef F_JAPAN
+#define F_JAPAN ac_F_JAPAN
+#pragma push_macro("F_USER")
+#undef F_USER
+#define F_USER ac_F_USER
+#pragma push_macro("F_WEST")
+#undef F_WEST
+#define F_WEST ac_F_WEST
 #pragma push_macro("GROWN")
 #undef GROWN
 #define GROWN ac_GROWN
@@ -173,6 +188,9 @@
 #pragma push_macro("N9")
 #undef N9
 #define N9 ac_N9
+#pragma push_macro("ORDER")
+#undef ORDER
+#define ORDER ac_ORDER
 #pragma push_macro("O_BOTH")
 #undef O_BOTH
 #define O_BOTH ac_O_BOTH
@@ -260,9 +278,9 @@
 #pragma push_macro("SC")
 #undef SC
 #define SC ac_SC
-#pragma push_macro("SCN")
-#undef SCN
-#define SCN ac_SCN
+#pragma push_macro("SCALES")
+#undef SCALES
+#define SCALES ac_SCALES
 #pragma push_macro("SEAM")
 #undef SEAM
 #pragma push_macro("SHAPE")
@@ -275,9 +293,6 @@
 #pragma push_macro("SLOTS")
 #undef SLOTS
 #define SLOTS ac_SLOTS
-#pragma push_macro("SN")
-#undef SN
-#define SN ac_SN
 #pragma push_macro("SOIL")
 #undef SOIL
 #define SOIL ac_SOIL
@@ -385,6 +400,9 @@
 #pragma push_macro("UNDOS")
 #undef UNDOS
 #define UNDOS ac_UNDOS
+#pragma push_macro("USER_")
+#undef USER_
+#define USER_ ac_USER_
 #pragma push_macro("VARIE")
 #undef VARIE
 #define VARIE ac_VARIE
@@ -549,6 +567,9 @@
 #pragma push_macro("echo_page")
 #undef echo_page
 #define echo_page ac_echo_page
+#pragma push_macro("editing")
+#undef editing
+#define editing ac_editing
 #pragma push_macro("eight")
 #undef eight
 #define eight ac_eight
@@ -576,6 +597,9 @@
 #pragma push_macro("ext_")
 #undef ext_
 #define ext_ ac_ext_
+#pragma push_macro("fam_")
+#undef fam_
+#define fam_ ac_fam_
 #pragma push_macro("fb")
 #undef fb
 #define fb ac_fb
@@ -837,6 +861,9 @@
 #pragma push_macro("note_in")
 #undef note_in
 #define note_in ac_note_in
+#pragma push_macro("notes_")
+#undef notes_
+#define notes_ ac_notes_
 #pragma push_macro("now")
 #undef now
 #define now ac_now
@@ -1035,6 +1062,9 @@
 #pragma push_macro("scale_page")
 #undef scale_page
 #define scale_page ac_scale_page
+#pragma push_macro("scale_to")
+#undef scale_to
+#define scale_to ac_scale_to
 #pragma push_macro("scatter")
 #undef scatter
 #define scatter ac_scatter
@@ -1212,6 +1242,9 @@
 #pragma push_macro("undo")
 #undef undo
 #define undo ac_undo
+#pragma push_macro("user")
+#undef user
+#define user ac_user
 #pragma push_macro("v")
 #undef v
 #define v ac_v
