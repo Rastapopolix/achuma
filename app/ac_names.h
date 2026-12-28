@@ -778,9 +778,6 @@
 #pragma push_macro("about_mark")
 #undef about_mark
 #define about_mark ac_about_mark
-#pragma push_macro("about_t")
-#undef about_t
-#define about_t ac_about_t
 #pragma push_macro("about_words")
 #undef about_words
 #define about_words ac_about_words
