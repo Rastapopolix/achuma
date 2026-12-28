@@ -4,7 +4,7 @@
  *     HOME  the four players: SELECT the tempo, OCT- OCT+ the octave
  *     EDIT  PLNT TONE, the player's sound     ENV  ENV     FX  ECHO     SEL  SCAL     ARP  OPEN: open pollination
  *     SEQ   CROS TRAY KEPT, breeding          GLO  MIX LAND MIDI
- *   OCT+ tapped goes in: sows, keeps, plays. Held, it is help (help.c). OCT- goes back. REC composts. SAVE tapped keeps the garden (save.c). SAVE + OCT-: undo. SAVE + GLO: day, night.
+ *   OCT+ tapped goes in: sows, keeps, plays. Held, it is help (help.c). OCT- goes back. REC composts. SAVE tapped keeps the garden (save.c). SAVE + OCT-: undo. SAVE + GLO: day, night. SAVE + OCT+: the colours.
  *   HOME goes home when it is let go. Held, it is the settings (menu.c): Tessera's list.
  * Buttons by their bit: 0 FX, 1 SEL, 2 ENV, 3 LFO, 4 EDIT, 5 GLO, 6 HOME, 7 SAVE, 8 ARP, 9 SEQ, 10 PLAY, 11 REC, 12 OCT-, 13 OCT+.
  * On the plant's own knobs 50 is as it grew, and nothing there is inherited. */
@@ -21,7 +21,8 @@ static bed_t S; static AC_POOL bed_t U[UNDOS]; static int un, page_, who, bpm = 
 static const u8 WHITE8[9] = {0, 2, 4, 6, 7, 9, 11, 12, 14};
 static const char *const LONG_[4] = {"PACHANOI", "SCOPULICOLA", "BRIDGESII", "PERUVIANUS"}, *const SHORT_[4] = {"PACH", "SCOP", "BRDG", "PERU"};
 static const char *const KEYN[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
-enum { M_GROUND, M_CLOCK, M_KEYS, M_ABOUT, ROWS };
+enum { M_COLOR, M_GROUND, M_CLOCK, M_KEYS, M_ABOUT, ROWS };
+static int look_; enum { LOOKS_ = 14 };                                   /* the colours (look.c): 0, GARDEN */
 static int menu_, row_, home_, load_ = -1; static float home_t, about_t;  /* the settings: 0 shut, 1 the list, 2-4 ABOUT: the mark, the words, the code. load_: the host's, in % */
 static int fam_;                                                         /* SCALE: the family its knob goes through */
 
@@ -142,7 +143,7 @@ static void open_check(void) { if (!run || !open_) return; int q = (int)opens();
 
 EXPORT(boot) void boot(float r, u32 seed)
 {
-    init(r); stir_ = seed | 1u; for (int i = 0; i < FOUND; i++) founder(i, i); memset(&S, 0, sizeof S); un = 0; grow_ = WHOLE; menu_ = row_ = home_ = 0; open_ = turn_ = mark_ = octu_ = help_ = un_key = 0; for (int p = 0; p < PLAYERS; p++) { memset(pl[p].trim, 0, TRIMS); pl[p].oct = 0; out_[p] = 0; chan_[p] = (u8)p; } clk_out = key_in = 0; S.mum = 2; S.dad = 1; S.nextn = 1; S.on[0] = 1; key = 2; scale = fam_ = 0; user = 0xAB5; tempo((float)bpm); boot_t = 0.f; page_ = PG_HOME; memset(last_, 0, sizeof last_); kc_ = 0; sound();
+    init(r); stir_ = seed | 1u; for (int i = 0; i < FOUND; i++) founder(i, i); memset(&S, 0, sizeof S); un = 0; grow_ = WHOLE; menu_ = row_ = home_ = look_ = 0; open_ = turn_ = mark_ = octu_ = help_ = un_key = 0; for (int p = 0; p < PLAYERS; p++) { memset(pl[p].trim, 0, TRIMS); pl[p].oct = 0; out_[p] = 0; chan_[p] = (u8)p; } clk_out = key_in = 0; S.mum = 2; S.dad = 1; S.nextn = 1; S.on[0] = 1; for (int p = 0; p < PLAYERS; p++) S.slot[p] = (u8)p; key = 2; scale = fam_ = 0; user = 0xAB5; tempo((float)bpm); boot_t = 0.f; page_ = PG_HOME; memset(last_, 0, sizeof last_); kc_ = 0; sound();
 }
 static int trim_of(int p, int k) { return pl[p].trim[k] ? pl[p].trim[k] - 1 : 50; }
 static void trim(int p, int k, int d) { pl[p].trim[k] = (u8)(lim(trim_of(p, k) + d, 0, 100) + 1); if (pl[p].on) { if (pl[p].next) play_soon(p, pl[p].next - 1); else load(p, pl[p].slot); } }
@@ -208,9 +209,10 @@ static void step_(int id, void (*f)(int, int), int a, int b)
     if (id != un_key || un_t <= 0.f) { push(&was); un_key = id; }
     un_t = 1.5f;
 }
+static void look_step(int s); static const char *look_name(void);
 static void row_set(int s)                                               /* a row's value: that way; 0: the next one, or in */
 {
-    if (row_ == M_GROUND) day_ = s ? s > 0 : !day_; else if (row_ == M_CLOCK) clk_out = s ? s > 0 : !clk_out; else if (row_ == M_KEYS) key_in = s ? s > 0 : !key_in;
+    if (row_ == M_COLOR) look_step(s ? s : 1); else if (row_ == M_GROUND) day_ = s ? s > 0 : !day_; else if (row_ == M_CLOCK) clk_out = s ? s > 0 : !clk_out; else if (row_ == M_KEYS) key_in = s ? s > 0 : !key_in;
     else if (s >= 0) { menu_ = 2; about_t = 0.f; }
 }
 static void menu_enc(int e, int d)
@@ -252,7 +254,7 @@ static void btn_(int b, int on)
     if (b == B_SAVE) { if (on) { save_ = 1; save_t = 0.f; } else { if (save_ == 1 && save_t < .8f) save_tap(); save_ = 0; } return; }
     if (!on) return;
     if (menu_ && !save_ && b != B_PLAY) { if (b > B_PLAY) { menu_btn(b); return; } menu_ = 0; }          /* (a page's button goes to its page) */
-    if (save_) { save_ = 2; if (b == B_OCTD) undo(); else if (b == B_GLO) day_ ^= 1; return; }          /* 2: held for something, so letting go says nothing */
+    if (save_) { save_ = 2; if (b == B_OCTD) undo(); else if (b == B_GLO) day_ ^= 1; else if (b == B_OCTU) { look_step(1); told(look_name()); } return; }          /* 2: held for something, so letting go says nothing */
     switch (b) {
     case B_PLAY: go(!run); break;
     case B_REC: compost(); break;
@@ -284,6 +286,7 @@ static void keys_(int k, int on)
 }
 
 /* ---- drawing ---- */
+#include "look.c"
 static void inv(int x, int y, const char *s, int c) { rect(x - 1, y - 1, len(s) * 6 + 1, 9, c); text(x, y, s, INK_BG); }
 static void ring_(int cx, int cy, int at, int c)                          /* at: 0..100 */
 {
@@ -317,7 +320,7 @@ static void frame(const char *l)                                         /* the 
     while (a + n < PAGES && PAGE[a + n].group == g) n++;
     rect(0, 9, SW, 1, INK_G);
     if (page_ != PG_SCALE) for (int p = 0; p < PLAYERS; p++) for (int y = -2; y <= 2; y++)        /* who is chosen; SCALE is all four's */
-        for (int x = -2; x <= 2; x++) { int q = x * x + y * y; if (q < 6 && (p == who || q > 2)) dot(99 + 6 * p + x, 4 + y, INK_G); }
+        for (int x = -2; x <= 2; x++) { int q = x * x + y * y; if (q < 6 && (p == who || q > 2)) dot(99 + 6 * p + x, 4 + y, label_ink(p)); }
     if (say_t > 0.f) inv(2, 1, say_, INK_W);
     else {
         text(1, 1, l, INK_G);
@@ -339,7 +342,7 @@ static int beat_of(void) { return run && step ? (int)(step - 1) : -1; }
 static const char *name_(int s) { static char h[12]; if (s < FOUND) return LONG_[s]; if (s >= WILD0) return "SEEDLING"; tn_ = 0; ts_("NO. "); tv_(S.num[s - KEPT0]); for (int i = 0; i <= tn_; i++) h[i] = tb[i]; return h; }
 static void player(int p, int cy, float R)                               /* one of the four, in its own column */
 {
-    if (S.on[p]) draw_plant(15 + 30 * p, cy, R, &plants[pl[p].on ? pl[p].slot : S.slot[p]], pl[p].on ? beat_of() : -1, INK_G); else text(7 + 30 * p, cy - 3, "OFF", INK_G | D75);
+    if (S.on[p]) draw_plant(15 + 30 * p, cy, R, &plants[pl[p].on ? pl[p].slot : S.slot[p]], pl[p].on ? beat_of() : -1, plant_ink(p, run && pl[p].on)); else text(7 + 30 * p, cy - 3, "OFF", INK_G | D75);
 }
 static const char *const P_[4] = {"P1", "P2", "P3", "P4"};
 static void home_page(void)
@@ -352,8 +355,8 @@ static void home_page(void)
     for (int p = 0; p < PLAYERS; p++) {
         int x = 30 * p, o = pl[p].oct, s = S.slot[p]; if (p == who) { rect(x, 10, 1, 62, INK_G); rect(x + 29, 10, 1, 62, INK_G); rect(x, 71, 30, 1, INK_G); }
         const char *n = !S.on[p] ? "" : s >= WILD0 ? "SEED" : s < FOUND ? SHORT_[s] : 0; if (!n) { tn_ = 0; ts_("N"); tv_(S.num[s - KEPT0]); for (int i = 0; i <= tn_; i++) b_[p][i] = tb[i]; n = b_[p]; }
-        text(x + 15 - (len(n) * 6 - 1) / 2, 13, n, INK_G); player(p, 40, 10.f);
-        inv(x + 4, 61, P_[p], S.on[p] ? INK_G : INK_G | D45); if (o) { static const char *const O_[5] = {"-2", "-1", "", "+1", "+2"}; text(x + 17, 61, O_[o + 2], INK_G); }
+        text(x + 15 - (len(n) * 6 - 1) / 2, 13, n, label_ink(p)); player(p, 40, 10.f);
+        inv(x + 4, 61, P_[p], label_ink(p) | (S.on[p] ? 0 : D45)); if (o) { static const char *const O_[5] = {"-2", "-1", "", "+1", "+2"}; text(x + 17, 61, O_[o + 2], label_ink(p)); }
     }
     for (int x = 0; x < SW; x += 2) dot(x, 74, INK_G | D45);
     static const char *const L_[4] = {"LEVEL", "TONE", "DECAY", "ECHO"}; dy_ = 66; for (int k = 0; k < 4; k++) dial(k, L_[k], trim_of(who, KNOBS[0][k])); dy_ = 0;
@@ -361,7 +364,7 @@ static void home_page(void)
 static void plant_page(void)
 {
     int s = S.slot[who]; frame(S.on[who] ? name_(s) : "OFF");
-    if (S.on[who]) draw_plant(60, 59, 29.f, &plants[pl[who].on ? pl[who].slot : s], pl[who].on ? beat_of() : -1, INK_G); else text(24, 56, "TURN PRESETS", INK_G | D75);
+    if (S.on[who]) draw_plant(60, 59, 29.f, &plants[pl[who].on ? pl[who].slot : s], pl[who].on ? beat_of() : -1, plant_ink(who, run && pl[who].on)); else text(24, 56, "TURN PRESETS", INK_G | D75);
     corner(0, "LEVEL"); corner(1, "TONE"); corner(2, "DECAY"); corner(3, "ECHO");
 }
 static void line_(int x, int y, int *was, int c) { int a = *was < 0 ? y : *was, b = y; if (a > b) { int t = a; a = b; b = t; } rect(x, a, 1, b - a + 1, c); *was = y; }
@@ -393,7 +396,7 @@ static void scale_page(void)                                             /* an o
     text(60 - (len(n) * 6 - 1) / 2, 54, n, INK_G); text(60 - (len(h) * 6 - 1) / 2, 100, h, INK_G | D75);
     for (int i = 0; i < 12; i++) { int in = (int)(notes_() >> i & 1u), q = in ? 29 : 10, c = i ? INK_G : INK_W; rect(6 + 9 * i, 95 - q, 8, q, in ? c : INK_G | D45); if (!in) rect(7 + 9 * i, 96 - q, 6, q - 2, INK_BG); }
 }
-static void four(void) { for (int p = 0; p < PLAYERS; p++) { player(p, 74, 10.f); if (p == who) inv(10 + 30 * p, 96, P_[p], INK_W); else text(10 + 30 * p, 96, P_[p], S.on[p] ? INK_G : INK_G | D45); } }
+static void four(void) { for (int p = 0; p < PLAYERS; p++) { player(p, 74, 10.f); if (p == who) inv(10 + 30 * p, 96, P_[p], INK_W); else text(10 + 30 * p, 96, P_[p], label_ink(p) | (S.on[p] ? 0 : D45)); } }
 static void open_page(void)
 {
     static const char *const B_[4] = {"OFF", "4", "8", "16"}; frame("OPEN"); list(0, "BARS", B_[open_]); dial(1, "MUT", mut); int w = S.on[who] && S.slot[who] >= WILD0;
@@ -405,7 +408,7 @@ static void midi_page(void)                                              /* the 
     static const char *const O_[3] = {"FM-1", "BOTH", "MIDI"}; static char c_[4][8];
     frame("MIDI"); list(0, "OUT", O_[out_[who]]); list(1, "CHAN", num_(0, "", chan_[who] + 1)); hint(14, "CLOCK, KEY"); hint(25, "ARE IN"); hint(36, "HOME, HELD"); dots_();
     for (int p = 0; p < PLAYERS; p++) {
-        int x = 4 + 30 * p, c = S.on[p] ? INK_G : INK_G | D60; if (p == who) inv(x, 57, P_[p], INK_W); else text(x, 57, P_[p], c);
+        int x = 4 + 30 * p, c = label_ink(p) | (S.on[p] ? 0 : D60); if (p == who) inv(x, 57, P_[p], INK_W); else text(x, 57, P_[p], c);
         text(x, 69, O_[out_[p]], c); tn_ = 0; ts_("CH"); tv_(chan_[p] + 1); for (int i = 0; i <= tn_; i++) c_[p][i] = tb[i]; text(x, 80, out_[p] ? c_[p] : "-", c);
     }
     text(4, 97, ext_ ? "FOLLOWS A CLOCK IN" : clk_out ? "SENDS ITS CLOCK" : "NO CLOCK IN OR OUT", ext_ ? INK_W : INK_G | D75);
@@ -414,13 +417,13 @@ static void mix_page(void) { frame("MIX"); for (int p = 0; p < PLAYERS; p++) dia
 static void cross_page(void)
 {
     frame("CROSS"); list(0, "MOTH", name4(0, S.mum)); list(1, "FATH", name4(1, S.dad)); dial(2, "MUT", mut); list(3, "SOW", "OCT+"); dots_();
-    held_ = S.held; draw_plant(30, 80, 18.f, &plants[S.mum], -1, INK_G); held_ = 0; draw_plant(90, 80, 18.f, &plants[S.dad], -1, INK_G);
+    held_ = S.held; draw_plant(30, 80, 18.f, &plants[S.mum], -1, plant_ink(who, 0)); held_ = 0; draw_plant(90, 80, 18.f, &plants[S.dad], -1, plant_ink(who, 0));
     for (int k = -3; k <= 3; k++) { dot(60 + k, 80 + k, INK_G); dot(60 + k, 80 - k, INK_G); }
 }
 static void eight(int k, int s, const char *n, int on, int line, int gone) /* one of eight on a page: its number at its left foot */
 {
     int x = 17 + 30 * (k & 3), y = 65 + 29 * (k >> 2), w = len(n) * 6 - 1, nx = 30 * (k & 3) + 1;
-    if (gone) text(x - 2, y - 3, "-", INK_G | D75); else draw_plant(x, y, 8.5f, &plants[s], on ? beat_of() : -1, INK_G);
+    if (gone) text(x - 2, y - 3, "-", INK_G | D75); else draw_plant(x, y, 8.5f, &plants[s], on ? beat_of() : -1, plant_ink(who, on && run));
     rect(nx - 1, y + 4, w + 2, 10, INK_BG); if (on) inv(nx, y + 6, n, INK_W); else text(nx, y + 6, n, INK_G | (line ? 0 : D75)); if (line) rect(nx, y + 14, w, 1, INK_G);
 }
 static const char *const N9[10] = {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9"};
@@ -464,6 +467,7 @@ static void stand(float grow, float bloom, int all, int dim)            /* the f
         const plant_t *p = &plants[id[k]]; look_t l; express(p, &l); int fo = id[k] < FOUND, wd = place(id[k]), mid = at_ + wd / 2; at_ += wd;
         int x = fo ? FX[id[k]] : 60 + (mid - all_w / 2) * 112 / (all_w < 76 ? 76 : all_w), b = gy - 4 + (fo ? FB[id[k]] : 17 + k * 7 % 9), w = fo ? FW[id[k]] : 6 + lim(l.sound[S_BODY], 0, 125) / 10, h = fo ? FH[id[k]] : l.kind & CREST ? 38 + l.ribs : 10 + l.ribs * 7;
         float f = grow * 2.2f - 1.2f * (float)k / (float)(n > 4 ? n - 1 : 3); f = f < 0.f ? 0.f : f > 1.f ? 1.f : f; f = 1.f - (1.f - f) * (1.f - f) * (1.f - f);
+        stem_ = fo ? INK_P + id[k] : INK_NO; if (!all) for (int q = PLAYERS - 1; q >= 0; q--) if (S.on[q] && S.slot[q] == id[k]) stem_ = INK_P + q;       /* whose it is; a species nobody has, its own */
         column(x, b, h, w, p, f, dim);
         int on = 0; for (int q = 0; q < PLAYERS; q++) on |= run && pl[q].on && pl[q].slot == id[k];
         if (bloom > 0.f && !(l.kind & CREST) && (all == 2 || (all == 1 ? k == 1 : on))) {
@@ -504,16 +508,16 @@ static void boot_page(void) { land_back(.15f + .6f * ramp(0.f, 1.5f), (int)(30.f
 static void clear_(void) { memset(fb, 0, sizeof fb); memset(pool, 0, sizeof pool); txn = pooln = 0; }
 EXPORT(draw) u8 *draw(float dt)
 {
-    now_t += dt; if (hot_t > 0.f) hot_t -= dt; if (say_t > 0.f) say_t -= dt; if (un_t > 0.f) un_t -= dt; if (octu_) octu_t += dt; if (save_) save_t += dt; about_t += dt; if (home_ && (home_t += dt) >= .4f) { home_ = 0; if (menu_) menu_shut(); else { menu_ = 1; row_ = 0; } } if (sv_ask > 0.f) sv_ask -= dt; sv_quiet = run ? 0.f : sv_quiet + dt; clear_(); if (ext_) bpm = lim(rnd0(rate * 15.f / spb), 40, 200); open_check();
+    now_t += dt; if (hot_t > 0.f) hot_t -= dt; if (say_t > 0.f) say_t -= dt; if (un_t > 0.f) un_t -= dt; if (octu_) octu_t += dt; if (save_) save_t += dt; about_t += dt; if (home_ && (home_t += dt) >= .4f) { home_ = 0; if (menu_) menu_shut(); else { menu_ = 1; row_ = 0; } } if (sv_ask > 0.f) sv_ask -= dt; sv_quiet = run ? 0.f : sv_quiet + dt; clear_(); col_day = day_; col_who = -1; if (ext_) bpm = lim(rnd0(rate * 15.f / spb), 40, 200); open_check();
     if (boot_t < 2.2f) { boot_t += dt; boot_page(); return fb; }
     if (sv_ask > 0.f) { card_page(H_ASK, "SAVE", "SAVE: REPLACE IT"); return fb; }
     if (octu_ && (help_ || octu_t >= .4f)) { help_page(help_); return fb; }
     if (menu_) { menu_page(); return fb; }
-    static void (*const DRAW[PAGES])(void) = {home_page, plant_page, tone_page, env_page, echo_page, scale_page, open_page, cross_page, tray_page, kept_page, mix_page, land_page, midi_page}; DRAW[page_]();
+    static void (*const DRAW[PAGES])(void) = {home_page, plant_page, tone_page, env_page, echo_page, scale_page, open_page, cross_page, tray_page, kept_page, mix_page, land_page, midi_page}; if (page_ != PG_ECHO && page_ != PG_SCALE && page_ != PG_OPEN && page_ != PG_MIX && page_ != PG_LAND) col_who = who; DRAW[page_]();
     return fb;
 }
 /* the install page's picture: how much is written, 0..1; failed: it fades and stops; at 1 all four flower (bloom 0..1) */
-EXPORT(install) u8 *install(float done, float bloom, int failed, int day) { clear_(); land_back(.05f + .85f * done, failed ? 0 : 30, day, 0, failed ? D45 : 0, 0, 0); shut_ = day; stand(.12f + .88f * done, bloom, 2, failed ? D45 : 0); return fb; }
+EXPORT(install) u8 *install(float done, float bloom, int failed, int day) { clear_(); col_day = day; col_who = -1; land_back(.05f + .85f * done, failed ? 0 : 30, day, 0, failed ? D45 : 0, 0, 0); shut_ = day; stand(.12f + .88f * done, bloom, 2, failed ? D45 : 0); return fb; }
 EXPORT(is_day) int is_day(void) { return day_; }
 EXPORT(set_day) void set_day(int d) { day_ = d; }
 EXPORT(page_now) int page_now(void) { return page_; }

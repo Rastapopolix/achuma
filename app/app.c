@@ -107,22 +107,18 @@ static uint32_t aca_master = 1024u;
 static volatile uint8_t aca_hush;                       /* 1: the garden is being put in place, and the sound keeps off it */
 static void aca_garden(void);                           /* the sector, the backup (after the flash driver) */
 static int aca_open(void);
-static uint16_t aca_ink[2][64];                         /* night, day: an ink (bits 0-2) at a strength (3-5), as the page's */
+static uint16_t aca_ink[128];                            /* what each byte of the screen is now, for the panel */
 static void aca_inks(void)
 {
-    static const uint8_t INK[2][6][3] = {{{0, 0, 0}, {96, 255, 128}, {255, 208, 32}, {136, 192, 255}, {255, 88, 176}, {240, 240, 240}},
-                                         {{236, 232, 220}, {16, 84, 34}, {100, 60, 8}, {30, 50, 140}, {140, 16, 46}, {34, 34, 34}}};
-    static const uint8_t SHADE[2][5] = {{100, 75, 60, 45, 30}, {100, 85, 65, 50, 35}};
-    uint32_t d, i, k;
-    for (d = 0; d < 2u; d++)
-        for (i = 0; i < 64u; i++) {
-            const uint32_t q = i & 7u, s = SHADE[d][(i >> 3) < 5u ? i >> 3 : 4u];
-            uint32_t c[3];
-            for (k = 0; k < 3u; k++) c[k] = (INK[d][q < 6u ? q : 0][k] * s + INK[d][0][k] * (100u - s) + 50u) / 100u;
-            aca_ink[d][i] = swap16((uint16_t)((c[0] >> 3) << 11 | (c[1] >> 2) << 5 | c[2] >> 3));
-        }
+    static uint32_t rev;
+    const uint32_t now = ac_colours_rev();
+    const uint8_t *c = ac_colours();
+    uint32_t i;
+    if (now == rev) return;
+    rev = now;
+    for (i = 0; i < 128u; i++, c += 3) aca_ink[i] = swap16((uint16_t)((c[0] >> 3) << 11 | (c[1] >> 2) << 5 | c[2] >> 3));
 }
-static void app_boot_settings(void) { ux.bg = 0; ux.theme = ux.text = ux.ink = 0x67F0u; aca_inks(); }
+static void app_boot_settings(void) { ux.bg = 0; ux.theme = ux.text = ux.ink = 0x67F0u; }
 static void app_boot_clock(uint32_t mhz) { (void)mhz; }
 static void app_boot_splash(void) { lcd_fill(0, 0, 240, 240, 0); }
 extern uint8_t _resource_start[], _resource_end[];      /* the platform's free memory (app.ld): 139 KB at least, for the echo */
@@ -160,14 +156,15 @@ static void app_redraw(void) { gfx_forget(); }
 /* the screen: 120 x 120 bytes to two strips of 240 x 120, 2 x 2 each */
 static void aca_blit(const uint8_t *fb)
 {
-    const uint16_t *pal = aca_ink[ac_is_day() ? 1 : 0];
+    const uint16_t *pal = aca_ink;
     uint32_t x, y, s;
+    aca_inks();
     for (s = 0; s < 2u; s++) {
         cv_begin(240, 120, 0);
         for (y = 0; y < 60u; y++) {
             const uint8_t *src = fb + (s * 60u + y) * 120u;
             uint16_t *d = cv_px + y * 480u;
-            for (x = 0; x < 120u; x++) d[2u * x] = d[2u * x + 1u] = d[240u + 2u * x] = d[241u + 2u * x] = pal[src[x] & 63u];
+            for (x = 0; x < 120u; x++) d[2u * x] = d[2u * x + 1u] = d[240u + 2u * x] = d[241u + 2u * x] = pal[src[x] & 127u];
         }
         cv_blit(0, s * 120u);
     }

@@ -34,7 +34,7 @@ static int says(const char *s) { return ac_say_t > 0 && !strcmp(ac_say_, s); }
 static void grow(int n)
 {
     int i; tap(SEQ_); for (i = 0; i < n; i++) { enc(6, i & 1 ? 1 : -1); tap(OU_); tap(OU_); ac_page_to(ac_PG_CROSS); }
-    enc(1, 1); tap(HOME_); enc(6, 1); enc(6, 1); enc(2, 7); enc(3, -9); enc(1, 1); enc(6, 1); enc(0, 11); ac_page_to(ac_PG_MIDI); enc(2, 1); enc(3, 6); tap(HOME_); hold(HOME_); wait_(600); let(HOME_); enc(2, 1); enc(3, 1); enc(2, 1); enc(3, 1); tap(HOME_); hold(SAVE_); tap(GLO_); let(SAVE_); tap(OU_); wait_(200);
+    enc(1, 1); tap(HOME_); enc(6, 1); enc(6, 1); enc(2, 7); enc(3, -9); enc(1, 1); enc(6, 1); enc(0, 11); ac_page_to(ac_PG_MIDI); enc(2, 1); enc(3, 6); tap(HOME_); hold(HOME_); wait_(600); let(HOME_); enc(3, -1); enc(2, 1); enc(2, 1); enc(3, 1); enc(2, 1); enc(3, 1); tap(HOME_); hold(SAVE_); tap(GLO_); let(SAVE_); tap(OU_); wait_(200);
 }
 static void look(unsigned char *to) { unsigned i; static unsigned char keep_[3840]; memcpy(keep_, ac_sv_im, 3840); ac_garden_out(); memcpy(to, ac_sv_im, 3840); for (i = 4; i < 12; i++) to[i] = 0; memcpy(ac_sv_im, keep_, 3840); }          /* (but its count and its CRC) */
 static int same(void) { static unsigned char b[3840]; look(b); return !memcmp(b, C->img, 3840); }
@@ -63,7 +63,7 @@ int main(void)
     memset((void *)0x10000, 0xFF, 0x200000); C = mmap(0, sizeof *C, 3, MAP_SHARED | MAP_ANONYMOUS, -1, 0); memset(C->nor, 0xFF, sizeof C->nor);
 
     BOOT(ok("an empty chip: nothing kept, and nothing written", !ac_S.count && !C->erases); grow(3); ok("three kept", ac_S.count == 3 && ac_S.on[1] && ac_day_); look(C->img); C->erases = 0; hold(SAVE_); let(SAVE_); wait_(200); ok("SAVE, stopped: written at once, and it says so", C->erases == 1 && says("SAVED")); shot("saved"));
-    BOOT(ok("power off and on: the same garden", same() && ac_S.count == 3); ok("  by day, as it was", ac_is_day()); tap(PLAY_); wait_(2000); tap(PLAY_); hold(SAVE_); tap(OD_); let(SAVE_); ok("  undo starts afresh", says("NOTHING TO UNDO")); shot("back"));
+    BOOT(ok("power off and on: the same garden", same() && ac_S.count == 3); ok("  by day, as it was, in its colours", ac_is_day() && ac_look_now() == ac_L_NEON); tap(PLAY_); wait_(2000); tap(PLAY_); hold(SAVE_); tap(OD_); let(SAVE_); ok("  undo starts afresh", says("NOTHING TO UNDO")); shot("back"));
     BOOT(C->erases = 0; tap(PLAY_); enc(3, 5); tap(SAVE_); ok("SAVE while playing: it waits", says("SAVES ON STOP")); look(C->img); wait_(4000); enc(3, 20); wait_(400); ok("  and writes nothing", !C->erases); tap(PLAY_); wait_(800); ok("  nor just after the stop", !C->erases); wait_(1500); ok("  then it does", C->erases == 1 && says("SAVED")));
     BOOT(ok("what was saved is what there was when SAVE was pressed", same()));
     BOOT(C->erases = 0; hold(SAVE_); wait_(1500); let(SAVE_); wait_(200); hold(SAVE_); tap(OD_); let(SAVE_); wait_(200); hold(SAVE_); tap(GLO_); let(SAVE_); wait_(2000); ok("held long, or with a button: no save", !C->erases));

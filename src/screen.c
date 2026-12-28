@@ -1,7 +1,9 @@
 /* The screen: 120 x 120 dots, a byte each: an ink (bits 0-2) and how strong it is (bits 3-5). The host has the colours, so night and
- * day are the same drawing. Part of achuma.c's unit. No libm: angles come from the sine table, in turns. */
+ * day are the same drawing (look.c says which). Part of achuma.c's unit. No libm: angles come from the sine table, in turns. */
 #include "font.h"
-enum { SW = 120, INK_BG = 0, INK_G, INK_M, INK_F, INK_X, INK_W, D75 = 8, D60 = 16, D45 = 24, D30 = 32 };
+/* the ground; the words and lines; a flower's eye; (not used); its bud; what is chosen or sounds; its green; the sun. With bit 6, plants: P1 to P4's,
+ * nobody's, and in one ink one that plays */
+enum { SW = 120, INK_BG = 0, INK_G, INK_M, INK_X = 4, INK_W, INK_L, INK_S, D75 = 8, D60 = 16, D45 = 24, D30 = 32, INK_P = 64, INK_NO = 68, INK_NOW };
 enum { PG_HOME, PG_PLANT, PG_TONE, PG_ENV, PG_ECHO, PG_SCALE, PG_OPEN, PG_CROSS, PG_TRAY, PG_KEPT, PG_MIX, PG_LAND, PG_MIDI, PAGES };
 static u8 fb[SW * SW];
 static float trn(float t) { t -= (float)(int)t; if (t < 0.f) t += 1.f; return sine[(int)(t * (float)TAB)]; }      /* sine of t turns */
