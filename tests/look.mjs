@@ -3,7 +3,7 @@
 import fs from 'fs';import assert from 'assert';const O=process.argv[2];
 const {instance:{exports:e}}=await WebAssembly.instantiate(fs.readFileSync(new URL('../build/achuma.wasm',import.meta.url)));
 const press=(b,save)=>{if(save)e.btn(7,1);e.btn(b,1);e.btn(b,0);if(save)e.btn(7,0);e.draw(.05)},turn=(k,n)=>{for(let i=0;i<Math.abs(n);i++)e.enc(k,Math.sign(n))},wait=s=>{for(let k=0;k<s*20;k++)e.draw(.05)};
-const G=[6,4,4,2,0,1,8,9,9,9,5,5,5],HOME=0,TRAY=8,LAND=11,go=p=>{for(let n=0;e.page_now()!==p;n++){assert(n<4);press(G[p])}};
+const G=[6,4,4,2,0,1,8,9,9,9,5,5,5,3],HOME=0,TRAY=8,LAND=11,go=p=>{for(let n=0;e.page_now()!==p;n++){assert(n<4);press(G[p])}};
 const scr=()=>{const p=e.draw(0),f=new Uint8Array(e.memory.buffer).slice(p,p+14400),c=new Uint8Array(e.memory.buffer).slice(e.colours(),e.colours()+384);return{f,at:i=>[...c.subarray(f[i]*3,f[i]*3+3)],c}};
 const words=()=>{e.draw(0);const p=e.lint_text(),m=new Uint8Array(e.memory.buffer);let c='';for(let i=0;i<60;i++)c+=m[p+i]?String.fromCharCode(m[p+i]):'|';return c.split('|')[0]};
 const NAMES=['GARDEN','GREEN','YELLOW','WHITE','BLUE','RED','ORANGE','PINK','HOT PINK','LILAC','MOSAIC','SUNSET','OCEAN','NEON'],DAY=['GARDEN','GREEN','YELLOW','BLACK','BLUE','PINK','LILAC','MOSAIC','SUNSET','OCEAN','NEON'];
@@ -17,9 +17,9 @@ go(7);turn(3,-9);turn(3,1);turn(4,-9);turn(4,2);press(13);press(13);press(10);fo
 let n=0;const shot=w=>{if(!O)return;const s=scr();fs.writeFileSync(`${O}/${String(n++).padStart(3,'0')}-${w}.raw`,Buffer.concat([s.f,s.c]))};
 // one ink: every colour on the screen lies between the ground and it
 for(const day of[0,1]){e.set_day(day);const bg=day?[236,232,220]:[0,0,0];
- for(let l=0;l<14;l++){e.set_look(l);for(let p=0;p<16;p++){if(p<13)go(p);else{go(p-13?LAND:HOME);e.btn(6,1);wait(.5);e.btn(6,0);if(p===15){turn(3,9);press(13);wait(4)}}
+ for(let l=0;l<14;l++){e.set_look(l);for(let p=0;p<17;p++){if(p<14)go(p);else{go(p-14?LAND:HOME);e.btn(6,1);wait(.5);e.btn(6,0);if(p===16){turn(3,9);press(13);wait(4)}}
   const s=scr();assert.deepEqual(s.at([...s.f].indexOf(0)),bg);if(l>0&&l<10){const ink=[...s.c.subarray(3,6)],d=ink.map((v,i)=>v-bg[i]),q=d.indexOf(d.reduce((a,b)=>Math.abs(b)>Math.abs(a)?b:a));for(const v of new Set(s.f)){const c=[...s.c.subarray(v*3,v*3+3)],t=(c[q]-bg[q])/d[q];assert(t>=0&&t<=1.001);c.forEach((x,i)=>assert(Math.abs(x-bg[i]-t*d[i])<=1.01,`${NAMES[l]} page ${p}: byte ${v} is ${c}`))}}
-  if([HOME,TRAY,LAND,14].includes(p))shot(`${NAMES[l]}-${day}-${p}`);if(p>12){press(12);press(12);assert.equal(e.menu_now(),0)}}}}
+  if([HOME,TRAY,LAND,15].includes(p))shot(`${NAMES[l]}-${day}-${p}`);if(p>13){press(12);press(12);assert.equal(e.menu_now(),0)}}}}
 e.set_day(0);
 // GARDEN: plants green, words white. A set: the dots are the players' four, and P4's peruvianus is blue
 const plants=s=>new Set([...s.f.keys()].filter(i=>s.f[i]&64&&!(s.f[i]>>3&7)).map(i=>s.at(i).join()));e.set_look(0);for(const p of[HOME,7,TRAY,LAND]){go(p);assert.deepEqual([...plants(scr())],['96,255,128'],'page '+p)}assert.deepEqual(scr().at(9*120),[240,240,240]);

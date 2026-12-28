@@ -44,7 +44,7 @@ const wake = () => {
     sp.connect(gain); gain.connect(ac.destination); window._sp = sp; }
   if (ac.state !== "running") ac.resume().catch(() => {});
 };
-const fm = fm1($("fm"), { screen: "The FM-1's screen", names: { btn: ["THE ECHO", "KEY AND SCALE", "ENVELOPE", "NOT USED", "THE PLANT AND ITS TONE", "MIX, LANDSCAPE, WHERE THEY PLAY", "THE FOUR PLAYERS. HOLD FOR THE SETTINGS", "SAVES THE GARDEN. HOLD: OCT- UNDOES, GLO IS DAY OR NIGHT, OCT+ THE COLORS", "OPEN POLLINATION", "CROSS, TRAY, KEPT", "", "COMPOST", "BACK, OR OCTAVE DOWN", "SOW, KEEP, PLAY, OR OCTAVE UP. HOLD FOR HELP"], key: keyNames, knob: ["THE PAGES, OR ON HOME THE TEMPO", "THE PLAYER", "PLANT, MOTHER OR SEEDLING"] },
+const fm = fm1($("fm"), { screen: "The FM-1's screen", names: { btn: ["THE ECHO", "KEY AND SCALE", "ENVELOPE", "LFO", "THE PLANT AND ITS TONE", "MIX, LANDSCAPE, WHERE THEY PLAY", "THE FOUR PLAYERS. HOLD FOR THE SETTINGS", "SAVES THE GARDEN. HOLD: OCT- UNDOES, GLO IS DAY OR NIGHT, OCT+ THE COLORS", "OPEN POLLINATION", "CROSS, TRAY, KEPT", "", "COMPOST", "BACK, OR OCTAVE DOWN", "SOW, KEEP, PLAY, OR OCTAVE UP. HOLD FOR HELP"], key: keyNames, knob: ["THE PAGES, OR ON HOME THE TEMPO", "THE PLAYER", "PLANT, MOTHER OR SEEDLING"] },
   start: () => wake(), button: (b, d) => { wake(); x.btn(b, d); }, key: (k, d) => { wake(); x.key_(k, d); }, turn: (i, d) => { wake(); x.enc(i, d); }, master: (v) => { vol = v * v * 1.5; if (gain) gain.gain.value = vol; } });
 const cv = fm.canvas; cv.width = cv.height = 120; const g = cv.getContext("2d"), im = g.createImageData(120, 120);
 $("theme").onclick = () => { if (x) x.set_day(x.is_day() ? 0 : 1); };

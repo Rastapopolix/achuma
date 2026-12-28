@@ -2,7 +2,7 @@
  *   A button opens its group on the page last used there; again, the next one, and after the last the first. SELECT turns the group's pages and stops at the
  *   ends. ALGORITHM is the player, on every page. PRESETS is the plant: the player's, or on SEQ's pages the mother, the seedling or the kept one.
  *     HOME  the four players: SELECT the tempo, OCT- OCT+ the octave
- *     EDIT  PLNT TONE, the player's sound     ENV  ENV     FX  ECHO     SEL  SCAL     ARP  OPEN: open pollination
+ *     EDIT  PLNT TONE, the player's sound     ENV  ENV     LFO  LFO     FX  ECHO     SEL  SCAL     ARP  OPEN: open pollination
  *     SEQ   CROS TRAY KEPT, breeding          GLO  MIX LAND OUT
  *   OCT+ tapped goes in: sows, keeps, plays. Held, it is help (help.c). OCT- goes back. REC composts. SAVE tapped keeps the garden (save.c). SAVE + OCT-: undo. SAVE + GLO: day, night. SAVE + OCT+: the colours.
  *   HOME goes home when it is let go. Held, it is the settings (menu.c): Tessera's list.
@@ -11,11 +11,11 @@
 enum { B_FX, B_SEL, B_ENV, B_LFO, B_EDIT, B_GLO, B_HOME, B_SAVE, B_ARP, B_SEQ, B_PLAY, B_REC, B_OCTD, B_OCTU };
 static const struct { const char *title, *tab; u8 group; } PAGE[PAGES] = {
     {"HOME", "HOME", B_HOME}, {"PLANT", "PLNT", B_EDIT}, {"TONE", "TONE", B_EDIT}, {"ENV", "ENV", B_ENV}, {"ECHO", "ECHO", B_FX}, {"SCALE", "SCAL", B_SEL},
-    {"OPEN", "OPEN", B_ARP}, {"CROSS", "CROS", B_SEQ}, {"TRAY", "TRAY", B_SEQ}, {"KEPT", "KEPT", B_SEQ}, {"MIX", "MIX", B_GLO}, {"LANDSCAPE", "LAND", B_GLO}, {"OUT", "OUT", B_GLO}};
+    {"OPEN", "OPEN", B_ARP}, {"CROSS", "CROS", B_SEQ}, {"TRAY", "TRAY", B_SEQ}, {"KEPT", "KEPT", B_SEQ}, {"MIX", "MIX", B_GLO}, {"LANDSCAPE", "LAND", B_GLO}, {"OUT", "OUT", B_GLO}, {"LFO", "LFO", B_LFO}};
 enum { FOUND = 4, KEEP = 24, KEPT0 = FOUND, SLOTS = KEPT0 + KEEP, TRAY0 = 100, MOM = 108, GROWN = 109, WILD0 = 110, SPARE = 114, UNDOS = 12, WHOLE = 9 };      /* MOM: the tray's mother; WILD0: a player's seedling from open pollination */
 enum { T_NONE, T_NEW, T_KEPT, T_GONE };
 /* what the knobs set: gathered from the engine before a step is kept, and put back by undo */
-typedef struct { u8 trim[PLAYERS][TRIMS]; signed char oct[PLAYERS]; u8 bpm, mut, echo, fdbk, late, key, scale, open, out[PLAYERS], chan[PLAYERS], clk, kin, fam, user[2]; } set_t;
+typedef struct { u8 trim[PLAYERS][TRIMS]; signed char oct[PLAYERS]; u8 bpm, mut, echo, fdbk, late, key, scale, open, out[PLAYERS], chan[PLAYERS], clk, kin, fam, user[2], lfo[PLAYERS][LFOS]; } set_t;
 typedef struct { set_t set; plant_t kept[KEEP], tray[8], mom, wild[PLAYERS]; unsigned short held; u8 wgen[PLAYERS], home[PLAYERS], self, num[KEEP], gen[KEEP], ts[8], tm, tf, tgen, mum, dad, cur, count, nextn, tslot[8], slot[PLAYERS], on[PLAYERS]; } bed_t;
 static bed_t S; static AC_POOL bed_t U[UNDOS]; static int un, page_, who, bpm = 96, mut = 20, echo = 80, hot = -1, save_, day_, grow_ = WHOLE, open_, turn_, mark_, kc_, fdbk = 55, late_i = 2; static u8 last_[14]; static int octu_, help_, kept_steps, un_key; static float octu_t, un_t; static float hot_t, now_t, boot_t, say_t; static u32 stir_ = 1; static const char *say_ = "";
 static const u8 WHITE8[9] = {0, 2, 4, 6, 7, 9, 11, 12, 14};
@@ -46,7 +46,7 @@ static void tv_(int v) { if (v > 9) tb[tn_++] = (char)('0' + v / 10); tb[tn_++] 
 static void forget(int i) { for (un--; i < un; i++) { U[i] = U[i + 1]; __asm__ volatile(""); } }       /* (the asm: or clang makes it a memmove, which there isn't one of) */
 static void gather(void)
 {
-    set_t *q = &S.set; for (int p = 0; p < PLAYERS; p++) { for (int k = 0; k < TRIMS; k++) q->trim[p][k] = pl[p].trim[k]; q->oct[p] = (signed char)pl[p].oct; }
+    set_t *q = &S.set; for (int p = 0; p < PLAYERS; p++) { for (int k = 0; k < TRIMS; k++) q->trim[p][k] = pl[p].trim[k]; for (int k = 0; k < LFOS; k++) q->lfo[p][k] = lfo[p][k]; q->oct[p] = (signed char)pl[p].oct; }
     q->bpm = (u8)bpm; q->mut = (u8)mut; q->echo = (u8)echo; q->fdbk = (u8)fdbk; q->late = (u8)late_i; q->key = (u8)key; q->scale = (u8)scale; q->open = (u8)open_;
     for (int p = 0; p < PLAYERS; p++) { q->out[p] = out_[p]; q->chan[p] = chan_[p]; } q->clk = clk_out; q->kin = key_in; q->fam = (u8)fam_; q->user[0] = (u8)user; q->user[1] = (u8)(user >> 8);
 }
@@ -114,7 +114,7 @@ static u32 opens(void);
 static const u8 LATE[5] = {1, 2, 3, 4, 6};
 static void scatter(void)
 {
-    const set_t *q = &S.set; for (int p = 0; p < PLAYERS; p++) { for (int k = 0; k < TRIMS; k++) pl[p].trim[k] = q->trim[p][k]; pl[p].oct = q->oct[p]; out_[p] = q->out[p]; chan_[p] = q->chan[p]; }
+    const set_t *q = &S.set; for (int p = 0; p < PLAYERS; p++) { for (int k = 0; k < TRIMS; k++) pl[p].trim[k] = q->trim[p][k]; for (int k = 0; k < LFOS; k++) lfo[p][k] = q->lfo[p][k]; pl[p].oct = q->oct[p]; out_[p] = q->out[p]; chan_[p] = q->chan[p]; }
     clk_out = q->clk; key_in = q->kin; bpm = q->bpm; tempo((float)bpm); mut = q->mut; echo = q->echo; echo_ = (float)echo * .01f; fdbk = q->fdbk; fdbk_ = (float)fdbk * .0095f; late_i = q->late; late_ = LATE[late_i]; key = q->key; scale = q->scale; fam_ = q->fam; user = (unsigned short)(q->user[0] | q->user[1] << 8);
     if (open_ != q->open) { open_ = q->open; mark_ = open_ ? (int)opens() : 0; }
 }
@@ -145,7 +145,7 @@ static void open_check(void) { if (!run || !open_) return; int q = (int)opens();
 
 EXPORT(boot) void boot(float r, u32 seed)
 {
-    init(r); stir_ = seed | 1u; for (int i = 0; i < FOUND; i++) founder(i, i); memset(&S, 0, sizeof S); un = 0; grow_ = WHOLE; menu_ = row_ = home_ = look_ = 0; open_ = turn_ = mark_ = octu_ = help_ = un_key = 0; for (int p = 0; p < PLAYERS; p++) { memset(pl[p].trim, 0, TRIMS); pl[p].oct = 0; out_[p] = 0; chan_[p] = (u8)p; } clk_out = key_in = key_ch = 0; cw_clk = cw_in[0] = cw_in[1] = cw_glide = 0; cw_zero = 48; accel_ = 1; idle_ = 0; lights_ = 2; dark_ = 0; still_ = 0.f; rest_ = 0; host_wants = 0; seen_in = seen_out = 0; crow_boot(); S.mum = 2; S.dad = 1; S.nextn = 1; S.on[0] = 1; for (int p = 0; p < PLAYERS; p++) S.slot[p] = (u8)p; key = 2; scale = fam_ = 0; user = 0xAB5; tempo((float)bpm); boot_t = 0.f; page_ = PG_HOME; memset(last_, 0, sizeof last_); kc_ = 0; sound();
+    init(r); stir_ = seed | 1u; for (int i = 0; i < FOUND; i++) founder(i, i); memset(&S, 0, sizeof S); un = 0; grow_ = WHOLE; menu_ = row_ = home_ = look_ = 0; open_ = turn_ = mark_ = octu_ = help_ = un_key = 0; for (int p = 0; p < PLAYERS; p++) { memset(pl[p].trim, 0, TRIMS); pl[p].oct = 0; out_[p] = 0; chan_[p] = (u8)p; lfo[p][L_RATE] = 4; lfo[p][L_DEPTH] = lfo[p][L_SHAPE] = lfo[p][L_DEST] = 0; } clk_out = key_in = key_ch = 0; cw_clk = cw_in[0] = cw_in[1] = cw_glide = 0; cw_zero = 48; accel_ = 1; idle_ = 0; lights_ = 2; dark_ = 0; still_ = 0.f; rest_ = 0; host_wants = 0; seen_in = seen_out = 0; crow_boot(); S.mum = 2; S.dad = 1; S.nextn = 1; S.on[0] = 1; for (int p = 0; p < PLAYERS; p++) S.slot[p] = (u8)p; key = 2; scale = fam_ = 0; user = 0xAB5; tempo((float)bpm); boot_t = 0.f; page_ = PG_HOME; memset(last_, 0, sizeof last_); kc_ = 0; sound();
 }
 static int trim_of(int p, int k) { return pl[p].trim[k] ? pl[p].trim[k] - 1 : 50; }
 static void trim(int p, int k, int d) { pl[p].trim[k] = (u8)(lim(trim_of(p, k) + d, 0, 100) + 1); if (pl[p].on) { if (pl[p].next) play_soon(p, pl[p].next - 1); else load(p, pl[p].slot); } }
@@ -156,7 +156,6 @@ static void page_to(int p) { page_ = p; last_[PAGE[p].group] = (u8)p; hot = -1; 
 static void group(int b)                                                 /* a group's button */
 {
     int first = 0; while (first < PAGES && PAGE[first].group != b) first++;
-    if (first == PAGES) { told("NO LFO HERE"); return; }
     if (PAGE[page_].group != b) page_to(last_[b] ? last_[b] : first); else page_to(page_ + 1 < PAGES && PAGE[page_ + 1].group == b ? page_ + 1 : first);
 }
 static void bpm_(int d) { if (ext_) { told("FOLLOWS A CLOCK"); return; } bpm = lim(bpm + d, 40, 200); tempo((float)bpm); }
@@ -202,6 +201,7 @@ static void enc_(int e, int d)
         if (!k) { int o = lim(out_[who] + s, 0, OUTS - 1); if (uses_crow(o) != uses_crow(out_[who]) || uses_crow(o)) if (o != out_[who]) chan_[who] = (u8)(o == O_CROW ? who & 1 : uses_crow(o) ? 0 : who); out_[who] = (u8)o; if (uses_crow(o) && !crow_here) told("NO CROW YET"); }
         else if (k == 1) chan_[who] = (u8)lim(chan_[who] + s, 0, CH_TOP[out_[who]]);
         break;
+    case PG_LFO: { static const u8 TOP[LFOS] = {RATES - 1, 100, SHAPES - 1, DESTS - 1}; lfo[who][k] = (u8)lim(lfo[who][k] + (k == L_DEPTH ? d : s), 0, TOP[k]); break; }
     default: if (!k) bpm_(d); else if (k == 1) key = lim(key + s, 0, 11); else if (k == 2) { scale_to(s, 0); fam_ = 0; } else { echo = lim(echo + d, 0, 100); echo_ = (float)echo * .01f; }
     }
 }
@@ -427,6 +427,19 @@ static void scale_page(void)                                             /* an o
     text(60 - (len(n) * 6 - 1) / 2, 54, n, INK_G); text(60 - (len(h) * 6 - 1) / 2, 100, h, INK_G | D75);
     for (int i = 0; i < 12; i++) { int in = (int)(notes_() >> i & 1u), q = in ? 29 : 10, c = i ? INK_G : INK_W; rect(6 + 9 * i, 95 - q, 8, q, in ? c : INK_G | D45); if (!in) rect(7 + 9 * i, 96 - q, 6, q - 2, INK_BG); }
 }
+static void lfo_page(void)                                               /* two of its turns, where it is, and the plant that sways with it */
+{
+    static const char *const R_[RATES] = {"1/16", "1/8", "1/4", "1/2", "1B", "2B", "4B", "8B", "16B"}, *const E_[RATES] = {"1/16", "1/8", "1/4", "1/2", "BAR", "2 BARS", "4 BARS", "8 BARS", "16 BARS"};
+    static const char *const SH_[SHAPES] = {"SINE", "TRI", "RAMP", "SQR", "RAND"}, *const D_[DESTS] = {"TONE", "EDGE", "DCAY", "LEVL", "ECHO", "PAN", "PTCH"}, *const DL_[DESTS] = {"TONE", "EDGE", "DECAY", "LEVEL", "ECHO", "PAN", "PITCH"}; static char w_[24];
+    const u8 *q = lfo[who]; const int k = q[L_RATE], h = q[L_DEPTH], to = q[L_DEST]; const u32 at = lfo_p, cyc = at >> (16 + k) & ~1u; int was = -1;
+    frame("LFO"); list(0, "RATE", R_[k]); dial(1, "DEPTH", h); list(2, "WAVE", SH_[q[L_SHAPE]]); list(3, "DEST", D_[to]); dots_();
+    for (int x = 0; x < 80; x += 2) dot(4 + x, 74, INK_G | D45);
+    for (int x = 0; x < 80; x++) { u32 ph = (u32)(x % 40) * 107374182u; line_(4 + x, 74 - rnd0(lfo_wave(q[L_SHAPE], cyc + (u32)(x / 40), ph, who) * (float)h * .18f), &was, h ? INK_G : INK_G | D45); }
+    if (h) { int x = 4 + 40 * (int)(at >> (16 + k) & 1u) + (int)((at << (16 - k)) / 107374183u); rect(x - 1, 73 - rnd0(lfo_now(who) * 18.f), 3, 3, INK_W); }
+    if (S.on[who]) { sway_ = lfo_now(who) * .05f; draw_plant(103, 74, 10.f, &plants[pl[who].on ? pl[who].slot : S.slot[who]], pl[who].on ? beat_of() : -1, plant_ink(who, run && pl[who].on)); sway_ = 0.f; }
+    tn_ = 0; if (!h) ts_("DEPTH IS 0: OFF"); else if (AWAY(as_out[who]) && to != LD_LEVEL && to != LD_DECAY) ts_("OUT: LEVEL, DECAY"); else { ts_(DL_[to]); ts_(", EACH "); ts_(E_[k]); }
+    for (int i = 0; i <= tn_; i++) w_[i] = tb[i]; text(60 - (tn_ * 6 - 1) / 2, 98, w_, INK_G | D75);
+}
 static void four(void) { for (int p = 0; p < PLAYERS; p++) { player(p, 74, 10.f); if (p == who) inv(10 + 30 * p, 96, P_[p], INK_W); else text(10 + 30 * p, 96, P_[p], label_ink(p) | (S.on[p] ? 0 : D45)); } }
 static void open_page(void)
 {
@@ -552,7 +565,7 @@ EXPORT(draw) u8 *draw(float dt)
     if (octu_ && (help_ || octu_t >= .4f)) { help_page(help_); return fb; }
     if (menu_) { still_ = 0.f; menu_page(); return fb; }
     still_ += dt; if (idle_ && still_ >= 60.f && !save_ && page_ != PG_LAND) { still_ = 60.f; rest_ = 1; land_page(); return fb; }
-    static void (*const DRAW[PAGES])(void) = {home_page, plant_page, tone_page, env_page, echo_page, scale_page, open_page, cross_page, tray_page, kept_page, mix_page, land_page, midi_page}; if (page_ != PG_ECHO && page_ != PG_SCALE && page_ != PG_OPEN && page_ != PG_MIX && page_ != PG_LAND) col_who = who; DRAW[page_]();
+    static void (*const DRAW[PAGES])(void) = {home_page, plant_page, tone_page, env_page, echo_page, scale_page, open_page, cross_page, tray_page, kept_page, mix_page, land_page, midi_page, lfo_page}; if (page_ != PG_ECHO && page_ != PG_SCALE && page_ != PG_OPEN && page_ != PG_MIX && page_ != PG_LAND) col_who = who; DRAW[page_]();
     return fb;
 }
 /* the install page's picture: how much is written, 0..1; failed: it fades and stops; at 1 all four flower (bloom 0..1) */

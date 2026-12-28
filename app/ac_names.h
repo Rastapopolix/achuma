@@ -119,6 +119,9 @@
 #pragma push_macro("D75")
 #undef D75
 #define D75 ac_D75
+#pragma push_macro("DESTS")
+#undef DESTS
+#define DESTS ac_DESTS
 #pragma push_macro("EDGE")
 #undef EDGE
 #pragma push_macro("F")
@@ -300,9 +303,33 @@
 #pragma push_macro("LATE")
 #undef LATE
 #define LATE ac_LATE
+#pragma push_macro("LD_DECAY")
+#undef LD_DECAY
+#define LD_DECAY ac_LD_DECAY
+#pragma push_macro("LD_ECHO")
+#undef LD_ECHO
+#define LD_ECHO ac_LD_ECHO
+#pragma push_macro("LD_EDGE")
+#undef LD_EDGE
+#define LD_EDGE ac_LD_EDGE
+#pragma push_macro("LD_LEVEL")
+#undef LD_LEVEL
+#define LD_LEVEL ac_LD_LEVEL
+#pragma push_macro("LD_PAN")
+#undef LD_PAN
+#define LD_PAN ac_LD_PAN
+#pragma push_macro("LD_PITCH")
+#undef LD_PITCH
+#define LD_PITCH ac_LD_PITCH
+#pragma push_macro("LD_TONE")
+#undef LD_TONE
+#define LD_TONE ac_LD_TONE
 #pragma push_macro("LEN")
 #undef LEN
 #define LEN ac_LEN
+#pragma push_macro("LFOS")
+#undef LFOS
+#define LFOS ac_LFOS
 #pragma push_macro("LONG_")
 #undef LONG_
 #define LONG_ ac_LONG_
@@ -318,6 +345,12 @@
 #pragma push_macro("L_BLUE")
 #undef L_BLUE
 #define L_BLUE ac_L_BLUE
+#pragma push_macro("L_DEPTH")
+#undef L_DEPTH
+#define L_DEPTH ac_L_DEPTH
+#pragma push_macro("L_DEST")
+#undef L_DEST
+#define L_DEST ac_L_DEST
 #pragma push_macro("L_GARDEN")
 #undef L_GARDEN
 #define L_GARDEN ac_L_GARDEN
@@ -345,9 +378,15 @@
 #pragma push_macro("L_PINK")
 #undef L_PINK
 #define L_PINK ac_L_PINK
+#pragma push_macro("L_RATE")
+#undef L_RATE
+#define L_RATE ac_L_RATE
 #pragma push_macro("L_RED")
 #undef L_RED
 #define L_RED ac_L_RED
+#pragma push_macro("L_SHAPE")
+#undef L_SHAPE
+#define L_SHAPE ac_L_SHAPE
 #pragma push_macro("L_SUNSET")
 #undef L_SUNSET
 #define L_SUNSET ac_L_SUNSET
@@ -501,6 +540,9 @@
 #pragma push_macro("PG_LAND")
 #undef PG_LAND
 #define PG_LAND ac_PG_LAND
+#pragma push_macro("PG_LFO")
+#undef PG_LFO
+#define PG_LFO ac_PG_LFO
 #pragma push_macro("PG_MIDI")
 #undef PG_MIDI
 #define PG_MIDI ac_PG_MIDI
@@ -537,6 +579,9 @@
 #pragma push_macro("QR_N")
 #undef QR_N
 #define QR_N ac_QR_N
+#pragma push_macro("RATES")
+#undef RATES
+#define RATES ac_RATES
 #pragma push_macro("RATIO")
 #undef RATIO
 #define RATIO ac_RATIO
@@ -577,6 +622,9 @@
 #undef SEAM
 #pragma push_macro("SHAPE")
 #undef SHAPE
+#pragma push_macro("SHAPES")
+#undef SHAPES
+#define SHAPES ac_SHAPES
 #pragma push_macro("SHORT_")
 #undef SHORT_
 #define SHORT_ ac_SHORT_
@@ -1258,6 +1306,24 @@
 #pragma push_macro("let_player")
 #undef let_player
 #define let_player ac_let_player
+#pragma push_macro("lfo")
+#undef lfo
+#define lfo ac_lfo
+#pragma push_macro("lfo_gain")
+#undef lfo_gain
+#define lfo_gain ac_lfo_gain
+#pragma push_macro("lfo_now")
+#undef lfo_now
+#define lfo_now ac_lfo_now
+#pragma push_macro("lfo_p")
+#undef lfo_p
+#define lfo_p ac_lfo_p
+#pragma push_macro("lfo_page")
+#undef lfo_page
+#define lfo_page ac_lfo_page
+#pragma push_macro("lfo_wave")
+#undef lfo_wave
+#define lfo_wave ac_lfo_wave
 #pragma push_macro("lights")
 #undef lights
 #define lights ac_lights
@@ -1777,6 +1843,9 @@
 #pragma push_macro("sv_quiet")
 #undef sv_quiet
 #define sv_quiet ac_sv_quiet
+#pragma push_macro("sway_")
+#undef sway_
+#define sway_ ac_sway_
 #pragma push_macro("tb")
 #undef tb
 #define tb ac_tb
