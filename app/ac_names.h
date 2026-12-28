@@ -64,6 +64,33 @@
 #pragma push_macro("CR_RIB")
 #undef CR_RIB
 #define CR_RIB ac_CR_RIB
+#pragma push_macro("C_BLACK")
+#undef C_BLACK
+#define C_BLACK ac_C_BLACK
+#pragma push_macro("C_CHAR")
+#undef C_CHAR
+#define C_CHAR ac_C_CHAR
+#pragma push_macro("C_CRIMSON")
+#undef C_CRIMSON
+#define C_CRIMSON ac_C_CRIMSON
+#pragma push_macro("C_FOREST")
+#undef C_FOREST
+#define C_FOREST ac_C_FOREST
+#pragma push_macro("C_N")
+#undef C_N
+#define C_N ac_C_N
+#pragma push_macro("C_NAVY")
+#undef C_NAVY
+#define C_NAVY ac_C_NAVY
+#pragma push_macro("C_PLUM")
+#undef C_PLUM
+#define C_PLUM ac_C_PLUM
+#pragma push_macro("C_SEPIA")
+#undef C_SEPIA
+#define C_SEPIA ac_C_SEPIA
+#pragma push_macro("C_TEAL")
+#undef C_TEAL
+#define C_TEAL ac_C_TEAL
 #pragma push_macro("D30")
 #undef D30
 #define D30 ac_D30
@@ -146,15 +173,27 @@
 #pragma push_macro("INK_BG")
 #undef INK_BG
 #define INK_BG ac_INK_BG
-#pragma push_macro("INK_F")
-#undef INK_F
-#define INK_F ac_INK_F
 #pragma push_macro("INK_G")
 #undef INK_G
 #define INK_G ac_INK_G
+#pragma push_macro("INK_L")
+#undef INK_L
+#define INK_L ac_INK_L
 #pragma push_macro("INK_M")
 #undef INK_M
 #define INK_M ac_INK_M
+#pragma push_macro("INK_NO")
+#undef INK_NO
+#define INK_NO ac_INK_NO
+#pragma push_macro("INK_NOW")
+#undef INK_NOW
+#define INK_NOW ac_INK_NOW
+#pragma push_macro("INK_P")
+#undef INK_P
+#define INK_P ac_INK_P
+#pragma push_macro("INK_S")
+#undef INK_S
+#define INK_S ac_INK_S
 #pragma push_macro("INK_W")
 #undef INK_W
 #define INK_W ac_INK_W
@@ -176,6 +215,51 @@
 #pragma push_macro("KNOBS")
 #undef KNOBS
 #define KNOBS ac_KNOBS
+#pragma push_macro("K_AMBER")
+#undef K_AMBER
+#define K_AMBER ac_K_AMBER
+#pragma push_macro("K_BLUE")
+#undef K_BLUE
+#define K_BLUE ac_K_BLUE
+#pragma push_macro("K_CYAN")
+#undef K_CYAN
+#define K_CYAN ac_K_CYAN
+#pragma push_macro("K_GREEN")
+#undef K_GREEN
+#define K_GREEN ac_K_GREEN
+#pragma push_macro("K_HOT")
+#undef K_HOT
+#define K_HOT ac_K_HOT
+#pragma push_macro("K_LILAC")
+#undef K_LILAC
+#define K_LILAC ac_K_LILAC
+#pragma push_macro("K_LIME")
+#undef K_LIME
+#define K_LIME ac_K_LIME
+#pragma push_macro("K_MAGENTA")
+#undef K_MAGENTA
+#define K_MAGENTA ac_K_MAGENTA
+#pragma push_macro("K_N")
+#undef K_N
+#define K_N ac_K_N
+#pragma push_macro("K_ORANGE")
+#undef K_ORANGE
+#define K_ORANGE ac_K_ORANGE
+#pragma push_macro("K_PINK")
+#undef K_PINK
+#define K_PINK ac_K_PINK
+#pragma push_macro("K_RED")
+#undef K_RED
+#define K_RED ac_K_RED
+#pragma push_macro("K_TURQ")
+#undef K_TURQ
+#define K_TURQ ac_K_TURQ
+#pragma push_macro("K_WHITE")
+#undef K_WHITE
+#define K_WHITE ac_K_WHITE
+#pragma push_macro("K_YELLOW")
+#undef K_YELLOW
+#define K_YELLOW ac_K_YELLOW
 #pragma push_macro("LATE")
 #undef LATE
 #define LATE ac_LATE
@@ -185,6 +269,57 @@
 #pragma push_macro("LONG_")
 #undef LONG_
 #define LONG_ ac_LONG_
+#pragma push_macro("LOOK")
+#undef LOOK
+#define LOOK ac_LOOK
+#pragma push_macro("LOOKS")
+#undef LOOKS
+#define LOOKS ac_LOOKS
+#pragma push_macro("LOOKS_")
+#undef LOOKS_
+#define LOOKS_ ac_LOOKS_
+#pragma push_macro("L_BLUE")
+#undef L_BLUE
+#define L_BLUE ac_L_BLUE
+#pragma push_macro("L_GARDEN")
+#undef L_GARDEN
+#define L_GARDEN ac_L_GARDEN
+#pragma push_macro("L_GREEN")
+#undef L_GREEN
+#define L_GREEN ac_L_GREEN
+#pragma push_macro("L_HOT")
+#undef L_HOT
+#define L_HOT ac_L_HOT
+#pragma push_macro("L_LILAC")
+#undef L_LILAC
+#define L_LILAC ac_L_LILAC
+#pragma push_macro("L_MOSAIC")
+#undef L_MOSAIC
+#define L_MOSAIC ac_L_MOSAIC
+#pragma push_macro("L_NEON")
+#undef L_NEON
+#define L_NEON ac_L_NEON
+#pragma push_macro("L_OCEAN")
+#undef L_OCEAN
+#define L_OCEAN ac_L_OCEAN
+#pragma push_macro("L_ORANGE")
+#undef L_ORANGE
+#define L_ORANGE ac_L_ORANGE
+#pragma push_macro("L_PINK")
+#undef L_PINK
+#define L_PINK ac_L_PINK
+#pragma push_macro("L_RED")
+#undef L_RED
+#define L_RED ac_L_RED
+#pragma push_macro("L_SUNSET")
+#undef L_SUNSET
+#define L_SUNSET ac_L_SUNSET
+#pragma push_macro("L_WHITE")
+#undef L_WHITE
+#define L_WHITE ac_L_WHITE
+#pragma push_macro("L_YELLOW")
+#undef L_YELLOW
+#define L_YELLOW ac_L_YELLOW
 #pragma push_macro("MARK")
 #undef MARK
 #define MARK ac_MARK
@@ -203,6 +338,9 @@
 #pragma push_macro("M_CLOCK")
 #undef M_CLOCK
 #define M_CLOCK ac_M_CLOCK
+#pragma push_macro("M_COLOR")
+#undef M_COLOR
+#define M_COLOR ac_M_COLOR
 #pragma push_macro("M_GROUND")
 #undef M_GROUND
 #define M_GROUND ac_M_GROUND
@@ -212,6 +350,9 @@
 #pragma push_macro("N9")
 #undef N9
 #define N9 ac_N9
+#pragma push_macro("NIGHT_")
+#undef NIGHT_
+#define NIGHT_ ac_NIGHT_
 #pragma push_macro("ORDER")
 #undef ORDER
 #define ORDER ac_ORDER
@@ -230,6 +371,9 @@
 #pragma push_macro("PAGES")
 #undef PAGES
 #define PAGES ac_PAGES
+#pragma push_macro("PAPER_")
+#undef PAPER_
+#define PAPER_ ac_PAPER_
 #pragma push_macro("PG_CROSS")
 #undef PG_CROSS
 #define PG_CROSS ac_PG_CROSS
@@ -546,6 +690,27 @@
 #pragma push_macro("cn_")
 #undef cn_
 #define cn_ ac_cn_
+#pragma push_macro("col_day")
+#undef col_day
+#define col_day ac_col_day
+#pragma push_macro("col_rev")
+#undef col_rev
+#define col_rev ac_col_rev
+#pragma push_macro("col_was")
+#undef col_was
+#define col_was ac_col_was
+#pragma push_macro("col_who")
+#undef col_who
+#define col_who ac_col_who
+#pragma push_macro("colours")
+#undef colours
+#define colours ac_colours
+#pragma push_macro("colours_rev")
+#undef colours_rev
+#define colours_rev ac_colours_rev
+#pragma push_macro("cols_")
+#undef cols_
+#define cols_ ac_cols_
 #pragma push_macro("column")
 #undef column
 #define column ac_column
@@ -804,6 +969,9 @@
 #pragma push_macro("label")
 #undef label
 #define label ac_label
+#pragma push_macro("label_ink")
+#undef label_ink
+#define label_ink ac_label_ink
 #pragma push_macro("land_back")
 #undef land_back
 #define land_back ac_land_back
@@ -867,9 +1035,24 @@
 #pragma push_macro("look")
 #undef look
 #define look ac_look
+#pragma push_macro("look_")
+#undef look_
+#define look_ ac_look_
+#pragma push_macro("look_name")
+#undef look_name
+#define look_name ac_look_name
+#pragma push_macro("look_now")
+#undef look_now
+#define look_now ac_look_now
+#pragma push_macro("look_step")
+#undef look_step
+#define look_step ac_look_step
 #pragma push_macro("look_t")
 #undef look_t
 #define look_t ac_look_t
+#pragma push_macro("looks_fit")
+#undef looks_fit
+#define looks_fit ac_looks_fit
 #pragma push_macro("lp_")
 #undef lp_
 #define lp_ ac_lp_
@@ -918,12 +1101,18 @@
 #pragma push_macro("mix_page")
 #undef mix_page
 #define mix_page ac_mix_page
+#pragma push_macro("mono_")
+#undef mono_
+#define mono_ ac_mono_
 #pragma push_macro("monst_")
 #undef monst_
 #define monst_ ac_monst_
 #pragma push_macro("moon_at")
 #undef moon_at
 #define moon_at ac_moon_at
+#pragma push_macro("mosaic")
+#undef mosaic
+#define mosaic ac_mosaic
 #pragma push_macro("mother")
 #undef mother
 #define mother ac_mother
@@ -1020,6 +1209,9 @@
 #pragma push_macro("plant_")
 #undef plant_
 #define plant_ ac_plant_
+#pragma push_macro("plant_ink")
+#undef plant_ink
+#define plant_ink ac_plant_ink
 #pragma push_macro("plant_out")
 #undef plant_out
 #define plant_out ac_plant_out
@@ -1185,6 +1377,9 @@
 #pragma push_macro("set_day")
 #undef set_day
 #define set_day ac_set_day
+#pragma push_macro("set_look")
+#undef set_look
+#define set_look ac_set_look
 #pragma push_macro("set_t")
 #undef set_t
 #define set_t ac_set_t
@@ -1227,6 +1422,9 @@
 #pragma push_macro("start_in")
 #undef start_in
 #define start_in ac_start_in
+#pragma push_macro("stem_")
+#undef stem_
+#define stem_ ac_stem_
 #pragma push_macro("step")
 #undef step
 #define step ac_step

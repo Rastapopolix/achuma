@@ -17,7 +17,7 @@ static void land_back(float sky, int stars, int day, int top, int dim, int tw, i
 {
     int g = INK_G | dim, d = INK_G | D45, gy = ground(top), y0 = gy - 72, end = top ? 109 : SW, mx = (int)(8.f + sky * 96.f + .5f), my = y0 + 30 - rnd0(trn(sky * .5f) * 18.f);
     for (int k = 0; k < stars && !day; k++) { int x = (k * 73 + 11) % SW, y = y0 + 3 + (k * 37 + k * k * 5) % 40; if (y >= top) dot(x, y, k % 3 && (k * 13 + tw) % 11 ? d : g); }
-    for (int y = -6; y <= 6; y++) for (int x = -6; x <= 6; x++) if (x * x + y * y <= 42 && (day || moon_at(x, y, ph)) && my + y >= top) dot(mx + x, my + y, day ? INK_M : ph == 7 ? d : g);
+    for (int y = -6; y <= 6; y++) for (int x = -6; x <= 6; x++) if (x * x + y * y <= 42 && (day || moon_at(x, y, ph)) && my + y >= top) dot(mx + x, my + y, day ? INK_S : ph == 7 ? d : g);
     for (int x = 0; x < SW; x++) {
         int r = gy - RIDGE[x], h = gy + SOIL[x];
         for (int y = r; y < h; y++) dot(x, y, y == r ? g : !(x & 1) && !(y & 1) ? d : 0);
@@ -38,13 +38,14 @@ static void curve_(const u8 *p, int n, int shut, float ox, float oy, float sx, f
         }
     }
 }
+static int stem_ = INK_NO;                                               /* the ink of the plant being drawn */
 static void crest_(int cx, int base, int h, const look_t *l, int L, u32 seed, int dim)
 {
-    int g = INK_G | dim, d = INK_G | (dim ? dim : D60), n = (int)sizeof CR_OUT / 2; float s = (float)h / 60.f, sx = seed & 1 ? s : -s, ox = (float)cx - sx * 29.f, oy = (float)(base - h);
+    int g = stem_ | dim, d = stem_ | (dim ? dim : D60), n = (int)sizeof CR_OUT / 2; float s = (float)h / 60.f, sx = seed & 1 ? s : -s, ox = (float)cx - sx * 29.f, oy = (float)(base - h);
     for (int y = 0; y <= h; y++) for (int x = -h; x <= h; x++) {                                       /* what is inside hides what is behind */
         float px = ((float)x + .5f + 29.f * sx) / sx, py = ((float)y + .5f) / s; int in = 0;
         for (int i = 0, j = n - 1; i < n; j = i++) { float yi = CR_OUT[2 * i + 1], yj = CR_OUT[2 * j + 1], xi = CR_OUT[2 * i], xj = CR_OUT[2 * j]; if ((yi > py) != (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) in ^= 1; }
-        if (in) dot(cx + x, base - h + y, (l->kind & VARIE) && px > 30.f && ((x ^ y) & 1) ? INK_G | D45 : !((x * 7 + y * 4 + 700) % 27) && h > 24 ? g : 0);
+        if (in) dot(cx + x, base - h + y, (l->kind & VARIE) && px > 30.f && ((x ^ y) & 1) ? stem_ | D45 : !((x * 7 + y * 4 + 700) % 27) && h > 24 ? g : 0);
     }
     for (const u8 *p = CR_RIB; *p; p += 1 + 2 * *p) curve_(p + 1, *p, 0, ox, oy, sx, s, d);
     curve_(CR_OUT, n, 1, ox, oy, sx, s, g);
@@ -63,7 +64,7 @@ static float side_(float dy, float hw, int h, int club)
  * bulging out to a notch, never the same left and right; the ribs stop, start again and slip sideways; the areoles fall anywhere */
 static void monst_(int cx, int base, int h, float hw, const look_t *l, int spiny, u32 z, int dim)
 {
-    int top = base - h, g = INK_G | dim, d = INK_G | (dim ? dim : D60); i8 in[2][128]; if (h > 120) h = 120;
+    int top = base - h, g = stem_ | dim, d = stem_ | (dim ? dim : D60); i8 in[2][128]; if (h > 120) h = 120;
     for (int e = 0; e < 2; e++) for (int i = 0, q = e; i <= h; q++) {                     /* e: left, right */
         u32 r = mix_(z + (u32)(q * 7 + e * 101)); int len = 5 + (int)(r % 8); float out = -.3f + .8f * (float)((r >> 8) % 4);
         for (int j = 0; j < len && i <= h; j++, i++) {
@@ -100,7 +101,7 @@ static void column(int cx, int base, int hh, int w, const plant_t *p, float grow
 {
     look_t l; express(p, &l); int h = (int)((float)hh * grow + .5f), n = l.ribs, sp = l.sound[S_INDEX] < 45 ? 0 : l.sound[S_INDEX] < 115 ? 1 : 2;
     int brush = sp == 2 && l.sound[S_FB] > 72, club = l.sound[S_BODY] > 110, st = club ? 8 : 9;
-    int top = base - h, g = INK_G | dim, d = INK_G | (dim ? dim : D60); float hw = (float)w * .5f, prev = 0.f;
+    int top = base - h, g = stem_ | dim, d = stem_ | (dim ? dim : D60); float hw = (float)w * .5f, prev = 0.f;
     if (h < 3) return;
     if (l.kind & CREST) { crest_(cx, base, h, &l, sunken(p) ? 0 : 1 + spines(p, &l, 0), mix_((u32)p->h[0].dom[1] * 31u + p->h[1].dom[2] + 7u), dim); return; }
     if (l.kind & MONST) { monst_(cx, base, h, hw, &l, sunken(p) ? 0 : 1 + (sp == 2), mix_((u32)p->h[0].dom[1] * 31u + p->h[1].dom[2] + 7u), dim); return; }
@@ -131,8 +132,8 @@ static void flower(int x0, int y0, int x, int y, float o, float turn, int side)
     if (o <= 0.f) return;
     if (o > 1.f) o = 1.f;
     float dx = (float)(x - x0), dy = (float)(y - y0), m = root(dx * dx + dy * dy), R = 2.f + 7.5f * o; if (m < 1.f) m = 1.f;
-    for (int e = -1; e <= 1; e++) ray((float)x0 + (float)e * dy / m, (float)y0 - (float)e * dx / m, dx / m, dy / m, m, e ? INK_G : INK_G | D45);
-    for (int q = 1; q < (int)m; q += 2) { int e = q & 2 ? 2 : -2; dot(rnd0((float)x0 + dx * (float)q / m + (float)e * dy / m), rnd0((float)y0 + dy * (float)q / m - (float)e * dx / m), INK_G | D60); }
+    for (int e = -1; e <= 1; e++) ray((float)x0 + (float)e * dy / m, (float)y0 - (float)e * dx / m, dx / m, dy / m, m, e ? INK_L : INK_L | D45);
+    for (int q = 1; q < (int)m; q += 2) { int e = q & 2 ? 2 : -2; dot(rnd0((float)x0 + dx * (float)q / m + (float)e * dy / m), rnd0((float)y0 + dy * (float)q / m - (float)e * dx / m), INK_L | D60); }
     for (int j = -11; j <= 11; j++) for (int i = -11; i <= 11; i++) {
         float fx = (float)i * (side ? 1.3f : 1.f), fy = (float)j * 1.12f, d2 = fx * fx + fy * fy, best = -99.f, cr = 0.f; if (d2 > R * R) continue;
         for (int q = 0; q < 11; q++) { float ux = cosn((float)q / 11.f + turn), uy = trn((float)q / 11.f + turn), a = fx * ux + fy * uy; if (a > best) { best = a; cr = fx * uy - fy * ux; } }
@@ -142,7 +143,7 @@ static void flower(int x0, int y0, int x, int y, float o, float turn, int side)
         dot(x + i, y + j, cr > best * .245f && best > 3.f ? INK_W | D45 : INK_W);
     }
     x += side;
-    if (o > .5f) { rect(x - 2, y - 2, 5, 4, INK_G | D45); rect(x - 1, y - 2, 3, 1, 0); dot(x - 2, y, INK_M); dot(x, y, INK_M); dot(x + 2, y, INK_M); rect(x - 1, y + 1, 3, 1, INK_M); dot(x + 1, y + 2, INK_M); }
+    if (o > .5f) { rect(x - 2, y - 2, 5, 4, INK_L | D45); rect(x - 1, y - 2, 3, 1, 0); dot(x - 2, y, INK_M); dot(x, y, INK_M); dot(x + 2, y, INK_M); rect(x - 1, y + 1, 3, 1, INK_M); dot(x + 1, y + 2, INK_M); }
 }
 /* by day a flower is shut (Theo, with his own in front of him): a long scaly stalk, woolly where it leaves the plant, leaning out and up to a pointed
  * bud with a reddish tip, green scales running up into it. steep: 0 leans out, 1 nearly upright; n: how long */
@@ -156,8 +157,8 @@ static void closed(int x0, int y0, int side, int n, float steep, float o)
         float t = (float)q / (float)n, k = t < .45f ? 1.f + t * .7f : t < .62f ? 1.3f + (t - .45f) * 6.f : 2.4f * (1.f - t) / .38f; int X_ = rnd0(x), h = rnd0(k);
         if (!pass) rect(X_ - 1, rnd0(y) - h - 1, 3, 2 * h + 3, 0);          /* clear of what is behind */
         else {
-            for (int j = -h; j <= h; j++) { int edge = j == -h || j == h, tip = t > .6f; dot(X_, rnd0(y) + j, tip ? t < .74f && ((q + j) & 1) ? INK_G : edge || q == n ? INK_X : INK_X | D60 : edge ? INK_G : (q + j) & 1 ? INK_G | D60 : INK_G); }
-            if (t < .5f && q % 3 == 1) dot(X_, rnd0(y) + (q & 1 ? h + 1 : -h - 1), INK_G | D60);
+            for (int j = -h; j <= h; j++) { int edge = j == -h || j == h, tip = t > .6f; dot(X_, rnd0(y) + j, tip ? t < .74f && ((q + j) & 1) ? INK_L : edge || q == n ? INK_X : INK_X | D60 : edge ? INK_L : (q + j) & 1 ? INK_L | D60 : INK_L); }
+            if (t < .5f && q % 3 == 1) dot(X_, rnd0(y) + (q & 1 ? h + 1 : -h - 1), INK_L | D60);
         }
         x += ux * (float)side; y -= uy * (.55f + .8f * t);
     } }
@@ -168,6 +169,6 @@ static void bud(int x0, int y0, int side, float o)
     int n = (int)(o * 7.f + .5f); if (n < 1) return;
     for (int q = 0; q < n; q++) {
         int x = x0 + side * (1 + q * 2 / 3), y = y0 - q, w = q > 1 && q < 6 ? 1 : 0;
-        rect(x - w, y, 1 + 2 * w, 1, q == 6 ? INK_W : INK_G); if (q > 1 && q < 4) dot(x, y, INK_G | D45); if (q == 4 || q == 5) rect(x - (q == 4 ? 0 : w), y, q == 4 ? 1 : 3, 1, INK_W);
+        rect(x - w, y, 1 + 2 * w, 1, q == 6 ? INK_W : INK_L); if (q > 1 && q < 4) dot(x, y, INK_L | D45); if (q == 4 || q == 5) rect(x - (q == 4 ? 0 : w), y, q == 4 ? 1 : 3, 1, INK_W);
     }
 }

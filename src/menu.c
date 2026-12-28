@@ -6,11 +6,12 @@
 #endif
 #include "about.h"
 static const card_t ROW[ROWS] = {
+    {"COLOR", "GARDEN, ONE INK, OR A COLOR A PLAYER. ALSO SAVE + OCT+."},
     {"DAY OR NIGHT", "DARK LINES ON PAPER, OR LIGHT ONES ON BLACK. ALSO SAVE + GLO."},
     {"MIDI CLOCK OUT", "CLOCK, START AND STOP BY USB. NOT WHILE IT FOLLOWS ANOTHER CLOCK."},
     {"MIDI SETS KEY", "A NOTE COMING IN SETS THE KEY ALL FOUR PLAYERS PLAY IN."},
     {"ABOUT", "WHO MADE IT, WHICH BUILD THIS IS, AND THE MANUAL FOR YOUR PHONE."}};
-static const char *row_value(int i) { return i == M_GROUND ? day_ ? "DAY" : "NIGHT" : i == M_CLOCK ? clk_out ? "ON" : "OFF" : i == M_KEYS ? key_in ? "ON" : "OFF" : ">"; }
+static const char *row_value(int i) { return i == M_COLOR ? look_name() : i == M_GROUND ? day_ ? "DAY" : "NIGHT" : i == M_CLOCK ? clk_out ? "ON" : "OFF" : i == M_KEYS ? key_in ? "ON" : "OFF" : ">"; }
 static void menu_head(const char *l) { rect(0, 9, SW, 1, INK_G); if (say_t > 0.f) inv(2, 1, say_, INK_W); else text(1, 1, l, INK_G); }
 static void mid_(int y, const char *s, int c) { text(60 - (len(s) * 6 - 1) / 2, y, s, c); }
 static void menu_list(void)
@@ -26,7 +27,7 @@ static void menu_list(void)
 }
 static void about_mark(void)
 {
-    static const u8 K[8] = {INK_BG, INK_G | D30, INK_G | D45, INK_G | D75, INK_G, INK_M, INK_X, INK_W};
+    static const u8 K[8] = {INK_BG, INK_L | D30, INK_L | D45, INK_L | D75, INK_L, INK_M, INK_X, INK_W};
     for (int i = 0; i < 7200; i++) { fb[2 * i] = K[MARK[i] >> 4 & 7]; fb[2 * i + 1] = K[MARK[i] & 7]; }
     if (about_t < 3.f) { rect(0, 109, SW, 11, INK_BG); mid_(112, "KNOB 1 > BUILD", INK_G); }
 }

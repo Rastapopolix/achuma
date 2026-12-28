@@ -3,13 +3,13 @@
 import fs from 'fs';import assert from 'assert';const O=process.argv[2];
 const {instance:{exports:e}}=await WebAssembly.instantiate(fs.readFileSync(new URL('../build/achuma.wasm',import.meta.url)));
 const M=()=>new Uint8Array(e.memory.buffer);e.boot(44100,7);let shots=0,seen=0;const bad=new Map();
-const draw=(dt=0)=>{const p=e.draw(dt);return M().slice(p,p+14400)};
-const check=(w)=>{seen++;const f=draw(0);if(f.some(v=>(v&7)>5||v>>3>4))throw Error('ink '+w);const b=e.lint();if(b){let p=e.lint_text(),s=[],m=M();for(let i=0,c='';i<250;i++){const ch=m[p+i];if(ch)c+=String.fromCharCode(ch);else if(c){s.push(c);c=''}}const k=w.replace(/\d+/g,'n')+' '+b;if(!bad.has(k))bad.set(k,w+' | '+s.join(' / '))}return f};
-const shot=n=>{const f=check('shot '+n);if(O)fs.writeFileSync(`${O}/${String(shots++).padStart(2,'0')}-${n}.raw`,f)};
+const cols=()=>new Uint8Array(e.memory.buffer,e.colours(),384);const draw=(dt=0)=>{const p=e.draw(dt);return M().slice(p,p+14400)};
+const check=(w)=>{seen++;const f=draw(0);if(f.some(v=>v>127||(v>>3&7)>4||v===(v&56)+3))throw Error('ink '+w);const b=e.lint();if(b){let p=e.lint_text(),s=[],m=M();for(let i=0,c='';i<250;i++){const ch=m[p+i];if(ch)c+=String.fromCharCode(ch);else if(c){s.push(c);c=''}}const k=w.replace(/\d+/g,'n')+' '+b;if(!bad.has(k))bad.set(k,w+' | '+s.join(' / '))}return f};
+const shot=n=>{const f=check('shot '+n);if(O)fs.writeFileSync(`${O}/${String(shots++).padStart(2,'0')}-${n}.raw`,Buffer.concat([f,cols()]))};
 const press=(b,save)=>{if(save)e.btn(7,1);e.btn(b,1);e.btn(b,0);if(save)e.btn(7,0)},wait=t=>{for(let k=0;k<t*20;k++)draw(.05)},beats=n=>{for(let k=0;k<n*14;k++)e.mix(2048)},turn=(k,n)=>{for(let i=0;i<Math.abs(n);i++)e.enc(k,Math.sign(n))};
 const [HOME,PLANT,TONE,ENV,ECHO,SCALE,OPEN,CROSS,TRAY,KEPT,MIX,LAND,MIDI]=Array(13).keys(),G=[6,4,4,2,0,1,8,9,9,9,5,5,5],NAME=['HOME','PLNT','TONE','ENV','ECHO','SCAL','OPEN','CROS','TRAY','KEPT','MIX','LAND','MIDI'],go=p=>{for(let n=0;e.page_now()!==p;n++){assert(n<4,'reached '+NAME[p]);press(G[p])}};
 const words=()=>{const p=e.lint_text(),m=M();let c='';for(let i=0;i<380;i++)c+=m[p+i]?String.fromCharCode(m[p+i]):'|';return c.replace(/\|\|+.*/,'|').split('|')},pair=(a,b)=>{go(CROSS);turn(2,-40);turn(4,-40);turn(2,a);turn(4,b)},sow=()=>{press(13);assert.equal(e.page_now(),TRAY)};
-for(const t of[.5,1,.5,.19]){draw(t);if(O){const f=draw(0);fs.writeFileSync(`${O}/${String(shots++).padStart(2,'0')}-boot.raw`,f)}}assert.equal(e.lint(),0);wait(.2);
+for(const t of[.5,1,.5,.19]){draw(t);if(O){const f=draw(0);fs.writeFileSync(`${O}/${String(shots++).padStart(2,'0')}-boot.raw`,Buffer.concat([f,cols()]))}}assert.equal(e.lint(),0);wait(.2);
 // the grammar. A button opens its group on the page last used there; again, the next, and round. SELECT stops at the ends. The place and the tabs say where you are
 assert.equal(e.page_now(),HOME);for(const b of new Set(G)){const l=G.flatMap((g,p)=>g===b?[p]:[]);press(6);press(b);assert.equal(e.page_now(),l[0],'its first page first');
  for(let k=0;k<l.length;k++){assert.equal(e.page_now(),l[k]);wait(2);const w=words();if(b!==6)for(const p of l)assert(w.includes(NAME[p]),`tab ${NAME[p]} on ${NAME[l[k]]}: ${w}`);assert.equal(w.includes(`${k+1}/${l.length}`),l.length>1,`place on ${NAME[l[k]]}: ${w}`);assert.equal(M()[e.lights()+b],2,'its button is lit');press(b)}
@@ -52,7 +52,7 @@ for(let p=0;p<13;p++)for(let k=2;k<7;k++){go(p);if(p===TRAY){turn(2,-9);turn(4,9
 go(HOME);wait(2);{const a=check('a');turn(3,4);wait(2);const b=check('b');turn(4,4);turn(5,-4);wait(2);press(12,1);press(12,1);wait(2);same(check('b'),b,'two knobs, two steps');press(12,1);wait(2);same(check('a'),a,'and the first');turn(0,3);wait(2);press(12,1);wait(2);same(check('a'),a,'the tempo');press(13);wait(2);press(12,1);wait(2);same(check('a'),a,'the octave')}
 turn(3,200);wait(2);turn(3,1);wait(2);press(12,1);wait(2);assert(words().includes('50'),'a turn at the end of a knob is no step: '+words());
 // the install page's picture never fails to draw
-if(O)for(const[n,...a]of[['install-half',.5,0,0,0],['install-done',1,1,0,0],['install-failed',.6,0,1,0]]){const p=e.install(...a);fs.writeFileSync(`${O}/${shots++}-${n}.raw`,M().slice(p,p+14400))}
+if(O)for(const[n,...a]of[['install-half',.5,0,0,0],['install-done',1,1,0,0],['install-failed',.6,0,1,0]]){const p=e.install(...a);fs.writeFileSync(`${O}/${shots++}-${n}.raw`,Buffer.concat([M().slice(p,p+14400),cols()]))}
 // the sound stays inside its limits: four players, everything up, every echo time at the slowest and quickest tempo
 let pk=0;const loud=()=>{for(let k=0;k<260;k++){const p=e.mix(2048),f=new Float32Array(e.memory.buffer,p,4096);for(const v of f){assert(Number.isFinite(v));pk=Math.max(pk,Math.abs(v))}}};
 e.go(0);e.boot(44100,3);draw(3);press(10);for(let p=0;p<4;p++){turn(2,2);turn(1,1)}loud();go(ECHO);turn(4,99);turn(5,99);for(let p=0;p<4;p++){turn(1,-9);turn(1,p);for(const g of[HOME,TONE,ENV]){go(g);for(let k=3;k<7;k++)e.enc(k,99)}}for(const b of[-200,200]){go(HOME);e.enc(0,b);go(ECHO);turn(6,-9);for(let t=0;t<5;t++){loud();e.enc(6,1)}}assert(pk<1,'peak '+pk);
