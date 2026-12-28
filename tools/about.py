@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """ABOUT's pictures (src/about.h): the maker's mark from docs/img/mark.png, two dots a byte, and the QR code of the manual's address.
-Run it again if either changes (pip install segno Pillow). The manual isn't written yet: docs/manual/ sends the reader to the project page, so a
-build out now opens the manual once it is there."""
+Run it again if either changes (pip install segno Pillow). """
 from pathlib import Path
 import segno
 from PIL import Image
