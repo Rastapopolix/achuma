@@ -1,6 +1,6 @@
 WASM = build/achuma.wasm
 all: web/index.html
-$(WASM): src/achuma.c src/screen.c src/land.c src/ui.c src/help.c src/save.c src/midi.c src/menu.c src/look.c src/about.h src/font.h
+$(WASM): src/achuma.c src/screen.c src/land.c src/ui.c src/help.c src/save.c src/midi.c src/crow.c src/menu.c src/look.c src/about.h src/font.h
 	mkdir -p build
 	clang --target=wasm32 -O2 -std=c11 -Wall -Wextra -Werror -Wdouble-promotion -fno-builtin -nostdlib -ffreestanding -Wl,--no-entry -Wl,-z,stack-size=16384 -o $@ src/achuma.c
 web/index.html: $(WASM) web/page.html web/mk.py web/try.src.html web/shell.js
@@ -10,6 +10,7 @@ test: all
 	node tests/ui.mjs
 	node tests/breed.mjs
 	node tests/midi.mjs
+	node tests/crow.mjs
 	node tests/scales.mjs
 	node tests/menu.mjs
 	node tests/look.mjs

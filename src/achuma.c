@@ -224,7 +224,7 @@ EXPORT(init) void init(float sr)
     for (int i = 0; i <= TAB * 16; i++) { if (!(i & 15)) sine[i >> 4] = s; s += c * w; c -= s * w; }
     float f = 8.1757989f; for (int i = 0; i < 128; i++) { semi[i] = f; f *= 1.0594631f; }
 }
-static void send_note(int p, int nt, int vel, float secs); static void midi_block(int n); static void pulses_out(float gone); static volatile int ext_; static int sent_, due_; static u8 as_out[PLAYERS];      /* midi.c */
+static void send_note(int p, int nt, int vel, float secs); static void crow_step(void); static int by_crow(void); static void midi_block(int n); static void pulses_out(float gone); static volatile int ext_; static int sent_, due_; static u8 as_out[PLAYERS];      /* midi.c */
 EXPORT(tempo) void tempo(float bpm) { if (!ext_) spb = rate * 15.f / bpm; }          /* (a clock in has the tempo) */
 EXPORT(tune) void tune(int k, int s) { key = k; scale = lim(s, 0, SCALES - 1); }
 static void ready(int p, int slot, look_t *l)                    /* a plant as a player plays it, its knobs over what was bred */
@@ -254,10 +254,15 @@ static int rib_at(const look_t *l, u32 at)
     for (u32 i = n - 1; i > 1; i--) { h ^= h >> 15; h *= 0x2C1B3C6Du; h ^= h >> 13; u32 j = 1 + (h >> 8) % i; u8 t = o[i]; o[i] = o[j]; o[j] = t; }
     return o[k];
 }
+#ifdef ACHUMA_FM1
+#define AWAY(o) ((o) >= 2)
+#else
+#define AWAY(o) ((o) == 2)
+#endif
 static void note(const u8 *g, int deg, int spine, int p, float soft)
 {
     int nt = pitch(deg, 1 + g[S_OCT] + pl[p].oct);
-    if (as_out[p]) { send_note(p, nt, (int)((float)(spine * 40) * soft * (pl[p].trim[0] ? (float)(pl[p].trim[0] - 1) * .02f : 1.f)), .05f + (float)(g[S_DECAY] * g[S_DECAY]) * 3.0e-5f); if (as_out[p] == 2) return; }     /* 2: MIDI alone */
+    if (as_out[p]) { if (as_out[p] != 3 || soft == 1.f) send_note(p, nt, (int)((float)(spine * 40) * soft * (pl[p].trim[0] ? (float)(pl[p].trim[0] - 1) * .02f : 1.f)), .05f + (float)(g[S_DECAY] * g[S_DECAY]) * 3.0e-5f); if (AWAY(as_out[p])) return; }     /* MIDI alone, or crow, which has one pitch: a chord's first (heard here too in the browser, which has none) */
     voice_t *o = &v[nextv]; nextv = (nextv + 1) % VOICES;
     float f = semi[nt] / rate * 4294967296.f, vel = (float)spine * (1.f / 3.f) * soft, lv = pl[p].trim[0] ? (float)(pl[p].trim[0] - 1) * .02f : 1.f;
     if (f > 1.6e9f) f = 1.6e9f;
@@ -279,7 +284,7 @@ static void tick(void)
         const u8 *g = l->pale >> r & 1 ? l->alt : l->sound; int d = (s & 15) - 4; note(g, d, spine, p, 1.f);
         if (l->crest) { note(g, d + 2, spine, p, .7f); note(g, d + 4, spine, p, .55f); }            /* the tip fans out: a cluster */
     }
-    step++;
+    step++; crow_step();
 }
 EXPORT(render) AC_HOT float *render(int n)
 {
@@ -287,7 +292,7 @@ EXPORT(render) AC_HOT float *render(int n)
     midi_block(n);
     if (due_) { due_ = 0; if (run) { pulses_out(spb); sent_ = 0; tick(); left_ = spb; } }                       /* a clock in: its pulse says when */
     for (int i = 0; i < n; ) {
-        const int own = run && !ext_;
+        const int own = run && !ext_ && !by_crow();
         if (own && left_ <= 0.f) { pulses_out(spb); sent_ = 0; tick(); left_ += spb; }
         int m = n - i; if (own && (float)m > left_) { m = (int)left_; if (m < 1) m = 1; }
         for (int k = 0; k < VOICES; k++) if (v[k].on) {
@@ -334,6 +339,7 @@ static void sent_midi(int st, int a, int b) { wire_[wired_++ & 255u] = (u32)st |
 EXPORT(wire) u32 *wire(void) { return wire_; }
 EXPORT(wired) u32 wired(void) { return wired_; }
 #endif
+#include "crow.c"
 #include "midi.c"
 
 #include "screen.c"
