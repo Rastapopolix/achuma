@@ -51,10 +51,32 @@ static const card_t H_KEYS[5] = {{"THE KEYS", "THEY SET THE KEY THAT ALL FOUR PL
 static const card_t H_MENU[11] = {{"SETTINGS", "WHAT YOU SET ONCE. TAP SAVE AND THEY ARE KEPT WITH YOUR GARDEN. HOLD HOME AGAIN, OR PRESS OCT-, TO GO BACK TO WHERE YOU WERE."},
     {"SELECT", H_ROW}, {"ALGORITHM", H_NIL}, {"PRESETS", H_ROW}, {"KNOB 1", H_ROW}, {"KNOB 2", "THE SETTING'S VALUE."}, {"KNOB 3", H_NIL}, {"KNOB 4", H_NIL}, {"THE KEYS", H_NIL},
     {"OCT-", "BACK. WITH SAVE HELD: UNDO."}, {"OCT+", "THE NEXT VALUE. ON ABOUT, IT GOES IN. HELD, HELP."}};
+/* the settings' rows: what the list shows, and the words for OCT+ held */
+static const card_t ROW[ROWS] = {
+    {"COLOR", "GARDEN, ONE INK, OR A COLOR A PLAYER. ALSO SAVE + OCT+."},
+    {"DAY OR NIGHT", "DARK LINES ON PAPER, OR LIGHT ONES ON BLACK. ALSO SAVE + GLO."},
+    {"KNOB ACCEL", "A FAST TURN GOES FURTHER, WHERE A KNOB HAS FAR TO GO."},
+    {"LIGHTS", "THE KEYS AND BUTTONS THAT ARE NOT LIT."},
+    {"SCREEN OFF", "AFTER THIS LONG UNTOUCHED. A TOUCH BRINGS IT BACK."},
+    {"IDLE", "LANDSCAPE AFTER A MINUTE UNTOUCHED."},
+    {"BATTERY", "OF THREE BARS. USB: IT IS NOT RUNNING ON IT."},
+    {"MIDI + CROW", "THE CLOCKS, THE KEY, THE USB HOST, CROW."},
+    {"MONITOR", "THE LAST THING IN AND OUT, BY MIDI AND CROW."},
+    {"ABOUT", "WHO MADE IT, WHICH BUILD THIS IS, AND THE MANUAL FOR YOUR PHONE."},
+    {"USB HOST", "THE USB PORT RUNS CROW OR MIDI GEAR. OFF AT EVERY POWER-ON."},
+    {"MIDI CLOCK OUT", "CLOCK, START AND STOP. NOT WHILE IT FOLLOWS ANOTHER CLOCK."},
+    {"MIDI SETS KEY", "A NOTE COMING IN SETS THE KEY ALL FOUR PLAYERS PLAY IN."},
+    {"KEY CHANNEL", "WHERE MIDI SETS KEY LISTENS."},
+    {"CROW CLOCK", "A PULSE A SIXTEENTH."},
+    {"CROW GLIDE", "PITCH SLIDES, UP TO A SECOND."},
+    {"CROW 0 VOLTS", "THE NOTE AT 0 V ON CROW'S OWN OUTPUTS."},
+    {"CROW IN 1", "CLOCK: A PULSE A SIXTEENTH. KEY: ITS VOLTS. RESET: FROM THE TOP."},
+    {"CROW IN 2", "CLOCK: A PULSE A SIXTEENTH. KEY: ITS VOLTS. RESET: FROM THE TOP."}};
 /* a card by its number: 0 the page, 1-7 the knobs from SELECT, 8 the keys, 10-23 the buttons */
 static card_t card(int id)
 {
     if (menu_ == ME_MON && !id) return (card_t){"MONITOR", "THE LAST NOTE OR MESSAGE IN AND OUT BY MIDI, WHETHER CROW IS THERE, AND THE LAST LINE TO IT AND FROM IT."};
+    if ((menu_ == ME_LIST || menu_ == ME_WIRES) && (!id || id == 5)) return (card_t){ROW[row_].name, ROW[row_].says};      /* (KNOB 2 is its value) */
     if (menu_ && (id < 9 || id >= 10 + B_OCTD)) return H_MENU[id < 9 ? id : id - 10 - B_OCTD + 9];
     if (!id) return (card_t){PAGE[page_].title, H_PAGE[page_]};
     return id < 4 ? H_LEFT[id - 1] : id < 8 ? H_KNOB[page_][id - 4] : id == 8 ? H_KEYS[page_ == PG_CROSS ? 1 : page_ == PG_TRAY ? 2 : page_ == PG_KEPT ? 3 : page_ == PG_SCALE && scale == USER_ ? 4 : 0] : H_BTN[id - 10];

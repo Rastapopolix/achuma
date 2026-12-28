@@ -1,30 +1,10 @@
 /* The settings, drawn: HOME held. Part of achuma.c's unit; the knobs and buttons in it are in ui.c (menu_enc, menu_btn). Tessera's list (its ui_menu.c):
  * what is set once and left alone. KNOB 1, SELECT or PRESETS a row, KNOB 2 its value, OCT+ the next value or in, OCT- back.
- * To add a row: an M_ in ui.c, its line in ROW, its value in row_value, what it does in row_set. Under the list: what the row is. */
+ * To add a row: an M_ in ui.c, its line in ROW (help.c), its value in row_value, what it does in row_set. */
 #ifndef AC_BUILD
 #define AC_BUILD "IN THE BROWSER"
 #endif
 #include "about.h"
-static const card_t ROW[ROWS] = {
-    {"COLOR", "GARDEN, ONE INK, OR A COLOR A PLAYER. ALSO SAVE + OCT+."},
-    {"DAY OR NIGHT", "DARK LINES ON PAPER, OR LIGHT ONES ON BLACK. ALSO SAVE + GLO."},
-    {"KNOB ACCEL", "A FAST TURN GOES FURTHER, WHERE A KNOB HAS FAR TO GO."},
-    {"LIGHTS", "THE KEYS AND BUTTONS THAT ARE NOT LIT."},
-    {"SCREEN OFF", "AFTER THIS LONG UNTOUCHED. A TOUCH BRINGS IT BACK."},
-    {"IDLE", "LANDSCAPE AFTER A MINUTE UNTOUCHED."},
-    {"BATTERY", "OF THREE BARS. USB: IT IS NOT RUNNING ON IT."},
-    {"MIDI + CROW", "THE CLOCKS, THE KEY, THE USB HOST, CROW."},
-    {"MONITOR", "THE LAST THING IN AND OUT, BY MIDI AND CROW."},
-    {"ABOUT", "WHO MADE IT, WHICH BUILD THIS IS, AND THE MANUAL FOR YOUR PHONE."},
-    {"USB HOST", "THE USB PORT RUNS CROW OR MIDI GEAR. OFF AT EVERY POWER-ON."},
-    {"MIDI CLOCK OUT", "CLOCK, START AND STOP. NOT WHILE IT FOLLOWS ANOTHER CLOCK."},
-    {"MIDI SETS KEY", "A NOTE COMING IN SETS THE KEY ALL FOUR PLAYERS PLAY IN."},
-    {"KEY CHANNEL", "WHERE MIDI SETS KEY LISTENS."},
-    {"CROW CLOCK", "A PULSE A SIXTEENTH."},
-    {"CROW GLIDE", "PITCH SLIDES, UP TO A SECOND."},
-    {"CROW 0 VOLTS", "THE NOTE AT 0 V ON CROW'S OWN OUTPUTS."},
-    {"CROW IN 1", "CLOCK: A PULSE A SIXTEENTH. KEY: ITS VOLTS. RESET: FROM THE TOP."},
-    {"CROW IN 2", "CLOCK: A PULSE A SIXTEENTH. KEY: ITS VOLTS. RESET: FROM THE TOP."}};
 static const char *note_(int n) { static char b[8]; tn_ = 0; ts_(KEYN[n % 12]); tv_(n / 12 - 1); for (int i = 0; i <= tn_; i++) b[i] = tb[i]; return b; }
 static const char *row_value(int i)
 {
@@ -50,29 +30,26 @@ static const char *row_value(int i)
 }
 static void menu_head(const char *l) { rect(0, 9, SW, 1, INK_G); if (say_t > 0.f) inv(2, 1, say_, INK_W); else text(1, 1, l, INK_G); }
 static void mid_(int y, const char *s, int c) { text(60 - (len(s) * 6 - 1) / 2, y, s, c); }
-/* crow's four outputs, who has each: under the rows about crow. A dim dash: nobody; an exclamation mark: more than one */
+/* crow's four outputs, who has each: under the second list. A dim dash: nobody; an exclamation mark: more than one */
 static void crow_outs(void)
 {
     for (int o = 0; o < 4; o++) {
         int n = 0, who_ = 0; for (int p = 0; p < PLAYERS; p++) if (out_[p] == O_CROW && S.on[p]) { int c = chan_[p]; if (c >= CR_TRIG ? c - CR_TRIG == o : (c & 1) == o >> 1) { n++; who_ = p + 1; } }
         int ck = cw_clk == o + 1, x = 3 + 30 * o; static char d_[4][8]; tn_ = 0; tv_(o + 1); ts_(":"); if (n + ck > 1) ts_("!!"); else if (ck) ts_("CK"); else if (n) { ts_("P"); tv_(who_); } else ts_("-");
-        for (int i = 0; i <= tn_; i++) d_[o][i] = tb[i]; text(x, 99, d_[o], n + ck > 1 ? INK_W : INK_G | (n || ck ? 0 : D75));
+        for (int i = 0; i <= tn_; i++) d_[o][i] = tb[i]; text(x, 100, d_[o], n + ck > 1 ? INK_W : INK_G | (n || ck ? 0 : D75));
     }
 }
-static void menu_list(void)
+static void menu_list(void)                                              /* all of it at once. What a row is for: OCT+ held (help.c) */
 {
-    static char w[4][20]; static int top[2]; enum { SEEN = 5 }; const int two = menu_ == ME_WIRES, a = two ? ROW2 : 0, n = two ? ROWS - ROW2 : ROW2, at = row_ - a; int *t = &top[two];
-    menu_head(two ? "MIDI + CROW" : "SETTINGS"); if (say_t <= 0.f) { tn_ = 0; static char q[8]; tv_(at + 1); ts_("/"); tv_(n); for (int i = 0; i <= tn_; i++) q[i] = tb[i]; text(120 - tn_ * 6, 1, q, INK_G | D75); }
-    if (*t > at) *t = at; if (*t < at - SEEN + 1) *t = at - SEEN + 1;
-    for (int i = 0; i < SEEN && *t + i < n; i++) {
-        const int r = a + *t + i, y = 11 + 11 * i, on = r == row_; const char *v = row_value(r);
-        if (on) rect(0, y, SW, 10, INK_W);
-        text(2, y + 2, ROW[r].name, on ? INK_BG : INK_G); text(118 - len(v) * 6, y + 2, v, on ? INK_BG : INK_G | D75);
+    const int two = menu_ == ME_WIRES, a = two ? ROW2 : 0, n = two ? ROWS - ROW2 : ROW2;
+    menu_head(two ? "MIDI + CROW" : "SETTINGS");
+    for (int i = 0; i < n; i++) {
+        const int r = a + i, y = 13 + 9 * i, on = r == row_; const char *v = row_value(r);
+        if (on) rect(0, y, SW, 9, INK_W);
+        text(2, y + 1, ROW[r].name, on ? INK_BG : INK_G); text(118 - len(v) * 6, y + 1, v, on ? INK_BG : INK_G | D75);
     }
-    for (int x = 0; x < SW; x += 2) dot(x, 67, INK_G | D45);
-    if (row_ == M_HOST && host_on) words_(crow_here ? "CROW IS CONNECTED." : "NO CROW FOUND YET.", w, 4, 71); else words_(ROW[row_].says, w, 4, 71);
-    if (row_ == M_CWCLK || row_ == M_GLIDE) crow_outs();
-    rect(0, 109, SW, 1, INK_G); text(3, 112, row_ == M_HOST ? "NOT KEPT" : row_ == M_POWER ? "" : "TAP SAVE TO KEEP", INK_G | D75);
+    if (two) { for (int x = 0; x < SW; x += 2) dot(x, 96, INK_G | D45); crow_outs(); }
+    rect(0, 109, SW, 1, INK_G); text(3, 112, row_ == M_HOST && host_on ? crow_here ? "CROW IS CONNECTED" : "NO CROW FOUND YET" : menu_new ? "HOLD OCT+ FOR HELP" : row_ == M_HOST ? "NOT KEPT" : row_ == M_POWER ? "" : "TAP SAVE TO KEEP", INK_G | D75);
 }
 static const char *midi_says(char *b, u32 m)                             /* "NOTE C4 100 CH1" */
 {

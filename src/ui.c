@@ -25,7 +25,7 @@ enum { M_COLOR, M_GROUND, M_ACCEL, M_LIGHTS, M_DARK, M_IDLE, M_POWER, M_WIRES, M
 enum { ME_LIST = 1, ME_MARK, ME_WORDS, ME_CODE, ME_WIRES, ME_MON };      /* menu_ */
 static u8 accel_ = 1, lights_ = 2, dark_, idle_; static int power_ = -1, spin_ = 1, rest_; static float still_;      /* the FM-1's own: knobs speed up; how bright; the screen off after; LANDSCAPE when left alone. power_: 0-3 bars, 4 on USB */
 static int look_; enum { LOOKS_ = 14 };                                   /* the colours (look.c): 0, GARDEN */
-static int menu_, row_, home_, load_ = -1; static float home_t, about_t;  /* the settings: 0 shut, else an ME_: the list, ABOUT's three, MIDI + CROW, MONITOR. load_: the host's, in % */
+static int menu_, row_, menu_new, home_, load_ = -1; static float home_t, about_t;  /* the settings: 0 shut, else an ME_: the list, ABOUT's three, MIDI + CROW, MONITOR. menu_new: nothing changed since it opened. load_: the host's, in % */
 static int fam_;                                                         /* SCALE: the family its knob goes through */
 
 static char nb[4][8];
@@ -220,6 +220,7 @@ static void look_step(int s); static const char *look_name(void);
 static int step_to(int v, int s, int n) { return s ? lim(v + s, 0, n - 1) : (v + 1) % n; }                    /* s 0: the next, and round */
 static void row_set(int s)                                               /* a row's value: that way; 0: the next one, or in */
 {
+    menu_new = 0;
     switch (row_) {
     case M_COLOR: look_step(s ? s : 1); break;
     case M_GROUND: day_ = s ? s > 0 : !day_; break;
@@ -545,7 +546,7 @@ static void boot_page(void) { land_back(.15f + .6f * ramp(0.f, 1.5f), (int)(30.f
 static void clear_(void) { memset(fb, 0, sizeof fb); memset(pool, 0, sizeof pool); txn = pooln = 0; }
 EXPORT(draw) u8 *draw(float dt)
 {
-    now_t += dt; if (hot_t > 0.f) hot_t -= dt; if (say_t > 0.f) say_t -= dt; if (un_t > 0.f) un_t -= dt; if (octu_) octu_t += dt; if (save_) save_t += dt; about_t += dt; if (home_ && (home_t += dt) >= .4f) { home_ = 0; if (menu_) menu_shut(); else { menu_ = 1; row_ = 0; } } if (sv_ask > 0.f) sv_ask -= dt; sv_quiet = run ? 0.f : sv_quiet + dt; clear_(); col_day = day_; col_who = -1; if (ext_) bpm = lim(rnd0(rate * 15.f / spb), 40, 200); open_check();
+    now_t += dt; if (hot_t > 0.f) hot_t -= dt; if (say_t > 0.f) say_t -= dt; if (un_t > 0.f) un_t -= dt; if (octu_) octu_t += dt; if (save_) save_t += dt; about_t += dt; if (home_ && (home_t += dt) >= .4f) { home_ = 0; if (menu_) menu_shut(); else { menu_ = 1; row_ = 0; menu_new = 1; } } if (sv_ask > 0.f) sv_ask -= dt; sv_quiet = run ? 0.f : sv_quiet + dt; clear_(); col_day = day_; col_who = -1; if (ext_) bpm = lim(rnd0(rate * 15.f / spb), 40, 200); open_check();
     if (boot_t < 2.2f) { boot_t += dt; boot_page(); return fb; }
     if (sv_ask > 0.f) { card_page(H_ASK, "SAVE", "SAVE: REPLACE IT"); return fb; }
     if (octu_ && (help_ || octu_t >= .4f)) { help_page(help_); return fb; }
