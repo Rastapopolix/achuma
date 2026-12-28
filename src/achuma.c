@@ -232,6 +232,7 @@ static int run, key, scale; static u32 step; static float left_, spb = 6615.f;
 /* an LFO a player, in time: a turn is 1 << rate sixteenths, 16 bars at most, from the first beat. SINE TRIANGLE RAMP SQUARE RANDOM, -1 to 1, by its depth; a
  * dest is a sound's, and moves what is ringing. Only LEVEL and DECAY also reach the notes that go out (note) */
 enum { L_RATE, L_DEPTH, L_SHAPE, L_DEST, LFOS, RATES = 9, SHAPES = 5, LD_TONE = 0, LD_EDGE, LD_DECAY, LD_LEVEL, LD_ECHO, LD_PAN, LD_PITCH, DESTS };
+static u8 gap[PLAYERS];                                                  /* beats a player waits after its phrase, 0 to 8, before it comes round again */
 static u8 room[PLAYERS];                                                 /* how much of a player goes into the reverb, 0 to 100 */
 static u8 lfo[PLAYERS][LFOS]; static u32 lfo_p;                           /* lfo_p: where they are, in sixteenths << 16 */
 /* the scales: Tessera's of twelve notes (its scales.h), a bit a semitone above the key; then USER, set on the keys. A scale's number is saved: it stays,
@@ -343,12 +344,19 @@ static void note(const u8 *g, int deg, int spine, int p, float soft)
     o->eng = g[S_RATIO] < R_FLUTE ? 0 : g[S_RATIO]; if (o->eng == R_FLUTE) blow(o, g, vel, dec); else if (o->eng) pluck(o, g, vel, dec, semi[nt], str_[at]);
     o->on = 1;
 }
+/* where in its phrase a player is at a step, counted as if it had never waited (so a monstrose plant's order goes on); -1: it waits.
+ * A seedling being heard on TRAY (slots 100 to 109) never waits, or choosing one could be met with silence */
+static int phrase_at(int p, u32 at)
+{
+    const u32 ribs = pl[p].l.ribs, b = at >> 2, all = ribs + (pl[p].slot >= 100 && pl[p].slot < 110 ? 0 : gap[p]), q = b % all; return q >= ribs ? -1 : (int)((b / all * ribs + q) << 2 | (at & 3));
+}
 static void tick(void)
 {
     lfo_p = step << 16;
     for (int p = 0; p < PLAYERS; p++) if (pl[p].on) {
         if (pl[p].next && !(step & 3)) { pl[p].l = pl[p].n; pl[p].slot = pl[p].next - 1; pl[p].next = 0; }
-        const look_t *l = &pl[p].l; int r = rib_at(l, step), s = l->step[r][step & 3], spine = (s >> 4) & 3;
+        const look_t *l = &pl[p].l; const int at = phrase_at(p, step); if (at < 0) continue;
+        int r = rib_at(l, (u32)at), s = l->step[r][step & 3], spine = (s >> 4) & 3;
         if (!spine) continue;
         const u8 *g = l->pale >> r & 1 ? l->alt : l->sound; int d = (s & 15) - 4; note(g, d, spine, p, 1.f);
         if (l->crest) { note(g, d + 2, spine, p, .7f); note(g, d + 4, spine, p, .55f); }            /* the tip fans out: a cluster */
