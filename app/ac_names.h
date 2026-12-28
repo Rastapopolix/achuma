@@ -603,6 +603,9 @@
 #pragma push_macro("RING")
 #undef RING
 #define RING ac_RING
+#pragma push_macro("RINGS")
+#undef RINGS
+#define RINGS ac_RINGS
 #pragma push_macro("ROW")
 #undef ROW
 #define ROW ac_ROW
@@ -1672,6 +1675,18 @@
 #pragma push_macro("rest_")
 #undef rest_
 #define rest_ ac_rest_
+#pragma push_macro("rg_")
+#undef rg_
+#define rg_ ac_rg_
+#pragma push_macro("rg_at")
+#undef rg_at
+#define rg_at ac_rg_at
+#pragma push_macro("rg_on")
+#undef rg_on
+#define rg_on ac_rg_on
+#pragma push_macro("rg_t")
+#undef rg_t
+#define rg_t ac_rg_t
 #pragma push_macro("rib_at")
 #undef rib_at
 #define rib_at ac_rib_at
@@ -1681,6 +1696,9 @@
 #pragma push_macro("ring_")
 #undef ring_
 #define ring_ ac_ring_
+#pragma push_macro("rings")
+#undef rings
+#define rings ac_rings
 #pragma push_macro("rnd")
 #undef rnd
 #define rnd ac_rnd

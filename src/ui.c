@@ -579,7 +579,7 @@ static void boot_page(void) { land_back(.15f + .6f * ramp(0.f, 1.5f), (int)(30.f
 static void clear_(void) { memset(fb, 0, sizeof fb); memset(pool, 0, sizeof pool); txn = pooln = 0; }
 EXPORT(draw) u8 *draw(float dt)
 {
-    now_t += dt; if (hot_t > 0.f) hot_t -= dt; if (say_t > 0.f) say_t -= dt; if (un_t > 0.f) un_t -= dt; if (octu_) octu_t += dt; if (save_) save_t += dt; if (home_ && (home_t += dt) >= .4f) { home_ = 0; if (menu_) menu_shut(); else { menu_ = 1; row_ = 0; menu_new = 1; } } if (sv_ask > 0.f) sv_ask -= dt; sv_quiet = run ? 0.f : sv_quiet + dt; clear_(); col_day = day_; col_who = -1; if (ext_) bpm = lim(rnd0(rate * 15.f / spb), 40, 200); open_check();
+    now_t += dt; if (hot_t > 0.f) hot_t -= dt; if (say_t > 0.f) say_t -= dt; if (un_t > 0.f) un_t -= dt; if (octu_) octu_t += dt; if (save_) save_t += dt; if (home_ && (home_t += dt) >= .4f) { home_ = 0; if (menu_) menu_shut(); else { menu_ = 1; row_ = 0; menu_new = 1; } } if (sv_ask > 0.f) sv_ask -= dt; sv_quiet = run ? 0.f : sv_quiet + dt; if (menu_ != ME_MARK) rg_on = 0; clear_(); col_day = day_; col_who = -1; if (ext_) bpm = lim(rnd0(rate * 15.f / spb), 40, 200); open_check();
     if (boot_t < 2.2f) { boot_t += dt; boot_page(); return fb; }
     if (sv_ask > 0.f) { card_page(H_ASK, "SAVE", "SAVE: REPLACE IT"); return fb; }
     if (octu_ && (help_ || octu_t >= .4f)) { help_page(help_); return fb; }

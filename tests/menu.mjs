@@ -33,3 +33,7 @@ press(1);const at_=()=>e.page_now();let here=words();wait(65);assert.notDeepEqua
 // anything at all, for a while
 let h=9;for(let i=0;i<60000;i++){h=h*1103515245+12345>>>0;const a=h>>>16,k=a%10;if(k<4)e.enc(a>>4&7,a&8?1:-1);else if(k<8)e.btn((a>>4)%14,a&1);else e.key_((a>>4)%27,a&1);if(i%7===0){e.draw((a&15)*.03);assert.equal(e.lint(),0,'anything: '+words())}if(i%50===0)e.mix(256)}
 console.log('settings: opened, shut, set, undone, explained and saved');
+// the mark, while it plays: bands leave the ox in time, and when it stops they run out and it is the still picture again
+{const pic=()=>{const p=e.draw(.03);return new Uint8Array(e.memory.buffer).slice(p,p+14400)},n=(a,b)=>a.reduce((s,v,i)=>s+(v!==b[i]),0);await boot();hold(HOME);turn(3,9);press(13);turn(3,2);const still=pic();assert.equal(n(pic(),still),0);
+ e.go(1);const seen=new Set();let was=-1,f=0;while(e.now()<40){e.mix(256);if(e.now()!==was){was=e.now();const a=pic();seen.add(a.join());if(was>30)f=Math.max(f,n(a,still))}}assert(seen.size>=36,'it moves with each sixteenth: '+seen.size);assert(f>900,'rings: '+f);look('rings');press(5,1);look('rings-day');press(5,1);
+ for(let l=1;l<14;l++){e.set_look(l);look('rings-look'+l)}e.set_look(0);e.go(0);for(let k=0;k<200;k++)e.draw(.05);assert.equal(n(pic(),still),0,'still again');console.log('the mark: '+seen.size+' pictures')}

@@ -71,10 +71,25 @@ static void monitor(void)                                                /* what
     text(3, 75, "SENT", INK_G | D75); text(3, 84, *mon_out ? mon_out : "-", INK_G); text(33, 95, "", INK_G); text(3, 96, "IN", INK_G | D75); text(21, 96, *mon_in ? mon_in + (mon_in[0] == '^' ? 2 : 0) : "-", INK_G);
     rect(0, 109, SW, 1, INK_G); text(3, 112, "OCT-: BACK", INK_G | D75);
 }
+/* the mark. While the garden plays, a band of its lines leaves the ox on every beat and moves out a line a sixteenth, the bar's first in pink */
+enum { RINGS = 26 };
+static u8 rg_[RINGS]; static int rg_on, rg_at; static float rg_t;       /* a line's band: 0 none, 1 a beat's, 2 and 3 a bar's two */
+static void rings(void)
+{
+    int s = now(), go_ = 0; if (!rg_on) { memset(rg_, 0, sizeof rg_); rg_on = 1; rg_at = s; rg_t = now_t; }
+    if (run) { go_ = s != rg_at; rg_t = now_t; } else if (now_t - rg_t > .12f) { rg_t = now_t; go_ = 1; }
+    if (go_) { for (int k = RINGS - 1; k; k--) rg_[k] = rg_[k - 1]; rg_[0] = !run || s < 0 ? 0 : !(s & 15) ? 2 : (s & 15) == 1 ? 3 : !(s & 3); }
+    rg_at = s;
+}
 static void about_mark(void)
 {
-    static const u8 K[8] = {INK_BG, INK_L | D30, INK_L | D45, INK_L | D75, INK_L, INK_M, INK_X, INK_W};
-    for (int i = 0; i < 7200; i++) { fb[2 * i] = K[MARK[i] >> 4 & 7]; fb[2 * i + 1] = K[MARK[i] & 7]; }
+    static const u8 K[8] = {INK_BG, INK_L | D30, INK_L | D45, INK_L | D75, INK_L, INK_M, INK_X, INK_W}; int any = 0; rings(); for (int k = 0; k < RINGS; k++) any |= rg_[k];
+    const int beat = mono_() ? INK_L | D75 : INK_L, bar = mono_() ? INK_W : INK_X;
+    for (int i = 0; i < 14400; i++) {
+        int v = MARK[i] & 7, r = MARK[i] >> 3, b = r < RINGS ? rg_[r] : 0, c = any && r < RINGS && v == 2 ? K[1] : K[v];
+        if (b) { if (v) c = b == 1 ? beat : bar; else if (b < 3) c = (b == 1 ? INK_L : mono_() ? INK_W : INK_X) | D45; }
+        fb[i] = (u8)c;
+    }
 }
 static void about_words(void)
 {
