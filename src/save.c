@@ -7,11 +7,11 @@
  *   3 KEPT    place, number, generation, the plant: as many as fit the length      4 WILD  a player, its seedling
  *   5 MIDI    a player's way out, its channel; then the clock out, the keys in
  *   6 CROW    its clock's output, IN 1, IN 2, glide, the note at 0 V; the channel that sets the key      7 FM-1  knob accel, lights, screen off, idle
- *   8 LFO     a player's rate, depth, shape, destination      9 REVERB  a player's send; then size, tone, level
+ *   8 LFO     a player's rate, depth, shape, destination      9 REVERB  a player's send; then size, tone, level     10 TUNES a species and its tune's seed (u32), for those that play; none (an older garden): the tunes they were written with
  * FIXED: a part only grows at its end, and an unknown tag is skipped, so an older build reads what it knows. */
 enum { SAVE_N = 3840, KEPT_N = 3 + sizeof(plant_t), WILD_N = 1 + sizeof(plant_t) };                      /* (a sector but its last 256 bytes: the update loader reads those) */
 enum { SV_NONE, SV_OURS, SV_OTHER, SV_TORN };                            /* the host's place: none, empty or ours, another firmware's, ours but damaged */
-typedef char save_fits[12 + 5 * 4 + 1 + PLAYERS * TRIMS + 14 + 25 + KEEP * KEPT_N + PLAYERS * WILD_N + 4 + 2 * PLAYERS + 2 + 4 + 6 + 4 + 4 + 4 + PLAYERS * LFOS + 4 + PLAYERS + 3 <= SAVE_N ? 1 : -1];
+typedef char save_fits[12 + 5 * 4 + 1 + PLAYERS * TRIMS + 14 + 25 + KEEP * KEPT_N + PLAYERS * WILD_N + 4 + 2 * PLAYERS + 2 + 4 + 6 + 4 + 4 + 4 + PLAYERS * LFOS + 4 + PLAYERS + 3 + 4 + FOUND * 5 <= SAVE_N ? 1 : -1];
 static AC_POOL u8 sv_im[SAVE_N]; static int sv_host, sv_due, sv_n; static float sv_ask, sv_quiet, save_t;
 static u32 crc_(const u8 *p, int n) { u32 c = 0xFFFFFFFFu; for (int i = 0; i < n; i++) { c ^= i >= 4 && i < 8 ? 0u : p[i]; for (int k = 0; k < 8; k++) c = c >> 1 ^ (c & 1u ? 0xEDB88320u : 0u); } return ~c; }
 static u32 r32_(const u8 *p) { return (u32)p[0] | (u32)p[1] << 8 | (u32)p[2] << 16 | (u32)p[3] << 24; }
@@ -35,6 +35,7 @@ static void garden_out(void)
     a = part_(7); w_(accel_); w_(lights_); w_(dark_); w_(idle_); end_(a);
     a = part_(8); for (int p = 0; p < PLAYERS; p++) for (int k = 0; k < LFOS; k++) w_(q->lfo[p][k]); end_(a);
     a = part_(9); for (int p = 0; p < PLAYERS; p++) w_(q->room[p]); for (int k = 0; k < 3; k++) w_(q->rv[k]); end_(a);
+    a = part_(10); for (int i = 0; i < FOUND; i++) if (plays_(i)) { w_(i); w32_(sv_im + sv_n, tune_[i]); sv_n += 4; } end_(a);
     w32_(sv_im + 4, crc_(sv_im, SAVE_N));
 }
 static int garden_is(void)                                               /* what the image is: an SV_ */
@@ -46,7 +47,7 @@ static int garden_is(void)                                               /* what
 }
 static void garden_in(void)                                              /* over a fresh start. Every number is held to its range: what it can't be, stays as it starts */
 {
-    set_t *q = &S.set; gather();
+    set_t *q = &S.set; u32 tunes[FOUND] = {0, 0, 0, 0}; gather();
     for (int at = 12; at + 4 <= SAVE_N && sv_im[at]; ) {
         int tag = sv_im[at], n = sv_im[at + 2] | sv_im[at + 3] << 8; const u8 *d = sv_im + at + 4; at += 4 + n; if (at > SAVE_N) break;
         if (tag == 1 && n >= 1 + PLAYERS * d[0] + 12) {
@@ -65,10 +66,12 @@ static void garden_in(void)                                              /* over
         if (tag == 7 && n >= 4) { accel_ = d[0] & 1; lights_ = d[1] & 3; dark_ = (u8)lim(d[2], 0, 4); idle_ = d[3] & 1; }
         if (tag == 8 && n >= PLAYERS * LFOS) for (int p = 0; p < PLAYERS; p++) { q->lfo[p][L_RATE] = (u8)lim(d[4 * p], 0, RATES - 1); q->lfo[p][L_DEPTH] = (u8)lim(d[4 * p + 1], 0, 100); q->lfo[p][L_SHAPE] = (u8)lim(d[4 * p + 2], 0, SHAPES - 1); q->lfo[p][L_DEST] = (u8)lim(d[4 * p + 3], 0, DESTS - 1); }
         if (tag == 9 && n >= PLAYERS + 3) { for (int p = 0; p < PLAYERS; p++) q->room[p] = (u8)lim(d[p], 0, 100); for (int k = 0; k < 3; k++) q->rv[k] = (u8)lim(d[PLAYERS + k], 0, 100); }
+        if (tag == 10) for (; n >= 5; n -= 5, d += 5) if (d[0] < FOUND) tunes[d[0]] = r32_(d + 1);
         if (tag == 5 && n >= 2 * PLAYERS + 2) { for (int p = 0; p < PLAYERS; p++) { q->out[p] = (u8)lim(d[2 * p], 0, OUTS - 1); q->chan[p] = (u8)lim(d[2 * p + 1], 0, CH_TOP[q->out[p]]); } q->clk = d[2 * PLAYERS] & 1; q->kin = d[2 * PLAYERS + 1] & 1; }
     }
     for (int p = 0; p < PLAYERS; p++) { if (!exists(S.slot[p]) && S.slot[p] != WILD0 + p) S.slot[p] = 0; if (!exists(S.home[p])) S.home[p] = 0; }
     S.on[0] = 1; if (!exists(S.mum)) { S.mum = 2; S.held = 0; } if (!exists(S.dad)) S.dad = 1;
+    for (int i = 0; i < FOUND; i++) if (plays_(i)) { tune_[i] = tunes[i]; found(i, i, tune_[i]); }
     put(); for (int i = 0; i < KEEP; i++) { tidy(KEPT0 + i); S.kept[i] = plants[KEPT0 + i]; } for (int p = 0; p < PLAYERS; p++) { tidy(WILD0 + p); S.wild[p] = plants[WILD0 + p]; }
     scatter(); sound();
 }

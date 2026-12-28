@@ -1102,6 +1102,9 @@
 #pragma push_macro("forget")
 #undef forget
 #define forget ac_forget
+#pragma push_macro("found")
+#undef found
+#define found ac_found
 #pragma push_macro("founder")
 #undef founder
 #define founder ac_founder
@@ -1477,6 +1480,12 @@
 #pragma push_macro("nb")
 #undef nb
 #define nb ac_nb
+#pragma push_macro("new_tune")
+#undef new_tune
+#define new_tune ac_new_tune
+#pragma push_macro("new_tunes")
+#undef new_tunes
+#define new_tunes ac_new_tunes
 #pragma push_macro("nextv")
 #undef nextv
 #define nextv ac_nextv
@@ -1591,6 +1600,9 @@
 #pragma push_macro("player")
 #undef player
 #define player ac_player
+#pragma push_macro("plays_")
+#undef plays_
+#define plays_ ac_plays_
 #pragma push_macro("pollinate")
 #undef pollinate
 #define pollinate ac_pollinate
@@ -1924,6 +1936,9 @@
 #pragma push_macro("tune")
 #undef tune
 #define tune ac_tune
+#pragma push_macro("tune_")
+#undef tune_
+#define tune_ ac_tune_
 #pragma push_macro("turn_")
 #undef turn_
 #define turn_ ac_turn_

@@ -50,10 +50,29 @@ static const founder_t F[] = {                               /* the four on the 
 EXPORT(founders) int founders(void) { return (int)(sizeof F / sizeof F[0]); }
 static int lim(int v, int a, int b) { return v < a ? a : v > b ? b : v; }
 
-EXPORT(founder) void founder(int i, int dst)
+/* A species' tune: seed 0 is the one written above. Any other is new, but in its character: the same rhythms, ribs and sound, its notes drawn from
+ * the degrees that the species uses, a home note on the first beat */
+static void new_tune(founder_t *f, char form[2][9])
 {
-    const founder_t *f = &F[i]; plant_t *p = &plants[dst];
-    rng = 0x9E3779B9u * (u32)(i + 3);
+    static const char SHAPE_[6][9] = {"01001010", "01010011", "00100101", "01101001", "00010010", "01011010"};
+    int all[16], n = 0; for (int i = 0; i < 16; i++) if (f->cell[i >> 2][i & 3] != X && f->spine[i >> 2][i & 3]) all[n++] = f->cell[i >> 2][i & 3];
+    for (int k = 0; k < 4; k++) {
+        int was = -9; for (int a = 0; a < AREOLES; a++) if (f->spine[k][a]) { int d = all[(int)(rnd() >> 8) % n]; if (d == was) d = all[(int)(rnd() >> 8) % n]; if (chance(30)) d = lim(d + (rnd() >> 9 & 1 ? 1 : -1), 0, 9); f->cell[k][a] = (i8)d; was = d; }
+        if (chance(40)) {                                                /* a note comes a step sooner or later, but never the first beat's */
+            int a = 1 + (int)(rnd() >> 8) % 2, s = f->spine[k][a], d = f->cell[k][a]; f->spine[k][a] = f->spine[k][a + 1]; f->cell[k][a] = f->cell[k][a + 1]; f->spine[k][a + 1] = (u8)s; f->cell[k][a + 1] = (i8)d;
+        }
+    }
+    f->cell[0][0] = 0;
+    for (int c = 0; c < 2; c++) {
+        int a = c ? 2 : 0, b = c ? 3 : 1 + (int)(rnd() >> 8) % 3; const char *s = SHAPE_[(int)(rnd() >> 8) % 6]; for (int r = 0; r < 8; r++) form[c][r] = (char)('0' + (s[r] == '1' ? b : a));
+        f->form[c] = form[c]; for (int r = 0; r < 8; r++) f->move[c][r] = (i8)(r && chance(35) ? (rnd() >> 9 & 1 ? 1 : -1) * (1 + chance(35)) : 0);
+    }
+}
+static void found(int i, int dst, u32 seed)
+{
+    founder_t own = F[i]; const founder_t *f = &own; char form[2][9]; plant_t *p = &plants[dst];
+    if (seed) { rng = seed ^ 0x9E3779B9u * (u32)(i + 3); if (!rng) rng = 1; for (int k = 0; k < 8; k++) rnd(); new_tune(&own, form); }
+    rng = 0x9E3779B9u * (u32)(i + 3);                          /* which copy shows on each rib, and what it carries hidden: always the same */
     for (int c = 0; c < 2; c++) {
         hap_t *h = &p->h[c];
         h->ribs = f->ribs; rnd();
@@ -76,6 +95,8 @@ EXPORT(founder) void founder(int i, int dst)
         }
     }
 }
+
+EXPORT(founder) void founder(int i, int dst) { found(i, dst, 0); }
 
 /* A gamete: one copy of each gene, the parent's two copies crossing over between ribs (neighbours tend to stay together) */
 static void gamete(const plant_t *p, hap_t *o, int mut)

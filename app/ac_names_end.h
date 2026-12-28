@@ -746,6 +746,8 @@
 #pragma pop_macro("flower")
 #undef forget
 #pragma pop_macro("forget")
+#undef found
+#pragma pop_macro("found")
 #undef founder
 #pragma pop_macro("founder")
 #undef founder_t
@@ -996,6 +998,10 @@
 #pragma pop_macro("name_")
 #undef nb
 #pragma pop_macro("nb")
+#undef new_tune
+#pragma pop_macro("new_tune")
+#undef new_tunes
+#pragma pop_macro("new_tunes")
 #undef nextv
 #pragma pop_macro("nextv")
 #undef note
@@ -1072,6 +1078,8 @@
 #pragma pop_macro("play_soon")
 #undef player
 #pragma pop_macro("player")
+#undef plays_
+#pragma pop_macro("plays_")
 #undef pollinate
 #pragma pop_macro("pollinate")
 #undef pool
@@ -1294,6 +1302,8 @@
 #pragma pop_macro("ts_")
 #undef tune
 #pragma pop_macro("tune")
+#undef tune_
+#pragma pop_macro("tune_")
 #undef turn_
 #pragma pop_macro("turn_")
 #undef tv_
