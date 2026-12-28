@@ -157,6 +157,33 @@
 #pragma push_macro("HELD_N")
 #undef HELD_N
 #define HELD_N ac_HELD_N
+#pragma push_macro("HOST_COLS")
+#undef HOST_COLS
+#define HOST_COLS ac_HOST_COLS
+#pragma push_macro("HOST_DEVS")
+#undef HOST_DEVS
+#define HOST_DEVS ac_HOST_DEVS
+#pragma push_macro("HOST_NAME")
+#undef HOST_NAME
+#define HOST_NAME ac_HOST_NAME
+#pragma push_macro("HOST_ROWS")
+#undef HOST_ROWS
+#define HOST_ROWS ac_HOST_ROWS
+#pragma push_macro("HW_DEAD")
+#undef HW_DEAD
+#define HW_DEAD ac_HW_DEAD
+#pragma push_macro("HW_HUB")
+#undef HW_HUB
+#define HW_HUB ac_HW_HUB
+#pragma push_macro("HW_NOMIDI")
+#undef HW_NOMIDI
+#define HW_NOMIDI ac_HW_NOMIDI
+#pragma push_macro("HW_NONE")
+#undef HW_NONE
+#define HW_NONE ac_HW_NONE
+#pragma push_macro("HW_SLOW")
+#undef HW_SLOW
+#define HW_SLOW ac_HW_SLOW
 #pragma push_macro("H_ASK")
 #undef H_ASK
 #define H_ASK ac_H_ASK
@@ -414,6 +441,9 @@
 #pragma push_macro("ME_MON")
 #undef ME_MON
 #define ME_MON ac_ME_MON
+#pragma push_macro("ME_USB")
+#undef ME_USB
+#define ME_USB ac_ME_USB
 #pragma push_macro("ME_WIRES")
 #undef ME_WIRES
 #define ME_WIRES ac_ME_WIRES
@@ -795,6 +825,12 @@
 #pragma push_macro("about_mark")
 #undef about_mark
 #define about_mark ac_about_mark
+#pragma push_macro("about_step")
+#undef about_step
+#define about_step ac_about_step
+#pragma push_macro("about_usb")
+#undef about_usb
+#define about_usb ac_about_usb
 #pragma push_macro("about_words")
 #undef about_words
 #define about_words ac_about_words
@@ -1233,18 +1269,51 @@
 #pragma push_macro("host_asks")
 #undef host_asks
 #define host_asks ac_host_asks
+#pragma push_macro("host_dev")
+#undef host_dev
+#define host_dev ac_host_dev
+#pragma push_macro("host_is")
+#undef host_is
+#define host_is ac_host_is
+#pragma push_macro("host_line")
+#undef host_line
+#define host_line ac_host_line
+#pragma push_macro("host_lines")
+#undef host_lines
+#define host_lines ac_host_lines
+#pragma push_macro("host_news")
+#undef host_news
+#define host_news ac_host_news
 #pragma push_macro("host_on")
 #undef host_on
 #define host_on ac_host_on
+#pragma push_macro("host_turn")
+#undef host_turn
+#define host_turn ac_host_turn
 #pragma push_macro("host_wants")
 #undef host_wants
 #define host_wants ac_host_wants
+#pragma push_macro("host_words")
+#undef host_words
+#define host_words ac_host_words
 #pragma push_macro("hot")
 #undef hot
 #define hot ac_hot
 #pragma push_macro("hot_t")
 #undef hot_t
 #define hot_t ac_hot_t
+#pragma push_macro("hw_")
+#undef hw_
+#define hw_ ac_hw_
+#pragma push_macro("hw_put")
+#undef hw_put
+#define hw_put ac_hw_put
+#pragma push_macro("hw_same")
+#undef hw_same
+#define hw_same ac_hw_same
+#pragma push_macro("hw_say")
+#undef hw_say
+#define hw_say ac_hw_say
 #pragma push_macro("i8")
 #undef i8
 #define i8 ac_i8
@@ -2040,6 +2109,9 @@
 #pragma push_macro("undo")
 #undef undo
 #define undo ac_undo
+#pragma push_macro("usb_try")
+#undef usb_try
+#define usb_try ac_usb_try
 #pragma push_macro("use_")
 #undef use_
 #define use_ ac_use_
