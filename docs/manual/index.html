@@ -21,7 +21,7 @@
 <main>
 <h1 style="margin-top:12px">Manual</h1>
 <p>Achuma grows phrases. Each plant is one: cross two, listen to their seedlings, and keep the ones you like. This is for the test build. The <a href="../try/">simulator</a> works the same way.</p>
-<nav class="toc" aria-label="On this page"><p><a href="#start">Your first garden</a> &middot; <a href="#way">Finding your way</a> &middot; <a href="#read">Reading a plant</a> &middot; <a href="#breeding">Breeding</a> &middot; <a href="#species">The four species</a> &middot; <a href="#rare">Rare plants</a> &middot; <a href="#players">Four players</a> &middot; <a href="#sound">The sound</a> &middot; <a href="#scale">Key and scale</a> &middot; <a href="#land">The landscape</a> &middot; <a href="#settings">Settings</a> &middot; <a href="#midi">MIDI</a> &middot; <a href="#save">Saving</a> &middot; <a href="#says">What the screen says</a></p></nav>
+<nav class="toc" aria-label="On this page"><p><a href="#start">Your first garden</a> &middot; <a href="#way">Finding your way</a> &middot; <a href="#read">Reading a plant</a> &middot; <a href="#breeding">Breeding</a> &middot; <a href="#species">The four species</a> &middot; <a href="#rare">Rare plants</a> &middot; <a href="#players">Four players</a> &middot; <a href="#sound">The sound</a> &middot; <a href="#scale">Key and scale</a> &middot; <a href="#land">The landscape</a> &middot; <a href="#settings">Settings</a> &middot; <a href="#midi">MIDI and crow</a> &middot; <a href="#save">Saving</a> &middot; <a href="#says">What the screen says</a></p></nav>
 <section id="start"><h2>Your first garden</h2>
 <ol><li>Press <b>PLAY</b>. One plant is playing. Turn <b>PRESETS</b> to hear the other three species.</li>
 <li>Press <b>SEQ</b>. Turn <b>KNOB 1</b> for a mother and <b>KNOB 2</b> for a father.</li>
@@ -79,12 +79,30 @@
 <section id="settings"><h2>Settings</h2>
 <div class="screens"><figure><img class="pix" src="../img/m-settings.png" width="240" height="240" alt="The settings list" loading="lazy"><figcaption><b>HOME, held</b>KNOB 1 picks a row and KNOB 2 changes it. OCT+ steps it on. OCT-, or HOME held again, goes back.</figcaption></figure><figure><img class="pix" src="../img/m-about.png" width="240" height="240" alt="ABOUT: the maker's mark" loading="lazy"><figcaption><b>About</b>OCT+ on ABOUT: the maker's mark. Turn KNOB 1 for the build, then a code that opens this manual.</figcaption></figure></div><div class="tbl"><table><tr><th>Color</th><td>GARDEN has green cacti and white words. GREEN, YELLOW, WHITE, BLUE, RED, ORANGE, PINK, HOT PINK and LILAC are one ink each. MOSAIC, SUNSET, OCEAN and NEON give each player a colour. By day, only the ones that look different on paper. Also SAVE + OCT+.</td></tr>
 <tr><th>Day or night</th><td>Dark on paper, or light on black. Also SAVE + GLO.</td></tr>
-<tr><th>MIDI clock out</th><td>Sends clock, start and stop over USB.</td></tr>
-<tr><th>MIDI sets key</th><td>A MIDI note coming in, on any channel, sets the key.</td></tr></table></div><p>Tap SAVE to keep these with your garden.</p></section>
-<section id="midi"><h2>MIDI</h2>
-<div class="screens"><figure><img class="pix" src="../img/m-midi.png" width="240" height="240" alt="The MIDI page" loading="lazy"><figcaption><b>GLO: Midi</b>OUT, for the chosen player: the FM-1's own sound, BOTH, or MIDI alone. CHAN is its channel.</figcaption></figure></div><div class="tbl"><table><tr><th>Clock in</th><td>Always followed, by USB or TRS, with its start and stop.</td></tr>
-<tr><th>Notes out</th><td>Over USB, a channel for each player. DECAY sets how long they are, and LEVEL and the spines how hard.</td></tr>
-<tr><th>Clock out</th><td>Over USB, once you turn it on in the settings. Not while it follows another clock.</td></tr></table></div></section>
+<tr><th>Knob accel</th><td>A fast turn goes further, where a knob has far to go. A slow one is still a step a click.</td></tr>
+<tr><th>Lights</th><td>How bright the keys and buttons are that aren't lit: OFF, LOW, MID or HIGH.</td></tr>
+<tr><th>Screen off</th><td>After 5, 15, 30 or 60 minutes untouched, or NEVER. The first touch only brings it back. The sound goes on.</td></tr>
+<tr><th>Idle</th><td>LANDSCAPE: the landscape comes up after a minute untouched. A key or PLAY acts as usual. Any other touch only takes it away.</td></tr>
+<tr><th>Battery</th><td>How many bars of three, or USB when it isn't running on the battery. The screen says BATTERY LOW once when it gets there.</td></tr>
+<tr><th>MIDI + CROW</th><td>A list of its own: <a href="#midi">below</a>.</td></tr>
+<tr><th>Monitor</th><td>The last MIDI message in and out, whether crow is there, and the last line to it and from it. Look here first when something is silent.</td></tr>
+<tr><th>About</th><td>The maker's mark, the build, and a code for this manual.</td></tr></table></div><p>Tap SAVE to keep these with your garden.</p></section>
+<section id="midi"><h2>MIDI, crow, Just Friends and W/</h2>
+<div class="screens"><figure><img class="pix" src="../img/m-midi.png" width="240" height="240" alt="The OUT page: where each player plays" loading="lazy"><figcaption><b>GLO: Out</b>Where the chosen player plays: the FM-1, BOTH (the FM-1 and MIDI), MIDI, CROW, JF or W/. The second knob is the channel, outputs or voice there.</figcaption></figure><figure><img class="pix" src="../img/m-crow.png" width="240" height="240" alt="The MIDI + CROW list" loading="lazy"><figcaption><b>HOME held: MIDI + CROW</b>The clocks, the key, the USB host and crow. Under CROW CLOCK and CROW GLIDE you see who has each of crow's outputs. !! means more than one.</figcaption></figure><figure><img class="pix" src="../img/m-monitor.png" width="240" height="240" alt="The monitor" loading="lazy"><figcaption><b>HOME held: Monitor</b>The last thing in and out.</figcaption></figure></div>
+<h3>Connect crow</h3><ol><li>Connect crow to the FM-1's USB-C port, through a powered hub if it doesn't show up without one.</li><li>Hold <b>HOME</b>, choose MIDI + CROW, tap <b>OCT+</b>, and turn USB HOST on. A computer can't see the FM-1 while it is on.</li><li>On <b>GLO: Out</b>, turn a player's OUT to CROW, JF or W/. If it still says NO CROW FOUND, check the cable and crow's power.</li></ol><p>The first note sends <code>crow.reset()</code>, which stops the script on crow until its next power-on.</p>
+<div class="tbl"><table><tr><th>CROW</th><td>1+2 or 3+4: pitch, 1 volt an octave, on the first output and a 10 ms pulse on the second. 1+2E or 3+4E: an envelope instead of the pulse, as long and as loud as the note. TR1 to TR4: a pulse alone. A crested plant's chords play their first note here.</td></tr>
+<tr><th>JF</th><td>Just Friends in synth mode, over crow's ii bus. ANY takes the next free voice of six. V1 to V6 is one voice.</td></tr>
+<tr><th>W/</th><td>W/ in its synth engine, plucked, four voices.</td></tr>
+<tr><th>MIDI</th><td>Notes over USB, a channel for each player. DECAY sets how long they are, and LEVEL and the spines how hard.</td></tr></table></div>
+<h3>The MIDI + CROW list</h3><div class="tbl"><table><tr><th>USB host</th><td>The USB port runs crow or MIDI gear. Off at every power-on, and SAVE doesn't keep it.</td></tr>
+<tr><th>MIDI clock out</th><td>Sends clock, start and stop over USB. Not while it follows another clock.</td></tr>
+<tr><th>MIDI sets key</th><td>A MIDI note coming in sets the key.</td></tr>
+<tr><th>Key channel</th><td>The channel that MIDI SETS KEY listens to, or ALL.</td></tr>
+<tr><th>Crow clock</th><td>A pulse every sixteenth on one of crow's outputs.</td></tr>
+<tr><th>Crow glide</th><td>How long pitch takes to slide to the next note, up to a second.</td></tr>
+<tr><th>Crow 0 volts</th><td>The note that is 0 V on crow's own outputs, C3 to begin with. It doesn't change JF or W/.</td></tr>
+<tr><th>Crow in 1, Crow in 2</th><td>CLOCK: each pulse is a sixteenth, and it waits for them. KEY: a voltage sets the key, a semitone each twelfth of a volt, 0 V a C. RESET: a pulse starts the phrases from the top.</td></tr></table></div>
+<p>A MIDI clock coming in, by USB or TRS, is always followed, with its start and stop.</p></section>
 <section id="save"><h2>Saving</h2>
 <p>Tap <b>SAVE</b>. It keeps the plants on KEPT, the four players, every knob and the settings. It doesn't keep the tray or the undo steps. While it plays, it waits until you stop. The FM-1 has room for one garden.</p>
 <div class="box"><p><b>The garden shares a place</b> with some of Reel's presets and with a project of Tessera MIDI's. Achuma asks before it replaces theirs. They don't ask before replacing Achuma's. The <a href="../install/#garden">install page</a> backs your garden up to a file and puts it back.</p></div></section>
@@ -94,6 +112,8 @@
 <tr><th>Two at most</th><td>You can hold two of the mother's beats, no more.</td></tr>
 <tr><th>Sow first</th><td>The tray is empty. Go to CROS and tap OCT+.</td></tr>
 <tr><th>Full: 24 kept</th><td>Compost one on KEPT to make room.</td></tr>
+<tr><th>No crow yet</th><td>This player is set to crow, JF or W/, and no crow is connected. Turn USB HOST on in the settings.</td></tr>
+<tr><th>Battery low</th><td>Connect the FM-1 to power soon.</td></tr>
 <tr><th>Follows a clock</th><td>A MIDI clock is coming in, and it has the tempo.</td></tr>
 <tr><th>Saves on stop</th><td>It will save when you press PLAY to stop.</td></tr>
 <tr><th>Replace?</th><td>Another firmware's data is in the garden's place. SAVE again puts your garden over it. Anything else leaves it alone.</td></tr>

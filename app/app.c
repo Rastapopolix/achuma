@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Achuma: the FM-1 firmware's unity build, on Tessera's platform (Theo Dainis; Felucca's, by Leo Kuroshita, under it):
  *   python3 tessera/tools/build.py --app .
- * After Ferric's app.c. The platform keeps the boot, USB and TRS MIDI, the audio interrupt and the update entry; this file defines
+ * After Ferric's app.c. The platform keeps the boot, USB and TRS MIDI, the audio interrupt and the USB host and the update entry; this file defines
  * the app_* hooks and hands the panel, the screen and the sound to src/achuma.c, the same code as the browser's.
  * The garden (src/save.c) is kept in one flash sector, AC_SECTOR, written only while stopped. MIDI: src/midi.c. */
 #include "build_options.h"
@@ -15,7 +15,10 @@
 #define MELODEE_OTA 1                                   /* always replaceable over USB */
 #define MELODEE_OTA_DRYRUN 0
 #define MELODEE_USB_AUDIO 1
-#define MELODEE_USB_HOST 0
+#define UH_NAME8_TEST 1
+#define UH_CDC 1                                        /* a crow on the host (src/crow.c) */
+#define UH_MULTI 1                                      /* and MIDI devices beside it, on a hub */
+#define MELODEE_USB_HOST 1
 #define MELODEE_CDC 0
 #define MELODEE_UART 1
 #ifndef MELODEE_ID
@@ -81,7 +84,7 @@ static void hexs(char *b, uint32_t v)
     for (i = 0; i < 8u; i++) b[i] = "0123456789ABCDEF"[(v >> (28u - 4u * i)) & 15u];
     b[8] = 0;
 }
-static void scr_wake_now(void) {}
+static void scr_wake_now(void);                         /* device.c */
 static void crash_where(char *b, uint32_t audio, uint32_t stage, uint32_t page, uint32_t ms)
 {
     (void)stage; (void)page; (void)ms;
@@ -101,6 +104,13 @@ static void crash_where(char *b, uint32_t audio, uint32_t stage, uint32_t page, 
 #define AC_BUILD MELODEE_VERSION
 #include "../src/achuma.c"
 #include "ac_names_end.h"
+static int crow_wants(void) { return ac_crow_wants_(); }
+static uint32_t crow_take(uint8_t *b, uint32_t max) { return ac_crow_take_(b, max); }
+static void crow_in(const uint8_t *b, uint32_t n) { ac_crow_in_(b, n); }
+#define DEV_LIGHTS ac_lights_
+#define DEV_DARK ac_dark_
+#define DEV_POWER(l) ac_power_is(l)
+#include "device.c"
 typedef char aca_block_fits[(uint32_t)CTL <= (uint32_t)AC_BLOCK ? 1 : -1];
 
 static uint32_t aca_master = 1024u;
@@ -134,11 +144,9 @@ static void app_boot_cores(void) {}
 static void app_boot_start(void) {}
 static void app_boot_shown(void) {}
 static void app_loop_start(uint32_t ms) { (void)ms; }
-static void app_usb_host(void) {}
+static void app_usb_host(void) { uh.want = ac_host_asks(); uh.msg = 0; ac_crow_is(uh_crow != 0, uh.on); }
 static void app_usb_retried(uint32_t ms) { (void)ms; }
 static void app_usb_audio_switched(void) {}
-static void app_battery(int32_t b) { (void)b; }
-static void app_power(uint8_t a, uint8_t c, uint8_t e) { (void)a; (void)c; (void)e; }
 static void app_master(uint32_t k10) { aca_master = k10; pn.master = (uint16_t)k10; }
 static uint32_t app_uboot_buttons(void) { return 3u; }  /* OCT- and OCT+ held 5 s */
 static void app_uboot_countdown(uint32_t left) { (void)left; }
@@ -184,11 +192,13 @@ static volatile uint32_t aca_cpu;
 static void app_frame(uint32_t m)
 {
     static uint32_t shown, keys_were, btns_were;
-    uint32_t i, press = fm1_input_edges(0), down = fm1_input_note_edges(), keys = fm1_in.notes, btns = fm1_in.buttons, up, dt;
+    uint32_t i, press, down, keys, btns, up, dt;
     const uint8_t *fb, *led;
     /* the matrix ids of B_FX .. B_OCTU, and of SELECT, ALGORITHM, PRESETS, KNOB 1 .. 4 (panel_link.c PN_BTN_DEF, PN_ENC_DEF) */
     static const uint8_t BTN[14] = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 0, 1};
     static const uint8_t ENC[7] = {0, 1, 6, 2, 3, 4, 5};
+    if (dev_frame()) return;                            /* the screen is dark, or waking */
+    press = fm1_input_edges(0); down = fm1_input_note_edges(); keys = fm1_in.notes; btns = fm1_in.buttons;
     /* a press is the edge the platform kept; a release, a key that was down and is not (a tap between two frames: both) */
     for (i = 0; i < 27u; i++) if (down >> i & 1u) ac_key_((int)i, 1);
     up = (keys_were | down) & ~keys; keys_were = keys;
@@ -197,17 +207,18 @@ static void app_frame(uint32_t m)
     for (i = 0; i < 14u; i++) if (i != 7u && press >> BTN[i] & 1u) ac_btn((int)i, 1);
     up = (btns_were | press) & ~btns; btns_were = btns;
     for (i = 0; i < 14u; i++) if (up >> BTN[i] & 1u) ac_btn((int)i, 0);
-    for (i = 0; i < 7u; i++) { int32_t d = fm1_enc_take(ENC[i]); if (d) ac_enc((int)i, d); }
+    for (i = 0; i < 7u; i++) { int32_t d = fm1_enc_take(ENC[i]); if (d) { ac_spin(dev_spin(i, d)); ac_enc((int)i, d); } }
     dt = m - shown;
     if (dt < 33u) return;
     shown = m;
     ac_load_is((int)(aca_cpu * 100u >> 8));
     fb = ac_draw(dt > 100u ? 0.1f : (float)dt * 0.001f);
     led = ac_lights();
-    fm1_led_dim_mask[0] = 15u;
+    dev_lights();
     for (i = 0; i < 27u; i++) aca_led(14u + i, led[14u + i]);
     for (i = 0; i < 14u; i++) aca_led(BTN[i], led[i]);
     aca_blit(fb);
+    dev_shown();
 }
 
 /* ---- the audio interrupt ---- */
@@ -223,7 +234,7 @@ static void aca_midi_in(void)                           /* clock, Start, Continu
         if (st == 0xF8u) ac_clock_in(t, (float)FM1_TICKS_PER_US * 1000000.0f);
         else if (st == 0xFAu || st == 0xFBu) ac_start_in(st == 0xFBu);
         else if (st == 0xFCu) ac_stop_in();
-        else if ((st & 0xF0u) == 0x90u && q >> 24 & 0x7Fu) ac_note_in((int)(q >> 16 & 0x7Fu));
+        if (st != 0xF8u && st < 0xFEu && st >= 0x80u) ac_heard((int)st, (int)(q >> 16 & 0x7Fu), (int)(q >> 24 & 0x7Fu));
         RING_PUBLISH();
     }
 }

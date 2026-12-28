@@ -6,10 +6,11 @@
  *   2 PLAYERS slots, on, home, generations, the player, mother, father, held beats (u16), the next number, day, colours
  *   3 KEPT    place, number, generation, the plant: as many as fit the length      4 WILD  a player, its seedling
  *   5 MIDI    a player's way out, its channel; then the clock out, the keys in
+ *   6 CROW    its clock's output, IN 1, IN 2, glide, the note at 0 V; the channel that sets the key      7 FM-1  knob accel, lights, screen off, idle
  * FIXED: a part only grows at its end, and an unknown tag is skipped, so an older build reads what it knows. */
 enum { SAVE_N = 3840, KEPT_N = 3 + sizeof(plant_t), WILD_N = 1 + sizeof(plant_t) };                      /* (a sector but its last 256 bytes: the update loader reads those) */
 enum { SV_NONE, SV_OURS, SV_OTHER, SV_TORN };                            /* the host's place: none, empty or ours, another firmware's, ours but damaged */
-typedef char save_fits[12 + 5 * 4 + 1 + PLAYERS * TRIMS + 14 + 25 + KEEP * KEPT_N + PLAYERS * WILD_N + 4 + 2 * PLAYERS + 2 <= SAVE_N ? 1 : -1];
+typedef char save_fits[12 + 5 * 4 + 1 + PLAYERS * TRIMS + 14 + 25 + KEEP * KEPT_N + PLAYERS * WILD_N + 4 + 2 * PLAYERS + 2 + 4 + 6 + 4 + 4 <= SAVE_N ? 1 : -1];
 static AC_POOL u8 sv_im[SAVE_N]; static int sv_host, sv_due, sv_n; static float sv_ask, sv_quiet, save_t;
 static u32 crc_(const u8 *p, int n) { u32 c = 0xFFFFFFFFu; for (int i = 0; i < n; i++) { c ^= i >= 4 && i < 8 ? 0u : p[i]; for (int k = 0; k < 8; k++) c = c >> 1 ^ (c & 1u ? 0xEDB88320u : 0u); } return ~c; }
 static u32 r32_(const u8 *p) { return (u32)p[0] | (u32)p[1] << 8 | (u32)p[2] << 16 | (u32)p[3] << 24; }
@@ -29,6 +30,8 @@ static void garden_out(void)
     a = part_(3); for (int i = 0; i < KEEP; i++) if (S.num[i]) { w_(i); w_(S.num[i]); w_(S.gen[i]); plant_out(&S.kept[i]); } end_(a);
     a = part_(4); for (int p = 0; p < PLAYERS; p++) if (S.slot[p] >= WILD0) { w_(p); plant_out(&S.wild[p]); } end_(a);
     a = part_(5); for (int p = 0; p < PLAYERS; p++) { w_(q->out[p]); w_(q->chan[p]); } w_(q->clk); w_(q->kin); end_(a);
+    a = part_(6); w_(cw_clk); w_(cw_in[0]); w_(cw_in[1]); w_(cw_glide); w_(cw_zero); w_(key_ch); end_(a);
+    a = part_(7); w_(accel_); w_(lights_); w_(dark_); w_(idle_); end_(a);
     w32_(sv_im + 4, crc_(sv_im, SAVE_N));
 }
 static int garden_is(void)                                               /* what the image is: an SV_ */
@@ -55,7 +58,9 @@ static void garden_in(void)                                              /* over
             if (d[0] >= KEEP || !d[1] || d[1] > 99 || S.num[d[0]]) continue;
             S.num[d[0]] = d[1]; S.gen[d[0]] = (u8)lim(d[2], 1, 99); memcpy(&S.kept[d[0]], d + 3, sizeof(plant_t)); S.count++;
         } else if (tag == 4) for (; n >= WILD_N; n -= WILD_N, d += WILD_N) if (d[0] < PLAYERS) memcpy(&S.wild[d[0]], d + 1, sizeof(plant_t));
-        if (tag == 5 && n >= 2 * PLAYERS + 2) { for (int p = 0; p < PLAYERS; p++) { q->out[p] = (u8)lim(d[2 * p], 0, 2); q->chan[p] = d[2 * p + 1] & 15; } q->clk = d[2 * PLAYERS] & 1; q->kin = d[2 * PLAYERS + 1] & 1; }
+        if (tag == 6 && n >= 6) { cw_clk = (u8)lim(d[0], 0, 4); cw_in[0] = (u8)lim(d[1], 0, INS - 1); cw_in[1] = (u8)lim(d[2], 0, INS - 1); cw_glide = (u8)lim(d[3], 0, 100); cw_zero = (u8)lim(d[4], 24, 84); key_ch = (u8)lim(d[5], 0, 16); }
+        if (tag == 7 && n >= 4) { accel_ = d[0] & 1; lights_ = d[1] & 3; dark_ = (u8)lim(d[2], 0, 4); idle_ = d[3] & 1; }
+        if (tag == 5 && n >= 2 * PLAYERS + 2) { for (int p = 0; p < PLAYERS; p++) { q->out[p] = (u8)lim(d[2 * p], 0, OUTS - 1); q->chan[p] = (u8)lim(d[2 * p + 1], 0, CH_TOP[q->out[p]]); } q->clk = d[2 * PLAYERS] & 1; q->kin = d[2 * PLAYERS + 1] & 1; }
     }
     for (int p = 0; p < PLAYERS; p++) { if (!exists(S.slot[p]) && S.slot[p] != WILD0 + p) S.slot[p] = 0; if (!exists(S.home[p])) S.home[p] = 0; }
     S.on[0] = 1; if (!exists(S.mum)) { S.mum = 2; S.held = 0; } if (!exists(S.dad)) S.dad = 1;

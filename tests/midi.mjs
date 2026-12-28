@@ -6,7 +6,7 @@ const news=()=>{const w=new Uint32Array(e.memory.buffer,e.wire(),256),l=[];for(;
 const blk=()=>{e.mix(N);const l=news();at+=N;return l},run=s=>{const l=[];for(let k=0;k<s*R/N;k++)l.push(...blk());return l};
 const press=b=>{e.btn(b,1);e.btn(b,0);e.draw(.05)},turn=(k,n)=>{for(let i=0;i<Math.abs(n);i++)e.enc(k,Math.sign(n))},page=()=>{for(let n=0;e.page_now()!==MIDI;n++){assert(n<4);press(5)}};
 // a row of the settings (HOME held) turned on: 2 the clock out, 3 a note in sets the key
-const setting=(r,to=1)=>{e.btn(6,1);for(let k=0;k<10;k++)e.draw(.05);e.btn(6,0);assert.equal(e.menu_now(),1);turn(3,-9);turn(3,r);turn(4,to);press(12);assert.equal(e.menu_now(),0)};
+const setting=(r,to=1)=>{e.btn(6,1);for(let k=0;k<10;k++)e.draw(.05);e.btn(6,0);assert.equal(e.menu_now(),1);turn(3,-30);turn(3,7);press(13);turn(3,-30);turn(3,r-1);turn(4,to);press(12);press(12);assert.equal(e.menu_now(),0)};
 const words=()=>{e.draw(.01);const p=e.lint_text(),m=new Uint8Array(e.memory.buffer);let c='';for(let i=0;i<380;i++)c+=m[p+i]?String.fromCharCode(m[p+i]):'|';return c};
 const pairs=(l,w)=>{const on=new Map();for(const m of l){const k=(m.st&15)*128+m.a;if(m.st>>4===9){assert(!on.has(k),w+': on twice');assert(m.b>0&&m.b<128);on.set(k,m.t)}if(m.st>>4===8){assert(on.has(k),w+': off without on');on.delete(k)}}return on.size};
 const ons=l=>l.filter(m=>m.st>>4===9),clocks=l=>l.filter(m=>m.st===0xF8);

@@ -7,8 +7,8 @@ Phrases you grow, for the M-VAVE FM-1. Cross two cacti, hear their seedlings, ke
 Part of **[the Tessera family](https://rastapopolix.github.io/)**, free instruments for the M-VAVE FM-1. Not sure which one? [Pick by what you want to do](https://rastapopolix.github.io/#pick).
 
 **State: a first test build.** [Install it](https://rastapopolix.github.io/achuma/install/) on an FM-1 from Chrome or Edge, or play it in the browser. A tap of SAVE
-keeps your garden. It follows a MIDI clock (USB or TRS), and each player can send its notes over USB on a channel
-of its own.
+keeps your garden. It follows a MIDI clock (USB or TRS), and each player can play the FM-1, a MIDI channel over
+USB, or a monome crow's outputs, Just Friends or W/ (`src/crow.c`; USB HOST in the settings).
 
 - A plant is a phrase. Each rib is a beat, played from the rim in, and each areole on it is a sixteenth.
 - A seedling takes whole ribs from its parents, so you can hear both of them in it. Their sounds blend.
