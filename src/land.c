@@ -8,7 +8,7 @@ static int ground(int top) { return top ? top + 72 : 70; }               /* a pa
 /* the moon lies on its back, as over the Andes, where these cacti are from: a bowl that fills from below and empties the same way, each phase the same
  * on its left and right (Theo, 2026-12-29: leaning, at this size, it looked wrong). How far down the light starts, a column each from the middle out:
  * thin, half, fat; 3 full, 4..6 the three back again, 7 new: dim */
-static const i8 MOON[3][7] = {{4,4,3,2,1,-1,-3}, {1,1,1,0,-1,-2,-3}, {-3,-3,-3,-2,-2,-1,0}};
+static const i8 MOON[3][7] = {{4,4,4,3,3,1,-2}, {2,2,2,1,1,0,-1}, {-3,-3,-3,-2,-2,-1,0}};
 static int moon_at(int x, int y, int ph) { return ph == 3 || ph == 7 || y >= MOON[ph < 4 ? ph : 6 - ph][x < 0 ? -x : x]; }
 /* ph: the moon's phase, 0..7. sky: 0..1, how far the moon is across. stars: how many of 30. day: a sun, no stars. dim: added to every ink (a failed install) */
 static void land_back(float sky, int stars, int day, int top, int dim, int tw, int ph)
