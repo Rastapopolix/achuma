@@ -244,6 +244,7 @@ static void aca_midi_in(void)                           /* clock, Start, Continu
 static void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
 {
     const float vol = (float)aca_master * (32767.0f / 1024.0f);
+    static float left[2];
     const float *o;
     uint32_t i;
     (void)t_out;
@@ -251,8 +252,8 @@ static void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
     aca_midi_in();
     o = ac_mix((int)n);
     for (i = 0; i < n; i++) {
-        out[2u * i] = (int32_t)(o[i] * vol);
-        out[2u * i + 1u] = (int32_t)(o[n + i] * vol);
+        uint32_t c;                                     /* what the rounding leaves over goes to the next sample: turned low, it stays smooth */
+        for (c = 0; c < 2u; c++) { const float y = o[c * n + i] * vol + left[c]; const int32_t q = (int32_t)y; left[c] = y - (float)q; out[2u * i + c] = q; }
     }
 }
 static const int32_t *app_audio_stems(void) { return 0; }

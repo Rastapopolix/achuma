@@ -2,6 +2,8 @@
 /* Made by tools/names.py: Achuma's own names, so that none meets the platform's in the one unit */
 #undef AC_BUILD
 #pragma pop_macro("AC_BUILD")
+#undef AHEAD
+#pragma pop_macro("AHEAD")
 #undef ARCH
 #pragma pop_macro("ARCH")
 #undef AREOLES
@@ -540,8 +542,12 @@
 #pragma pop_macro("act_ms")
 #undef act_v
 #pragma pop_macro("act_v")
+#undef ah_
+#pragma pop_macro("ah_")
 #undef alike
 #pragma pop_macro("alike")
+#undef ap_
+#pragma pop_macro("ap_")
 #undef as_ch
 #pragma pop_macro("as_ch")
 #undef as_in
@@ -1052,6 +1058,8 @@
 #pragma pop_macro("part_")
 #undef pitch
 #pragma pop_macro("pitch")
+#undef pk_
+#pragma pop_macro("pk_")
 #undef pl
 #pragma pop_macro("pl")
 #undef place
@@ -1086,6 +1094,8 @@
 #pragma pop_macro("pool")
 #undef pooln
 #pragma pop_macro("pooln")
+#undef pop_
+#pragma pop_macro("pop_")
 #undef power_
 #pragma pop_macro("power_")
 #undef power_is
