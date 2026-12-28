@@ -530,8 +530,6 @@
 #pragma pop_macro("about_code")
 #undef about_mark
 #pragma pop_macro("about_mark")
-#undef about_t
-#pragma pop_macro("about_t")
 #undef about_words
 #pragma pop_macro("about_words")
 #undef accel_

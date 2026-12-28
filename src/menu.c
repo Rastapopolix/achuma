@@ -75,7 +75,6 @@ static void about_mark(void)
 {
     static const u8 K[8] = {INK_BG, INK_L | D30, INK_L | D45, INK_L | D75, INK_L, INK_M, INK_X, INK_W};
     for (int i = 0; i < 7200; i++) { fb[2 * i] = K[MARK[i] >> 4 & 7]; fb[2 * i + 1] = K[MARK[i] & 7]; }
-    if (about_t < 3.f) { rect(0, 109, SW, 11, INK_BG); mid_(112, "KNOB 1 > BUILD", INK_G); }
 }
 static void about_words(void)
 {
@@ -89,6 +88,7 @@ static void about_words(void)
 static void about_code(void)                                             /* dark on light, day and night, or a phone may not read it */
 {
     int on = day_ ? INK_W : INK_BG, off = day_ ? INK_BG : INK_W; rect(0, 0, SW, SW, off);
-    for (int y = 0; y < QR_N; y++) for (int x = 0; x < QR_N; x++) if (QR[y] >> (QR_N - 1 - x) & 1u) rect(16 + 3 * x, 16 + 3 * y, 3, 3, on);
+    for (int y = 0; y < QR_N; y++) for (int x = 0; x < QR_N; x++) if (QR[y] >> (QR_N - 1 - x) & 1u) rect(16 + 3 * x, 12 + 3 * y, 3, 3, on);
+    mid_(112, "KNOB 1 > THE MARK", on);
 }
 static void menu_page(void) { if (menu_ == ME_MARK) about_mark(); else if (menu_ == ME_WORDS) about_words(); else if (menu_ == ME_CODE) about_code(); else if (menu_ == ME_MON) monitor(); else menu_list(); }
