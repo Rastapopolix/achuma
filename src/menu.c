@@ -8,12 +8,12 @@
 static const char *note_(int n) { static char b[8]; tn_ = 0; ts_(KEYN[n % 12]); tv_(n / 12 - 1); for (int i = 0; i <= tn_; i++) b[i] = tb[i]; return b; }
 static const char *row_value(int i)
 {
-    static const char *const LIT[4] = {"OFF", "LOW", "MID", "HIGH"}, *const OFF_[5] = {"NEVER", "5 MIN", "15 MIN", "30 MIN", "60 MIN"}, *const BAT[5] = {"LOW", "1 BAR", "2 BARS", "3 BARS", "USB"}, *const CK[5] = {"OFF", "OUT 1", "OUT 2", "OUT 3", "OUT 4"}, *const IN_N[INS] = {"OFF", "CLOCK", "KEY", "RESET"};
+    static const char *const LIT[7] = {"OFF", "LOW", "MID", "HIGH", "LOW+KEYS", "MID+KEYS", "HIGH+KEYS"}, *const OFF_[5] = {"NEVER", "5 MIN", "15 MIN", "30 MIN", "60 MIN"}, *const BAT[5] = {"LOW", "1 BAR", "2 BARS", "3 BARS", "USB"}, *const CK[5] = {"OFF", "OUT 1", "OUT 2", "OUT 3", "OUT 4"}, *const IN_N[INS] = {"OFF", "CLOCK", "KEY", "RESET"};
     switch (i) {
     case M_COLOR: return look_name();
     case M_GROUND: return day_ ? "DAY" : "NIGHT";
     case M_ACCEL: return accel_ ? "ON" : "OFF";
-    case M_LIGHTS: return LIT[lights_ & 3];
+    case M_LIGHTS: return LIT[lights_ % 7];
     case M_DARK: return OFF_[dark_ % 5];
     case M_IDLE: return idle_ ? "LANDSCAPE" : "OFF";
     case M_POWER: return power_ < 0 ? "-" : BAT[power_ % 5];
