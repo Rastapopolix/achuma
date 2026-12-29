@@ -237,7 +237,7 @@ static void row_set(int s)                                               /* a ro
     case M_COLOR: look_step(s ? s : 1); break;
     case M_GROUND: day_ = s ? s > 0 : !day_; break;
     case M_ACCEL: accel_ = (u8)step_to(accel_, s, 2); break;
-    case M_LIGHTS: lights_ = (u8)step_to(lights_, s, 4); break;
+    case M_LIGHTS: lights_ = (u8)step_to(lights_, s, 7); break;
     case M_DARK: dark_ = (u8)step_to(dark_, s, 5); break;
     case M_IDLE: idle_ = (u8)step_to(idle_, s, 2); break;
     case M_POWER: break;
