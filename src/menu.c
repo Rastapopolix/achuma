@@ -51,6 +51,21 @@ static void menu_list(void)                                              /* all 
     if (two) { for (int x = 0; x < SW; x += 2) dot(x, 96, INK_G | D45); crow_outs(); }
     rect(0, 109, SW, 1, INK_G); text(3, 112, row_ == M_HOST && host_on ? host_words() : menu_new ? "HOLD OCT+ FOR HELP" : row_ == M_HOST ? "NOT KEPT" : row_ == M_POWER ? "" : "TAP SAVE TO KEEP", INK_G | D75);
 }
+/* COLOR: every look as a swatch, as Tessera's sheet: GARDEN's two, the one inks a box each, the sets four stripes; the one on is framed, its name under them.
+ * By day only those that differ on paper */
+static void menu_cols(void)
+{
+    const int cur = day_ ? LOOK[look_].as : look_; int a = 0, b = 0; menu_head("COLOR");
+    text(2, 13, "PLANTS", INK_G | D75); text(2, 38, "ONE INK", INK_G | D75); text(2, 63, "A COLOR A PLAYER", INK_G | D75);
+    for (int l = 0; l < LOOKS; l++) {
+        const u8 *of = day_ ? LOOK[l].d : LOOK[l].n; int x, y, w, n; if (day_ && LOOK[l].as != l) continue;
+        if (l == L_GARDEN) { x = 3; y = 24; w = 12; n = 2; } else if (l < L_MOSAIC) { x = 3 + 13 * a++; y = 49; w = 10; n = 1; } else { x = 3 + 29 * b++; y = 74; w = 6; n = 4; }
+        for (int i = 0; i < n; i++) rect(x + w * i, y, w, 9, SWATCH(l == L_GARDEN && i ? day_ ? C_CHAR : K_WHITE : of[i]));
+        if (l == cur) { const int f = w * n + 4; rect(x - 2, y - 2, f, 1, INK_W); rect(x - 2, y + 10, f, 1, INK_W); rect(x - 2, y - 2, 1, 13, INK_W); rect(x + f - 3, y - 2, 1, 13, INK_W); }
+    }
+    { const char *s = look_name(); big(60 - (len(s) * 12 - 2) / 2, 91, s, 8); }
+    rect(0, 109, SW, 1, INK_G); text(3, 112, "TAP SAVE TO KEEP", INK_G | D75);
+}
 static const char *midi_says(char *b, u32 m)                             /* "NOTE C4 100 CH1" */
 {
     int st = (int)(m & 255u), a_ = (int)(m >> 8 & 127u), v_ = (int)(m >> 16 & 127u), k = st >> 4; if (!m) return "-"; tn_ = 0;
@@ -112,4 +127,4 @@ static void about_code(void)                                             /* dark
     for (int y = 0; y < QR_N; y++) for (int x = 0; x < QR_N; x++) if (QR[y] >> (QR_N - 1 - x) & 1u) rect(16 + 3 * x, 12 + 3 * y, 3, 3, on);
     mid_(112, "KNOB 1 > THE MARK", on);
 }
-static void menu_page(void) { if (menu_ == ME_MARK) about_mark(); else if (menu_ == ME_WORDS) about_words(); else if (menu_ == ME_USB) about_usb(); else if (menu_ == ME_CODE) about_code(); else if (menu_ == ME_MON) monitor(); else menu_list(); }
+static void menu_page(void) { if (menu_ == ME_MARK) about_mark(); else if (menu_ == ME_WORDS) about_words(); else if (menu_ == ME_USB) about_usb(); else if (menu_ == ME_CODE) about_code(); else if (menu_ == ME_MON) monitor(); else if (menu_ == ME_COLS) menu_cols(); else menu_list(); }

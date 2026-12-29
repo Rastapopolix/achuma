@@ -80,7 +80,7 @@ static const card_t ROW[ROWS] = {
 static card_t card(int id)
 {
     if (menu_ == ME_MON && !id) return (card_t){"MONITOR", "THE LAST NOTE OR MESSAGE IN AND OUT BY MIDI, WHETHER CROW IS THERE, AND THE LAST LINE TO IT AND FROM IT."};
-    if ((menu_ == ME_LIST || menu_ == ME_WIRES) && (!id || id == 5)) return (card_t){ROW[row_].name, ROW[row_].says};      /* (KNOB 2 is its value) */
+    if ((menu_ == ME_LIST || menu_ == ME_WIRES || menu_ == ME_COLS) && (!id || id == 5)) return (card_t){ROW[row_].name, ROW[row_].says};      /* (KNOB 2 is its value) */
     if (menu_ && (id < 9 || id >= 10 + B_OCTD)) return H_MENU[id < 9 ? id : id - 10 - B_OCTD + 9];
     if (!id) return (card_t){PAGE[page_].title, H_PAGE[page_]};
     return id < 4 ? H_LEFT[id - 1] : id < 8 ? H_KNOB[page_][id - 4] : id == 8 ? H_KEYS[page_ == PG_CROSS ? 1 : page_ == PG_TRAY ? 2 : page_ == PG_KEPT ? 3 : page_ == PG_SCALE && scale == USER_ ? 4 : 0] : H_BTN[id - 10];

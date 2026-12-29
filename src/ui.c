@@ -22,7 +22,7 @@ static const u8 WHITE8[9] = {0, 2, 4, 6, 7, 9, 11, 12, 14};
 static const char *const LONG_[4] = {"PACHANOI", "SCOPULICOLA", "BRIDGESII", "PERUVIANUS"}, *const SHORT_[4] = {"PACH", "SCOP", "BRDG", "PERU"};
 static const char *const KEYN[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 enum { M_COLOR, M_GROUND, M_ACCEL, M_LIGHTS, M_DARK, M_IDLE, M_POWER, M_WIRES, M_MON, M_ABOUT, M_HOST, M_CLOCK, M_KEYS, M_KEYCH, M_CWCLK, M_GLIDE, M_ZERO, M_IN1, M_IN2, ROWS, ROW2 = M_HOST };      /* ROW2: the second list's first, MIDI + CROW */
-enum { ME_LIST = 1, ME_WORDS, ME_CODE, ME_MARK, ME_WIRES, ME_MON, ME_USB };      /* menu_ */
+enum { ME_LIST = 1, ME_WORDS, ME_CODE, ME_MARK, ME_WIRES, ME_MON, ME_USB, ME_COLS };      /* menu_ */
 static u8 accel_ = 1, lights_ = 2, dark_, idle_; static int power_ = -1, spin_ = 1, rest_; static float still_;      /* the FM-1's own: knobs speed up; how bright; the screen off after; LANDSCAPE when left alone. power_: 0-3 bars, 4 on USB */
 static int look_; enum { LOOKS_ = 14 };                                   /* the colours (look.c): 0, GARDEN */
 static int menu_, row_, menu_new, home_, load_ = -1; static float home_t;  /* the settings: 0 shut, else an ME_: the list, ABOUT's three, MIDI + CROW, MONITOR. menu_new: nothing changed since it opened. load_: the host's, in % */
@@ -244,7 +244,7 @@ static void row_set(int s)                                               /* a ro
 {
     menu_new = 0;
     switch (row_) {
-    case M_COLOR: look_step(s ? s : 1); break;
+    case M_COLOR: if (s || menu_ == ME_COLS) look_step(s ? s : 1); menu_ = ME_COLS; break;             /* the sheet of them (menu.c) */
     case M_GROUND: day_ = s ? s > 0 : !day_; break;
     case M_ACCEL: accel_ = (u8)step_to(accel_, s, 2); break;
     case M_LIGHTS: lights_ = (u8)step_to(lights_, s, 7); break;
@@ -267,15 +267,16 @@ static void row_set(int s)                                               /* a ro
 }
 static void menu_enc(int e, int d)
 {
-    int s = d > 0 ? 1 : -1, about = (menu_ >= ME_WORDS && menu_ <= ME_MARK) || menu_ == ME_USB; if (menu_ == ME_MON) return; if (menu_ == ME_USB && e == 4) { host_turn(s); return; }
+    int s = d > 0 ? 1 : -1; if (menu_ == ME_COLS && e != 4) { if (e == 0 || e == 2 || e == 3) menu_ = ME_LIST; else return; }       /* (on to the next row) */
+    int about = (menu_ >= ME_WORDS && menu_ <= ME_MARK) || menu_ == ME_USB; if (menu_ == ME_MON) return; if (menu_ == ME_USB && e == 4) { host_turn(s); return; }
     if (e == 0 || e == 2 || e == 3) { if (about) about_step(s); else if (menu_ == ME_WIRES) row_ = lim(row_ + s, ROW2, ROWS - 1); else row_ = lim(row_ + s, 0, ROW2 - 1); }
     else if (e == 4 && !about) row_set(s);
 }
 static void menu_shut(void) { menu_ = 0; hot_t = 0.f; }                   /* back to the page it was opened on */
 static void menu_btn(int b)
 {
-    if (b == B_OCTU) { if (menu_ == ME_LIST || menu_ == ME_WIRES) row_set(0); else if (menu_ != ME_MON) about_step(1); }
-    else if (b == B_OCTD) { if (menu_ == ME_LIST) menu_shut(); else { row_ = menu_ == ME_WIRES ? M_WIRES : menu_ == ME_MON ? M_MON : M_ABOUT; menu_ = ME_LIST; } }
+    if (b == B_OCTU) { if (menu_ == ME_LIST || menu_ == ME_WIRES || menu_ == ME_COLS) row_set(0); else if (menu_ != ME_MON) about_step(1); }
+    else if (b == B_OCTD) { if (menu_ == ME_LIST) menu_shut(); else { row_ = menu_ == ME_WIRES ? M_WIRES : menu_ == ME_MON ? M_MON : menu_ == ME_COLS ? M_COLOR : M_ABOUT; menu_ = ME_LIST; } }
 }
 static int let_be(void) { int a = sv_ask > 0.f; sv_ask = 0.f; return a; }          /* the question about another firmware's data: anything but SAVE leaves it, and does nothing else */
 EXPORT(spin) void spin(int m) { spin_ = accel_ ? m : 1; }                /* the host's: the next turn is a fast one, m steps a click where a knob has far to go */
