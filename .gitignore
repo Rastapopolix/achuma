@@ -1,3 +1,8 @@
 build/
 __pycache__/
 tessera
+# made by `make` from src/ and web/ (the workflow makes them for the site): not kept, so that two PRs never clash on them
+docs/achuma.wasm
+docs/try/
+web/index.html
+web/try.html
