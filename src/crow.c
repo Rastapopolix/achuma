@@ -117,7 +117,7 @@ EXPORT(crow_in_) void crow_in_(const u8 *b, u32 n)
         cln_ = 0;
     }
 }
-EXPORT(crow_is) void crow_is(int here, int on) { crow_here = (u8)here; host_on = (u8)on; }
+EXPORT(crow_is) void crow_is(int here, int on) { crow_here = (u8)here; host_on = (u8)on; }          /* (and host_dev, host_is: host.c) */
 EXPORT(host_asks) int host_asks(void) { return host_wants; }
 EXPORT(crow_buf) char *crow_buf(void) { static char b[256]; u32 n = crow_take_((u8 *)b, 255); b[n] = 0; return b; }      /* the browser's, a zero after it */
 EXPORT(crow_say) char *crow_say(void) { static char b[64]; return b; }                                             /* and what crow would say, put here for crow_in_ */

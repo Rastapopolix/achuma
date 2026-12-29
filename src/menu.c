@@ -49,7 +49,7 @@ static void menu_list(void)                                              /* all 
         text(2, y + 1, ROW[r].name, on ? INK_BG : INK_G); text(118 - len(v) * 6, y + 1, v, on ? INK_BG : INK_G | D75);
     }
     if (two) { for (int x = 0; x < SW; x += 2) dot(x, 96, INK_G | D45); crow_outs(); }
-    rect(0, 109, SW, 1, INK_G); text(3, 112, row_ == M_HOST && host_on ? crow_here ? "CROW IS CONNECTED" : "NO CROW FOUND YET" : menu_new ? "HOLD OCT+ FOR HELP" : row_ == M_HOST ? "NOT KEPT" : row_ == M_POWER ? "" : "TAP SAVE TO KEEP", INK_G | D75);
+    rect(0, 109, SW, 1, INK_G); text(3, 112, row_ == M_HOST && host_on ? host_words() : menu_new ? "HOLD OCT+ FOR HELP" : row_ == M_HOST ? "NOT KEPT" : row_ == M_POWER ? "" : "TAP SAVE TO KEEP", INK_G | D75);
 }
 static const char *midi_says(char *b, u32 m)                             /* "NOTE C4 100 CH1" */
 {
@@ -67,7 +67,7 @@ static void monitor(void)                                                /* what
     static char a_[24], b_[24]; menu_head("MONITOR");
     text(3, 14, "MIDI IN", INK_G | D75); text(3, 24, midi_says(a_, seen_in), INK_G); text(3, 37, "MIDI OUT", INK_G | D75); text(3, 47, midi_says(b_, seen_out), INK_G);
     for (int x = 0; x < SW; x += 2) dot(x, 58, INK_G | D45);
-    text(3, 63, "CROW", INK_G | D75); { const char *q = !host_on ? "HOST IS OFF" : crow_here ? "CONNECTED" : "NOT FOUND"; text(118 - len(q) * 6, 63, q, crow_here ? INK_W : INK_G); }
+    { const char *q = host_on ? host_words() : "HOST IS OFF"; int n = len(q); if (n < 16) text(3, 63, "USB", INK_G | D75); text(118 - n * 6, 63, q, hw_.n || crow_here ? INK_W : INK_G); }
     text(3, 75, "SENT", INK_G | D75); text(3, 84, *mon_out ? mon_out : "-", INK_G); text(33, 95, "", INK_G); text(3, 96, "IN", INK_G | D75); text(21, 96, *mon_in ? mon_in + (mon_in[0] == '^' ? 2 : 0) : "-", INK_G);
     rect(0, 109, SW, 1, INK_G); text(3, 112, "OCT-: BACK", INK_G | D75);
 }
@@ -98,7 +98,13 @@ static void about_words(void)
     if (load_ >= 0) { static char l[8]; const char *n = num_(0, "", lim(load_, 0, 999)); int k = 0; while (n[k]) { l[k] = n[k]; k++; } l[k++] = '%'; l[k] = 0; text(33, 45, "LOAD", INK_G | D75); text(63, 45, l, INK_G | D75); }
     for (int x = 0; x < SW; x += 2) dot(x, 56, INK_G | D45);
     for (int i = 0; i < 4; i++) mid_(61 + 10 * i, BY[i], i ? INK_G | D75 : INK_G);
-    mid_(101, "GPL-3.0", INK_G | D75); mid_(112, "KNOB 1 > MANUAL", INK_G | D75);
+    mid_(101, "GPL-3.0", INK_G | D75); mid_(112, host_on ? "KNOB 1 > USB HOST" : "KNOB 1 > MANUAL", INK_G | D75);
+}
+static void about_usb(void)                                              /* what is on the port, then the platform's scan of it: for when something is not found */
+{
+    static char l_[HOST_ROWS][25]; menu_head("USB HOST"); host_turn(0); int n = host_lines();
+    for (int i = 0; i < HOST_ROWS && host_line(hw_.top + i, l_[i]); i++) text(1, 13 + 9 * i, l_[i], hw_.top + i < hw_.n + hw_.crow ? INK_W : INK_G);
+    rect(0, 109, SW, 1, INK_G); mid_(112, n > HOST_ROWS ? "KNOB 2 SCROLLS" : "KNOB 1 > MANUAL", INK_G | D75);
 }
 static void about_code(void)                                             /* dark on light, day and night, or a phone may not read it */
 {
@@ -106,4 +112,4 @@ static void about_code(void)                                             /* dark
     for (int y = 0; y < QR_N; y++) for (int x = 0; x < QR_N; x++) if (QR[y] >> (QR_N - 1 - x) & 1u) rect(16 + 3 * x, 12 + 3 * y, 3, 3, on);
     mid_(112, "KNOB 1 > THE MARK", on);
 }
-static void menu_page(void) { if (menu_ == ME_MARK) about_mark(); else if (menu_ == ME_WORDS) about_words(); else if (menu_ == ME_CODE) about_code(); else if (menu_ == ME_MON) monitor(); else menu_list(); }
+static void menu_page(void) { if (menu_ == ME_MARK) about_mark(); else if (menu_ == ME_WORDS) about_words(); else if (menu_ == ME_USB) about_usb(); else if (menu_ == ME_CODE) about_code(); else if (menu_ == ME_MON) monitor(); else menu_list(); }
