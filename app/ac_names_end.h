@@ -780,6 +780,8 @@
 #pragma pop_macro("frame")
 #undef gamete
 #pragma pop_macro("gamete")
+#undef gap
+#pragma pop_macro("gap")
 #undef garden_in
 #pragma pop_macro("garden_in")
 #undef garden_is
@@ -1074,6 +1076,8 @@
 #pragma pop_macro("page_to")
 #undef part_
 #pragma pop_macro("part_")
+#undef phrase_at
+#pragma pop_macro("phrase_at")
 #undef pitch
 #pragma pop_macro("pitch")
 #undef pk_

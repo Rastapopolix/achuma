@@ -1152,6 +1152,9 @@
 #pragma push_macro("gamete")
 #undef gamete
 #define gamete ac_gamete
+#pragma push_macro("gap")
+#undef gap
+#define gap ac_gap
 #pragma push_macro("garden_in")
 #undef garden_in
 #define garden_in ac_garden_in
@@ -1593,6 +1596,9 @@
 #pragma push_macro("part_")
 #undef part_
 #define part_ ac_part_
+#pragma push_macro("phrase_at")
+#undef phrase_at
+#define phrase_at ac_phrase_at
 #pragma push_macro("pitch")
 #undef pitch
 #define pitch ac_pitch
