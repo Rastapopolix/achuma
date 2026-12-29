@@ -63,7 +63,7 @@ static void garden_in(void)                                              /* over
             S.num[d[0]] = d[1]; S.gen[d[0]] = (u8)lim(d[2], 1, 99); memcpy(&S.kept[d[0]], d + 3, sizeof(plant_t)); S.count++;
         } else if (tag == 4) for (; n >= WILD_N; n -= WILD_N, d += WILD_N) if (d[0] < PLAYERS) memcpy(&S.wild[d[0]], d + 1, sizeof(plant_t));
         if (tag == 6 && n >= 6) { cw_clk = (u8)lim(d[0], 0, 4); cw_in[0] = (u8)lim(d[1], 0, INS - 1); cw_in[1] = (u8)lim(d[2], 0, INS - 1); cw_glide = (u8)lim(d[3], 0, 100); cw_zero = (u8)lim(d[4], 24, 84); key_ch = (u8)lim(d[5], 0, 16); }
-        if (tag == 7 && n >= 4) { accel_ = d[0] & 1; lights_ = d[1] & 3; dark_ = (u8)lim(d[2], 0, 4); idle_ = d[3] & 1; }
+        if (tag == 7 && n >= 4) { accel_ = d[0] & 1; lights_ = d[1] < 7 ? d[1] : 2; dark_ = (u8)lim(d[2], 0, 4); idle_ = d[3] & 1; }
         if (tag == 8 && n >= PLAYERS * LFOS) for (int p = 0; p < PLAYERS; p++) { q->lfo[p][L_RATE] = (u8)lim(d[4 * p], 0, RATES - 1); q->lfo[p][L_DEPTH] = (u8)lim(d[4 * p + 1], 0, 100); q->lfo[p][L_SHAPE] = (u8)lim(d[4 * p + 2], 0, SHAPES - 1); q->lfo[p][L_DEST] = (u8)lim(d[4 * p + 3], 0, DESTS - 1); }
         if (tag == 9 && n >= PLAYERS + 3) { for (int p = 0; p < PLAYERS; p++) q->room[p] = (u8)lim(d[p], 0, 100); for (int k = 0; k < 3; k++) q->rv[k] = (u8)lim(d[PLAYERS + k], 0, 100); }
         if (tag == 10) for (; n >= 5; n -= 5, d += 5) if (d[0] < FOUND) tunes[d[0]] = r32_(d + 1);
