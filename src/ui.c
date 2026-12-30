@@ -15,14 +15,14 @@ static const struct { const char *title, *tab; u8 group; } PAGE[PAGES] = {
 enum { FOUND = 4, KEEP = 24, KEPT0 = FOUND, SLOTS = KEPT0 + KEEP, TRAY0 = 100, MOM = 108, GROWN = 109, WILD0 = 110, SPARE = 114, UNDOS = 12, WHOLE = 9 };      /* MOM: the tray's mother; WILD0: a player's seedling from open pollination */
 enum { T_NONE, T_NEW, T_KEPT, T_GONE };
 /* what the knobs set: gathered from the engine before a step is kept, and put back by undo */
-typedef struct { u8 trim[PLAYERS][TRIMS]; signed char oct[PLAYERS]; u8 bpm, mut, echo, fdbk, late, key, scale, open, out[PLAYERS], chan[PLAYERS], clk, kin, fam, user[2], lfo[PLAYERS][LFOS], room[PLAYERS], rv[3], gap[PLAYERS]; } set_t;
+typedef struct { u8 trim[PLAYERS][TRIMS]; signed char oct[PLAYERS]; u8 bpm, mut, echo, fdbk, late, key, scale, open, out[PLAYERS], chan[PLAYERS], clk, kin, fam, user[2], lfo[PLAYERS][LFOS], room[PLAYERS], rv[3], gap[PLAYERS], dev[PLAYERS]; } set_t;
 typedef struct { set_t set; plant_t kept[KEEP], tray[8], mom, wild[PLAYERS]; unsigned short held; u8 wgen[PLAYERS], home[PLAYERS], self, num[KEEP], gen[KEEP], ts[8], tm, tf, tgen, mum, dad, cur, count, nextn, tslot[8], slot[PLAYERS], on[PLAYERS]; } bed_t;
 static bed_t S; static AC_POOL bed_t U[UNDOS]; static int un, page_, who, bpm = 96, mut = 20, echo = 80, hot = -1, save_, day_, grow_ = WHOLE, open_, turn_, mark_, kc_, fdbk = 55, late_i = 2, rv[3]; static u8 last_[14]; static int octu_, help_, kept_steps, un_key; static float octu_t, un_t; static float hot_t, now_t, boot_t, say_t; static u32 stir_ = 1; static const char *say_ = "";
 static const u8 WHITE8[9] = {0, 2, 4, 6, 7, 9, 11, 12, 14};
 static const char *const LONG_[4] = {"PACHANOI", "SCOPULICOLA", "BRIDGESII", "PERUVIANUS"}, *const SHORT_[4] = {"PACH", "SCOP", "BRDG", "PERU"};
 static const char *const KEYN[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
-enum { M_COLOR, M_GROUND, M_ACCEL, M_LIGHTS, M_DARK, M_IDLE, M_POWER, M_WIRES, M_MON, M_ABOUT, M_HOST, M_CLOCK, M_KEYS, M_KEYCH, M_CWCLK, M_GLIDE, M_ZERO, M_IN1, M_IN2, ROWS, ROW2 = M_HOST };      /* ROW2: the second list's first, MIDI + CROW */
-enum { ME_LIST = 1, ME_WORDS, ME_CODE, ME_MARK, ME_WIRES, ME_MON, ME_USB, ME_COLS };      /* menu_ */
+enum { M_COLOR, M_GROUND, M_ACCEL, M_LIGHTS, M_DARK, M_IDLE, M_POWER, M_WIRES, M_FADERS, M_MON, M_ABOUT, M_HOST, M_CLOCK, M_KEYS, M_KEYCH, M_CWCLK, M_GLIDE, M_ZERO, M_IN1, M_IN2, ROWS, ROW2 = M_HOST };      /* ROW2: the second list's first, MIDI + CROW */
+enum { ME_LIST = 1, ME_WORDS, ME_CODE, ME_MARK, ME_WIRES, ME_MON, ME_USB, ME_COLS, ME_FADERS };      /* menu_ */
 static u8 accel_ = 1, lights_ = 2, dark_, idle_; static int power_ = -1, spin_ = 1, rest_; static float still_;      /* the FM-1's own: knobs speed up; how bright; the screen off after; LANDSCAPE when left alone. power_: 0-3 bars, 4 on USB */
 static int look_; enum { LOOKS_ = 14 };                                   /* the colours (look.c): 0, GARDEN */
 static int menu_, row_, menu_new, home_, load_ = -1; static float home_t;  /* the settings: 0 shut, else an ME_: the list, ABOUT's three, MIDI + CROW, MONITOR. menu_new: nothing changed since it opened. load_: the host's, in % */
@@ -35,9 +35,16 @@ static int gen_of(int s) { return s < FOUND ? 0 : s >= WILD0 ? S.wgen[s - WILD0]
 static int exists(int s) { return s < FOUND || (s < SLOTS && S.num[s - KEPT0]); }
 static int nudge(int s, int d) { for (int k = 1; k <= SLOTS; k++) { int q = s + d * k; if (q < 0 || q >= SLOTS) return s; if (exists(q)) return q; } return s; }
 #include "host.c"
+/* what a fader sets (faders.c): of a player, then of them all. FIXED: only add to the end */
+enum { TO_OFF, TO_PL, TO_KINDS = 12, TO_ECHO = TO_PL + 4 * TO_KINDS, TO_FDBK, TO_TIME, TO_SIZE, TO_VTONE, TO_VERB, TO_MUT, TO_BPM, TO_KEY, FD_TOP };      /* TO_PL: four players of each kind, the T_s (0-8), then the reverb send, the LFO's rate, its depth */
+static const u8 FD_0[16] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16};              /* a 16n: LEVEL, TONE, DECAY and ECHO SEND, four players each */
+static const char *fd_name(int to); static void fd_set(int to, int v);
+#include "faders.c"
+EXPORT(cc_in) void cc_in(int from, int cc, int v) { fd_heard(from, cc, v); }        /* the host's: a CC, from the computer (0), a device on the hub (its port, 1-4) or the TRS jack (FD_TRS) */
+static u8 fd_knob;                                                       /* what a knob set last, for a fader to learn */
 #ifndef ACHUMA_FM1
 /* for the tests: n devices, a crow, or why there are none */
-EXPORT(usb_try) void usb_try(int n, int crow, int why) { static const char *const N[4] = {"EP-40 RIDDIM", "DIGITONE", "OXI ONE", ""}; for (int i = 0; i < n; i++) host_dev(i, N[i & 3]); crow_is(crow, 1); host_is(n, crow, why); }
+EXPORT(usb_try) void usb_try(int n, int crow, int why) { static const char *const N[4] = {"EP-40 RIDDIM", "DIGITONE", "OXI ONE", ""}; static const char *const M[4] = {"EP-40", "DIGITONE", "OXI ONE", "MIDI"}; for (int i = 0; i < HOST_PORTS; i++) host_port(i, i < n ? M[i] : ""); for (int i = 0; i < n; i++) host_dev(i, N[i & 3]); crow_is(crow, 1); host_is(n, crow, why); }
 #endif
 static void about_step(int s)
 {
@@ -58,7 +65,7 @@ static void gather(void)
 {
     set_t *q = &S.set; for (int p = 0; p < PLAYERS; p++) { for (int k = 0; k < TRIMS; k++) q->trim[p][k] = pl[p].trim[k]; for (int k = 0; k < LFOS; k++) q->lfo[p][k] = lfo[p][k]; q->room[p] = room[p]; q->gap[p] = gap[p]; q->oct[p] = (signed char)pl[p].oct; }
     for (int k = 0; k < 3; k++) q->rv[k] = (u8)rv[k]; q->bpm = (u8)bpm; q->mut = (u8)mut; q->echo = (u8)echo; q->fdbk = (u8)fdbk; q->late = (u8)late_i; q->key = (u8)key; q->scale = (u8)scale; q->open = (u8)open_;
-    for (int p = 0; p < PLAYERS; p++) { q->out[p] = out_[p]; q->chan[p] = chan_[p]; } q->clk = clk_out; q->kin = key_in; q->fam = (u8)fam_; q->user[0] = (u8)user; q->user[1] = (u8)(user >> 8);
+    for (int p = 0; p < PLAYERS; p++) { q->out[p] = out_[p]; q->chan[p] = chan_[p]; q->dev[p] = dev_[p]; } q->clk = clk_out; q->kin = key_in; q->fam = (u8)fam_; q->user[0] = (u8)user; q->user[1] = (u8)(user >> 8);
 }
 static void push(const bed_t *b) { if (un == UNDOS) forget(0); U[un++] = *b; kept_steps++; un_key = 0; }
 static void keepu(void) { gather(); push(&S); }
@@ -124,7 +131,7 @@ static u32 opens(void);
 static const u8 LATE[5] = {1, 2, 3, 4, 6};
 static void scatter(void)
 {
-    const set_t *q = &S.set; for (int p = 0; p < PLAYERS; p++) { for (int k = 0; k < TRIMS; k++) pl[p].trim[k] = q->trim[p][k]; for (int k = 0; k < LFOS; k++) lfo[p][k] = q->lfo[p][k]; room[p] = q->room[p]; gap[p] = q->gap[p]; pl[p].oct = q->oct[p]; out_[p] = q->out[p]; chan_[p] = q->chan[p]; }
+    const set_t *q = &S.set; for (int p = 0; p < PLAYERS; p++) { for (int k = 0; k < TRIMS; k++) pl[p].trim[k] = q->trim[p][k]; for (int k = 0; k < LFOS; k++) lfo[p][k] = q->lfo[p][k]; room[p] = q->room[p]; gap[p] = q->gap[p]; pl[p].oct = q->oct[p]; out_[p] = q->out[p]; chan_[p] = q->chan[p]; dev_[p] = q->dev[p]; }
     for (int k = 0; k < 3; k++) rv[k] = q->rv[k]; verb_set(rv[0], rv[1], rv[2]); clk_out = q->clk; key_in = q->kin; bpm = q->bpm; tempo((float)bpm); mut = q->mut; echo = q->echo; echo_ = (float)echo * .01f; fdbk = q->fdbk; fdbk_ = (float)fdbk * .0095f; late_i = q->late; late_ = LATE[late_i]; key = q->key; scale = q->scale; fam_ = q->fam; user = (unsigned short)(q->user[0] | q->user[1] << 8);
     if (open_ != q->open) { open_ = q->open; mark_ = open_ ? (int)opens() : 0; }
 }
@@ -166,7 +173,7 @@ static void open_check(void) { if (!run || !open_) return; int q = (int)opens();
 
 EXPORT(boot) void boot(float r, u32 seed)
 {
-    init(r); stir_ = seed | 1u; for (int i = 0; i < FOUND; i++) { tune_[i] = 0; founder(i, i); } memset(&S, 0, sizeof S); un = 0; grow_ = WHOLE; menu_ = row_ = home_ = look_ = 0; open_ = turn_ = mark_ = octu_ = help_ = un_key = 0; for (int p = 0; p < PLAYERS; p++) { memset(pl[p].trim, 0, TRIMS); pl[p].oct = 0; out_[p] = 0; chan_[p] = (u8)p; room[p] = gap[p] = 0; lfo[p][L_RATE] = 4; lfo[p][L_DEPTH] = lfo[p][L_SHAPE] = lfo[p][L_DEST] = 0; } rv[0] = 50; rv[1] = 60; rv[2] = 60; verb_set(50, 60, 60); clk_out = key_in = key_ch = 0; cw_clk = cw_in[0] = cw_in[1] = cw_glide = 0; cw_zero = 48; accel_ = 1; idle_ = 0; lights_ = 2; dark_ = 0; still_ = 0.f; rest_ = 0; host_wants = 0; seen_in = seen_out = 0; crow_boot(); S.mum = 2; S.dad = 1; S.nextn = 1; S.on[0] = 1; for (int p = 0; p < PLAYERS; p++) S.slot[p] = (u8)p; key = 2; scale = fam_ = 0; user = 0xAB5; tempo((float)bpm); boot_t = 0.f; page_ = PG_HOME; memset(last_, 0, sizeof last_); kc_ = 0; sound();
+    init(r); stir_ = seed | 1u; for (int i = 0; i < FOUND; i++) { tune_[i] = 0; founder(i, i); } memset(&S, 0, sizeof S); fd_boot(); fd_knob = 0; memset(&pt_, 0, sizeof pt_); un = 0; grow_ = WHOLE; menu_ = row_ = home_ = look_ = 0; open_ = turn_ = mark_ = octu_ = help_ = un_key = 0; for (int p = 0; p < PLAYERS; p++) { memset(pl[p].trim, 0, TRIMS); pl[p].oct = 0; out_[p] = 0; dev_[p] = 0; chan_[p] = (u8)p; room[p] = gap[p] = 0; lfo[p][L_RATE] = 4; lfo[p][L_DEPTH] = lfo[p][L_SHAPE] = lfo[p][L_DEST] = 0; } rv[0] = 50; rv[1] = 60; rv[2] = 60; verb_set(50, 60, 60); clk_out = key_in = key_ch = 0; cw_clk = cw_in[0] = cw_in[1] = cw_glide = 0; cw_zero = 48; accel_ = 1; idle_ = 0; lights_ = 2; dark_ = 0; still_ = 0.f; rest_ = 0; host_wants = 0; seen_in = seen_out = 0; crow_boot(); S.mum = 2; S.dad = 1; S.nextn = 1; S.on[0] = 1; for (int p = 0; p < PLAYERS; p++) S.slot[p] = (u8)p; key = 2; scale = fam_ = 0; user = 0xAB5; tempo((float)bpm); boot_t = 0.f; page_ = PG_HOME; memset(last_, 0, sizeof last_); kc_ = 0; sound();
 }
 static int trim_of(int p, int k) { return pl[p].trim[k] ? pl[p].trim[k] - 1 : 50; }
 static void trim(int p, int k, int d) { pl[p].trim[k] = (u8)(lim(trim_of(p, k) + d, 0, 100) + 1); if (pl[p].on) { if (pl[p].next) play_soon(p, pl[p].next - 1); else load(p, pl[p].slot); } }
@@ -197,6 +204,45 @@ static void scale_to(int s, int f)                                       /* the 
     if (!s && (!f || SC[scale].fam == f)) return;
     for (i = s ? at + s : 0; i >= 0 && i < SCALES; i += s ? s : 1) if (!f || SC[ORDER[i]].fam == f) { scale = ORDER[i]; return; }
 }
+static void say_out(void) { if (!host_on) return; char b[20], *d = b; if (out_[who] == O_BOTH) d = hw_put(d, "FM-1 +", 6), *d++ = ' '; else d = hw_put(d, "TO", 2), *d++ = ' '; hw_put(d, dev_[who] ? host_to(dev_[who]) : out_[who] == O_BOTH ? "ALL" : "ALL DEVICES", 11); told(b); }
+/* the faders (faders.c): what each number is called and sets */
+static const char *fd_name(int to)
+{
+    static const char *const K_[TO_KINDS] = {"LEVEL", "TONE", "DECAY", "ECHO", "ATTACK", "FADE", "EDGE", "BODY", "ACCENT", "REVERB", "LFO RATE", "LFO DEEP"}, *const G_[FD_TOP - TO_ECHO] = {"ECHO LEVEL", "FEEDBACK", "ECHO TIME", "VERB SIZE", "VERB TONE", "VERB LEVEL", "MUTATION", "BPM", "KEY"};
+    static char b[12]; if (to < TO_PL || to >= FD_TOP) return "OFF"; if (to >= TO_ECHO) return G_[to - TO_ECHO];
+    b[0] = 'P'; b[1] = (char)('1' + ((to - TO_PL) & 3)); b[2] = ' '; hw_put(b + 3, K_[(to - TO_PL) >> 2], 8); return b;
+}
+static void fd_put(int to, int v)
+{
+    const int pc = (v * 100 + 63) / 127, p = (to - TO_PL) & 3, k = (to - TO_PL) >> 2;
+    if (to < TO_PL || to >= FD_TOP) return;
+    if (to < TO_ECHO) { if (k < TRIMS) trim(p, k, pc - trim_of(p, k)); else if (k == TRIMS) room[p] = (u8)pc; else if (k == TRIMS + 1) lfo[p][L_RATE] = (u8)(v * RATES / 128); else lfo[p][L_DEPTH] = (u8)pc; return; }
+    switch (to) {
+    case TO_ECHO: echo = pc; echo_ = (float)echo * .01f; break;
+    case TO_FDBK: fdbk = pc; fdbk_ = (float)fdbk * .0095f; break;
+    case TO_TIME: late_i = v * 5 / 128; late_ = LATE[late_i]; break;
+    case TO_SIZE: case TO_VTONE: case TO_VERB: rv[to - TO_SIZE] = pc; verb_set(rv[0], rv[1], rv[2]); break;
+    case TO_MUT: mut = pc; break;
+    case TO_BPM: if (!ext_) { bpm = 40 + (v * 160 + 63) / 127; tempo((float)bpm); } break;
+    default: key = v * 12 / 128; break;
+    }
+}
+static int fd_of(int k)                                                  /* a knob of this page, as one of those; 0 none */
+{
+    static const u8 EC[4] = {0, TO_ECHO, TO_FDBK, TO_TIME}, LA[4] = {TO_BPM, TO_KEY, 0, TO_ECHO};
+    switch (page_) {
+    case PG_HOME: case PG_PLANT: case PG_TONE: case PG_ENV: return KNOBS[page_][k] < 0 ? 0 : TO_PL + 4 * KNOBS[page_][k] + who;
+    case PG_MIX: return TO_PL + k;
+    case PG_ECHO: return k ? EC[k] : TO_PL + 4 * T_ECHO + who;
+    case PG_VERB: return k ? TO_SIZE + k - 1 : TO_PL + 4 * TRIMS + who;
+    case PG_LFO: return k < 2 ? TO_PL + 4 * (TRIMS + 1 + k) + who : 0;
+    case PG_SCALE: return k ? 0 : TO_KEY;
+    case PG_OPEN: return k == 1 ? TO_MUT : 0;
+    case PG_CROSS: return k == 2 ? TO_MUT : 0;
+    case PG_LAND: return LA[k];
+    default: return 0;
+    }
+}
 static void enc_(int e, int d)
 {
     int s = d > 0 ? 1 : -1, k = e - 3;
@@ -205,7 +251,7 @@ static void enc_(int e, int d)
     if (e == 2) { if (page_ == PG_CROSS) mother(s); else if (page_ == PG_TRAY) seedling(S.cur + s); else if (page_ == PG_KEPT) kept_(kc_ + s); else plant_(s); return; }
     if (k < 0 || k > 3) return;
     d *= spin_;
-    hot = k; hot_t = 1.6f;
+    hot = k; hot_t = 1.6f; { const int t = fd_of(k); if (t) fd_knob = (u8)t; }
     switch (page_) {
     case PG_HOME: case PG_PLANT: case PG_TONE: case PG_ENV: if (KNOBS[page_][k] >= 0) trim(who, KNOBS[page_][k], d); else gap[who] = (u8)lim(gap[who] + s, 0, 8); break;
     case PG_MIX: trim(k, T_LEVEL, d); break;
@@ -220,7 +266,9 @@ static void enc_(int e, int d)
     case PG_TRAY: if (!k) seedling(S.cur + s); else if (k == 1 && S.ts[0]) { int t, g = grown(&t); g = lim(g + s, 0, t); grow_ = g == t ? WHOLE : g; sound(); } break;      /* GROW: a beat a click, from its mother to the seedling */
     case PG_KEPT: if (!k) kept_(kc_ + s); break;
     case PG_MIDI:
-        if (!k) { int o = lim(out_[who] + s, 0, OUTS - 1); if (uses_crow(o) != uses_crow(out_[who]) || uses_crow(o)) if (o != out_[who]) chan_[who] = (u8)(o == O_CROW ? who & 1 : uses_crow(o) ? 0 : who); out_[who] = (u8)o; if (uses_crow(o) && !crow_here) told("NO CROW YET"); }
+        if (!k) {                                                        /* BOTH and MIDI are all of the devices, then each one there by its name */
+            const int to = out_[who] == O_BOTH || out_[who] == O_MIDI ? host_step(dev_[who], s) : -1; if (to >= 0) { dev_[who] = (u8)to; say_out(); break; }
+            int o = lim(out_[who] + s, 0, OUTS - 1); if (o != out_[who]) dev_[who] = (u8)(s < 0 && (o == O_BOTH || o == O_MIDI) ? host_end() : 0); if (uses_crow(o) != uses_crow(out_[who]) || uses_crow(o)) if (o != out_[who]) chan_[who] = (u8)(o == O_CROW ? who & 1 : uses_crow(o) ? 0 : who); out_[who] = (u8)o; if (uses_crow(o) && !crow_here) told("NO CROW YET"); if (o == O_BOTH || o == O_MIDI) say_out(); }
         else if (k == 1) chan_[who] = (u8)lim(chan_[who] + s, 0, CH_TOP[out_[who]]);
         break;
     case PG_LFO: { static const u8 TOP[LFOS] = {RATES - 1, 100, SHAPES - 1, DESTS - 1}; lfo[who][k] = (u8)lim(lfo[who][k] + (k == L_DEPTH ? d : s), 0, TOP[k]); break; }
@@ -238,6 +286,7 @@ static void step_(int id, void (*f)(int, int), int a, int b)
     if (id != un_key || un_t <= 0.f) { push(&was); un_key = id; }
     un_t = 1.5f;
 }
+static void fd_set(int to, int v) { step_(8192, fd_put, to, v); }        /* (all the faders are one step of undo) */
 static void look_step(int s); static const char *look_name(void);
 static int step_to(int v, int s, int n) { return s ? lim(v + s, 0, n - 1) : (v + 1) % n; }                    /* s 0: the next, and round */
 static void row_set(int s)                                               /* a row's value: that way; 0: the next one, or in */
@@ -252,6 +301,7 @@ static void row_set(int s)                                               /* a ro
     case M_IDLE: idle_ = (u8)step_to(idle_, s, 2); break;
     case M_POWER: break;
     case M_WIRES: if (s >= 0) { menu_ = ME_WIRES; row_ = ROW2; } break;
+    case M_FADERS: if (s >= 0) menu_ = ME_FADERS; break;
     case M_MON: if (s >= 0) menu_ = ME_MON; break;
     case M_ABOUT: if (s >= 0) { menu_ = ME_WORDS; } break;
     case M_HOST: host_wants = (u8)step_to(host_wants, s, 2); break;
@@ -268,6 +318,7 @@ static void row_set(int s)                                               /* a ro
 static void menu_enc(int e, int d)
 {
     int s = d > 0 ? 1 : -1; if (menu_ == ME_COLS && e != 4) { if (e == 0 || e == 2 || e == 3) menu_ = ME_LIST; else return; }       /* (on to the next row) */
+    if (menu_ == ME_FADERS) { if (e == 0 || e == 2 || e == 3) fd_turn(0, s); else if (e > 3 && e < 7) fd_turn(e - 3, s); return; }
     int about = (menu_ >= ME_WORDS && menu_ <= ME_MARK) || menu_ == ME_USB; if (menu_ == ME_MON) return; if (menu_ == ME_USB && e == 4) { host_turn(s); return; }
     if (e == 0 || e == 2 || e == 3) { if (about) about_step(s); else if (menu_ == ME_WIRES) row_ = lim(row_ + s, ROW2, ROWS - 1); else row_ = lim(row_ + s, 0, ROW2 - 1); }
     else if (e == 4 && !about) row_set(s);
@@ -275,8 +326,8 @@ static void menu_enc(int e, int d)
 static void menu_shut(void) { menu_ = 0; hot_t = 0.f; }                   /* back to the page it was opened on */
 static void menu_btn(int b)
 {
-    if (b == B_OCTU) { if (menu_ == ME_LIST || menu_ == ME_WIRES || menu_ == ME_COLS) row_set(0); else if (menu_ != ME_MON) about_step(1); }
-    else if (b == B_OCTD) { if (menu_ == ME_LIST) menu_shut(); else { row_ = menu_ == ME_WIRES ? M_WIRES : menu_ == ME_MON ? M_MON : menu_ == ME_COLS ? M_COLOR : M_ABOUT; menu_ = ME_LIST; } }
+    if (b == B_OCTU) { if (menu_ == ME_LIST || menu_ == ME_WIRES || menu_ == ME_COLS) row_set(0); else if (menu_ != ME_MON && menu_ != ME_FADERS) about_step(1); }
+    else if (b == B_OCTD) { if (menu_ == ME_LIST) menu_shut(); else { row_ = menu_ == ME_WIRES ? M_WIRES : menu_ == ME_MON ? M_MON : menu_ == ME_FADERS ? M_FADERS : menu_ == ME_COLS ? M_COLOR : M_ABOUT; menu_ = ME_LIST; } }
 }
 static int let_be(void) { int a = sv_ask > 0.f; sv_ask = 0.f; return a; }          /* the question about another firmware's data: anything but SAVE leaves it, and does nothing else */
 EXPORT(spin) void spin(int m) { spin_ = accel_ ? m : 1; }                /* the host's: the next turn is a fast one, m steps a click where a knob has far to go */
@@ -490,13 +541,14 @@ static const char *way(char *b, int o, int c)                            /* a pl
     if (uses_crow(o)) { if (!c) return "ANY"; } else c++;
     tn_ = 0; if (!uses_crow(o)) ts_("CH"); else ts_("V"); tv_(c); for (int i = 0; i <= tn_; i++) b[i] = tb[i]; return b;
 }
+static const char *out_name(int p, const char *n) { static char b[PLAYERS][5]; if (!dev_[p] || (out_[p] != O_BOTH && out_[p] != O_MIDI)) return n; hw_put(b[p], host_to4(dev_[p]), 4); return b[p]; }
 static void midi_page(void)                                              /* the chosen player's way out, and its channel there */
 {
     static const char *const O_[OUTS] = {"FM-1", "BOTH", "MIDI", "CROW", "JF", "W/"}, *const L_[OUTS] = {"CHAN", "CHAN", "CHAN", "OUTS", "VOICE", "VOICE"}; static char c_[5][8]; int o_ = out_[who];
-    frame("OUT"); list(0, "OUT", O_[o_]); list(1, L_[o_], uses_crow(o_) ? way(c_[4], o_, chan_[who]) : num_(0, "", chan_[who] + 1)); hint(14, "MORE: HOLD"); hint(25, "HOME, THEN"); hint(36, "MIDI+CROW"); dots_();
+    frame("OUT"); list(0, o_ == O_BOTH && dev_[who] ? "+FM1" : "OUT", out_name(who, O_[o_])); list(1, L_[o_], uses_crow(o_) ? way(c_[4], o_, chan_[who]) : num_(0, "", chan_[who] + 1)); hint(14, "MORE: HOLD"); hint(25, "HOME, THEN"); hint(36, "MIDI+CROW"); dots_();
     for (int p = 0; p < PLAYERS; p++) {
         int x = 4 + 30 * p, c = label_ink(p) | (S.on[p] ? 0 : D60); if (p == who) inv(x, 57, P_[p], INK_W); else text(x, 57, P_[p], c);
-        text(x, 69, O_[out_[p]], c); text(x, 80, way(c_[p], out_[p], chan_[p]), c);
+        text(x, 69, out_name(p, O_[out_[p]]), c); text(x, 80, way(c_[p], out_[p], chan_[p]), c);
     }
     int need = 0; for (int p = 0; p < PLAYERS; p++) need |= uses_crow(out_[p]);
     text(4, 97, need && !host_on ? "USB HOST IS OFF" : need && !crow_here ? "NO CROW FOUND" : by_crow() ? "CROW IS THE CLOCK" : ext_ ? "FOLLOWS A CLOCK IN" : clk_out ? "SENDS ITS CLOCK" : "NO CLOCK IN OR OUT", (need && !crow_here) || ext_ ? INK_W : INK_G | D75);
@@ -598,6 +650,7 @@ EXPORT(draw) u8 *draw(float dt)
 {
     if (host_on) hw_.crow = crow_here;
     { const char *q = host_news(host_on); if (q) told(q); } if (menu_ == ME_USB && !host_on) menu_ = ME_WORDS;
+    { const int f = fd_frame(save_, menu_ == ME_FADERS, fd_knob); if (f != FD_NOTHING) { told(fd_say); if (f != FD_MOVED) save_ = 2; } }
     now_t += dt; if (hot_t > 0.f) hot_t -= dt; if (say_t > 0.f) say_t -= dt; if (un_t > 0.f) un_t -= dt; if (octu_) octu_t += dt; if (save_) save_t += dt; if (home_ && (home_t += dt) >= .4f) { home_ = 0; if (menu_) menu_shut(); else { menu_ = 1; row_ = 0; menu_new = 1; } } if (sv_ask > 0.f) sv_ask -= dt; sv_quiet = run ? 0.f : sv_quiet + dt; if (menu_ != ME_MARK) rg_on = 0; clear_(); col_day = day_; col_who = -1; if (ext_) bpm = lim(rnd0(rate * 15.f / spb), 40, 200); open_check();
     if (boot_t < 2.2f) { boot_t += dt; boot_page(); return fb; }
     if (sv_ask > 0.f) { card_page(H_ASK, "SAVE", "SAVE: REPLACE IT"); return fb; }

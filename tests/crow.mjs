@@ -8,7 +8,7 @@ const say=s=>{const p=e.crow_say(),m=new Uint8Array(e.memory.buffer);for(let i=0
 const press=b=>{e.btn(b,1);e.btn(b,0);e.draw(.05)},turn=(k,n)=>{for(let i=0;i<Math.abs(n);i++)e.enc(k,Math.sign(n))},page=()=>{for(let n=0;e.page_now()!==OUT;n++){assert(n<4);press(5)}};
 const words=()=>{e.draw(.01);const p=e.lint_text(),m=new Uint8Array(e.memory.buffer);let c='';for(let i=0;i<500;i++)c+=m[p+i]?String.fromCharCode(m[p+i]):'|';return c.split('||')[0]};
 // a row of MIDI + CROW: 0 the host, 1 clock out, 2 sets key, 3 its channel, 4 crow's clock, 5 glide, 6 the note at 0 V, 7 and 8 its inputs
-const set=(r,to)=>{e.btn(6,1);for(let k=0;k<10;k++)e.draw(.05);e.btn(6,0);turn(3,-20);turn(3,7);press(13);assert(words().startsWith('MIDI + CROW')||words().includes('MIDI + CROW'));turn(3,-20);turn(3,r);turn(4,to);assert.equal(e.lint(),0,words());press(12);press(12);assert.equal(e.menu_now(),0)};
+const set=(r,to)=>{e.btn(6,1);for(let k=0;k<10;k++)e.draw(.05);e.btn(6,0);turn(3,-20);turn(3,7);press(13);for(let k=0;k<40;k++)e.draw(.05);assert(words().startsWith('MIDI + CROW')||words().includes('MIDI + CROW'),words());turn(3,-20);turn(3,r);turn(4,to);assert.equal(e.lint(),0,words());press(12);press(12);assert.equal(e.menu_now(),0)};
 await boot();press(10);assert.deepEqual(run(3),[],'nothing is sent until something uses it');press(10);
 // CROW, 1+2: pitch then a pulse; its action sent once
 page();turn(3,3);assert(words().includes('CROW'));press(10);let l=run(4);press(10);assert.equal(l[0],'crow.reset()');const n=l.filter(s=>s.includes('.volts='));assert(n.length>8);
@@ -33,7 +33,7 @@ set(7,-9);assert(run(.1).includes("input[1].mode('none')"));if(e.lights()&&0)pre
 // the cable pulled while JF holds notes, and back: it is set up again
 page();turn(3,4);run(.1);press(10);run(1);e.crow_is(0,1);assert.deepEqual(run(1).filter(s=>s.startsWith('ii.jf.play')),[]);e.crow_is(1,1);l=run(1);assert.equal(l[0],'crow.reset()');assert(l.some(s=>s.includes('ii.jf.mode(1)')));press(10);
 // MONITOR: what is there, and the last each way
-e.heard(0x92,60,100);e.btn(6,1);for(let k=0;k<10;k++)e.draw(.05);e.btn(6,0);turn(3,8);press(13);say('^^change(1,1)\n');run(.05);let w=words();assert.equal(e.lint(),0,w);assert(w.includes('C4 ON CH3')&&w.includes('CROW READY')&&w.includes('change(1,1)'),w);press(12);assert.equal(e.menu_now(),1);press(12);
+e.heard(0x92,60,100);e.btn(6,1);for(let k=0;k<10;k++)e.draw(.05);e.btn(6,0);turn(3,9);press(13);say('^^change(1,1)\n');run(.05);let w=words();assert.equal(e.lint(),0,w);assert(w.includes('C4 ON CH3')&&w.includes('CROW READY')&&w.includes('change(1,1)'),w);press(12);assert.equal(e.menu_now(),1);press(12);
 // saved and back
 set(4,2);set(5,4);set(7,2);e.save_open(1);press(7);for(let k=0;k<60;k++)e.draw(.05);const im=new Uint8Array(e.memory.buffer).slice(e.save_buf(),e.save_buf()+3840);await boot();new Uint8Array(e.memory.buffer).set(im,e.save_buf());assert.equal(e.save_open(1),1);page();assert(words().includes('JF'));l=run(.2);assert(l.some(s=>s.includes('jf.mode(1)'))&&l.some(s=>s.includes("input[1].mode('stream'")),l.join('\n'));
 // two players on one output: it is marked

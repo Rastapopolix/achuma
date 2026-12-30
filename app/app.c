@@ -99,7 +99,7 @@ static void crash_where(char *b, uint32_t audio, uint32_t stage, uint32_t page, 
 #define AC_LOCK() const uint32_t lock_ = irq_save()
 #define AC_FREE() irq_restore(lock_)
 #define AC_BLOCK 128
-#define AC_SEND(st, a, b) midi_out_event(((st) >= 0xF8 ? 15u : (uint32_t)(st) >> 4) | (uint32_t)(st) << 8 | (uint32_t)(a) << 16 | (uint32_t)(b) << 24)      /* (USB; from the audio, as it wants) */
+#define AC_SEND(st, a, b) midi_out_event(((st) >= 0xF8 ? 15u : (uint32_t)(st) >> 4) | (uh.on ? (uint32_t)ac_to_ << 4 : 0u) | (uint32_t)(st) << 8 | (uint32_t)(a) << 16 | (uint32_t)(b) << 24)      /* (USB; from the audio, as it wants) */
 static int uh_diag_line(uint32_t i, char *b);            /* usb_host.c */
 #define HOST_SCAN(i, b) uh_diag_line((uint32_t)(i), b)
 #include "ac_names.h"                                   /* its short names, apart from the platform's */
@@ -149,6 +149,29 @@ static void app_boot_cores(void) {}
 static void app_boot_start(void) {}
 static void app_boot_shown(void) {}
 static void app_loop_start(uint32_t ms) { (void)ms; }
+/* the ports 1-4 of src/host.c, as Soft Wax's sw_devs: a device is put back at the port it had, by its VID:PID (kept as a byte, ac_pt_.id); a new one keeps the port it got */
+static uint8_t aca_hash(uint32_t id) { const uint32_t h = (id * 2654435761u) >> 24; return (uint8_t)(h ? h : 1u); }
+static void aca_ports(void)
+{
+    uint32_t p, q, s;
+    for (p = 0; p < UH_DEVS; p++) {
+        char b[9];
+        uint8_t h;
+        s = uh.on ? uh_port_slot(p) : UH_DEVS;
+        ac_host_port((int)p, "");
+        if (s == UH_DEVS || !uh_mid[p]) continue;
+        h = aca_hash(uh_mid[p]);
+        if (h != ac_pt_.id[p]) {
+            for (q = 0; q < UH_DEVS && !(q != p && ac_pt_.id[q] == h); q++) {}
+            if (q < UH_DEVS && !(uh_mid[q] && uh_port_slot(q) != UH_DEVS && aca_hash(uh_mid[q]) == ac_pt_.id[q])) { uh_port_swap(p, q); return; }   /* (the rest at the next look) */
+            ac_pt_.id[p] = h;
+        }
+        if (uh_d[s].cdc) continue;                      /* (crow: not MIDI) */
+        b[0] = 0;
+        if (uh_d[s].name[0]) (void)uh_name8(b, uh_d[s].name);
+        ac_host_port((int)p, b[0] ? b : "MIDI");
+    }
+}
 /* what the host found, for the screen (src/host.c): each MIDI device by name, a crow, or why there is nothing */
 static void aca_usb(void)
 {
@@ -163,7 +186,7 @@ static void aca_usb(void)
     }
     ac_host_is(n, uh_crow != 0, (int)why);
 }
-static void app_usb_host(void) { uh.want = ac_host_asks(); uh.msg = 0; ac_crow_is(uh_crow != 0, uh.on); aca_usb(); }
+static void app_usb_host(void) { aca_ports(); uh.want = ac_host_asks(); uh.msg = 0; ac_crow_is(uh_crow != 0, uh.on); aca_usb(); }
 static void app_usb_retried(uint32_t ms) { (void)ms; }
 static void app_usb_audio_switched(void) {}
 static void app_master(uint32_t k10) { aca_master = k10; pn.master = (uint16_t)k10; }
@@ -253,6 +276,7 @@ static void aca_midi_in(void)                           /* clock, Start, Continu
         if (st == 0xF8u) ac_clock_in(t, (float)FM1_TICKS_PER_US * 1000000.0f);
         else if (st == 0xFAu || st == 0xFBu) ac_start_in(st == 0xFBu);
         else if (st == 0xFCu) ac_stop_in();
+        if ((st & 0xF0u) == 0xB0u) ac_cc_in(midi_in_source[at] == 2u ? ac_FD_TRS : uh.on ? (int)(q >> 4 & 7u) : 0, (int)(q >> 16 & 0x7Fu), (int)(q >> 24 & 0x7Fu));
         if (st != 0xF8u && st < 0xFEu && st >= 0x80u) ac_heard((int)st, (int)(q >> 16 & 0x7Fu), (int)(q >> 24 & 0x7Fu));
         RING_PUBLISH();
     }
