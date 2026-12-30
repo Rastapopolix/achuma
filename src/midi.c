@@ -4,22 +4,23 @@
 enum { O_FM1, O_BOTH, O_MIDI, O_CROW, O_JF, O_WS, HELD_N = 24, CLK_N = 24 };
 static u8 out_[PLAYERS], chan_[PLAYERS] = {0, 1, 2, 3}, clk_out, key_in, key_ch;                 /* the settings; a channel from 0; key_ch: the one heard, 0 all */
 static u32 seen_in, seen_out;                                            /* the last message each way but a clock's, for MONITOR */
-static struct { u8 on, p, ch, nt; int left; } hd[HELD_N];                               /* the notes out and not yet let go */
+static struct { u8 on, p, ch, nt, dev; int left; } hd[HELD_N];                               /* the notes out and not yet let go */
 static u8 as_out[PLAYERS], as_ch[PLAYERS]; static int was_run, sent_;                    /* as the sound has them; the clock's pulses out in this 16th */
 static u32 ct_[CLK_N]; static int cn_, pulse_, due_; static volatile int ext_;          /* a clock in: its pulses' times, how many, the place in the 16th; ext_: samples until it counts as gone */
 
-static void out3(int st, int a, int b) { seen_out = (u32)st | (u32)a << 8 | (u32)b << 16; AC_SEND(st, a, b); }
-static void let_(int i) { hd[i].on = 0; AC_SEND(0x80 | hd[i].ch, hd[i].nt, 0); }
+static u8 dev_[PLAYERS], as_dev[PLAYERS], to_;                          /* a player's notes to one device on the hub, 1-4, or to all, 0 (host.c's ports); to_: what goes out now, a bit a port, 0 all: AC_SEND reads it */
+static void out3(int dev, int st, int a, int b) { seen_out = (u32)st | (u32)a << 8 | (u32)b << 16; to_ = (u8)(dev ? 1 << (dev - 1) : 0); AC_SEND(st, a, b); to_ = 0; }
+static void let_(int i) { hd[i].on = 0; to_ = (u8)(hd[i].dev ? 1 << (hd[i].dev - 1) : 0); AC_SEND(0x80 | hd[i].ch, hd[i].nt, 0); to_ = 0; }
 static void let_player(int p) { for (int i = 0; i < 6; i++) if (jf_[i].on && jf_[i].p == p) jf_let(i); for (int i = 0; i < HELD_N; i++) if (hd[i].on && hd[i].p == p) let_(i); }
 static void send_note(int p, int nt, int vel, float secs)
 {
     if (uses_crow(as_out[p])) { crow_note(p, as_out[p], as_ch[p], nt, vel, secs); return; }
     int at = 0, ch = as_ch[p], left = (int)(secs * rate), most = (int)(spb * 4.f); if (vel < 1) return;
     if (left > most) left = most; if (left < (int)(rate * .03f)) left = (int)(rate * .03f);
-    for (int i = 0; i < HELD_N; i++) if (hd[i].on && hd[i].ch == ch && hd[i].nt == nt) let_(i);          /* the same note again: let go first */
+    for (int i = 0; i < HELD_N; i++) if (hd[i].on && hd[i].ch == ch && hd[i].nt == nt && hd[i].dev == as_dev[p]) let_(i);          /* the same note again: let go first */
     for (int i = 0; i < HELD_N; i++) { if (!hd[i].on) { at = i; break; } if (hd[i].left < hd[at].left) at = i; }
     if (hd[at].on) let_(at);
-    hd[at].on = 1; hd[at].p = (u8)p; hd[at].ch = (u8)ch; hd[at].nt = (u8)nt; hd[at].left = left; out3(0x90 | ch, nt, vel > 127 ? 127 : vel);
+    hd[at].on = 1; hd[at].p = (u8)p; hd[at].ch = (u8)ch; hd[at].nt = (u8)nt; hd[at].left = left; hd[at].dev = as_dev[p]; out3(as_dev[p], 0x90 | ch, nt, vel > 127 ? 127 : vel);
 }
 /* crow's input as the clock: a pulse is a sixteenth, however far apart; the tempo is what lies between two */
 static int by_crow(void) { return crow_here && was_crow && (as_in[0] == IN_CLOCK || as_in[1] == IN_CLOCK); }
@@ -34,7 +35,7 @@ static void crow_edges(int n)
 }
 static void midi_block(int n)                                            /* at the start of each block: what has been turned, what has rung out, start and stop */
 {
-    for (int p = 0; p < PLAYERS; p++) if (as_out[p] != out_[p] || as_ch[p] != chan_[p]) { let_player(p); as_out[p] = out_[p]; as_ch[p] = chan_[p]; }
+    for (int p = 0; p < PLAYERS; p++) if (as_out[p] != out_[p] || as_ch[p] != chan_[p] || as_dev[p] != dev_[p]) { let_player(p); as_out[p] = out_[p]; as_ch[p] = chan_[p]; as_dev[p] = dev_[p]; }
     for (int i = 0; i < HELD_N; i++) if (hd[i].on && (!run || (hd[i].left -= n) <= 0)) let_(i);
     if (ext_ && (ext_ -= n) < 0) ext_ = 0;
     { u32 w = cw_clk ? 1u : 0u; for (int p = 0; p < PLAYERS; p++) w |= as_out[p] == O_CROW ? 1u : as_out[p] == O_JF ? 2u : as_out[p] == O_WS ? 4u : 0u; crow_block(n, w); }

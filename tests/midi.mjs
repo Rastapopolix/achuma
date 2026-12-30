@@ -39,3 +39,18 @@ await boot();const key=()=>{for(let n=0;e.page_now()!==11;n++){assert(n<4);press
 // a day of clock: nothing wraps badly (the time goes round, the count is brought back)
 e.start_in(0);let t=0xFFFFF000;for(let k=0;k<1.3e6;k++){e.clock_in(t>>>0,1e6);t+=20833;if(k%6===5)e.mix(N)}assert(Number.isFinite(peak(.5)));
 console.log('MIDI: notes, channels, clock in and out, key in: all passed');
+// one device on the hub: OUT goes through them by name, and FM-1 with each; a 16n's faders, and learning (src/faders.c)
+{const wasm2=fs.readFileSync(new URL('../build/achuma.wasm',import.meta.url));let {instance:{exports:x}}=await WebAssembly.instantiate(wasm2);x.boot(44100,7);for(let k=0;k<80;k++)x.draw(.05);
+const words=()=>{x.draw(.01);const p=x.lint_text(),m=new Uint8Array(x.memory.buffer);let c='';for(let i=0;i<500;i++)c+=m[p+i]?String.fromCharCode(m[p+i]):'|';assert.equal(x.lint(),0,c);return c.split('||')[0].split('|')},press=b=>{x.btn(b,1);x.btn(b,0);x.draw(.05)},turn=(k,n)=>{for(let i=0;i<Math.abs(n);i++)x.enc(k,Math.sign(n))},wait=s=>{for(let k=0;k<s*20;k++)x.draw(.05)};
+const pic=n=>{if(process.argv[2]){const p=x.draw(0),c=x.colours();fs.writeFileSync(`${process.argv[2]}/${n}.raw`,Buffer.concat([Buffer.from(x.memory.buffer,p,14400),Buffer.from(x.memory.buffer,c,384)]))}};
+x.crow_is(1,1);x.usb_try(3,1,0);wait(2);for(let n=0;x.page_now()!==12;n++){assert(n<4);press(5)}
+turn(3,20);const said=()=>{wait(2);return words()};
+{const w=said();assert(w.includes('W/'))}turn(3,-20);const boxes=[];for(let k=0;k<11;k++){const w=said();{const i=w.indexOf('CHAN')<0?w.findIndex(q=>q==='OUTS'||q==='VOICE'):w.indexOf('CHAN');boxes.push((w[i-2]==='+FM1'?'+':'')+w[i-1])};turn(3,1)}
+assert.deepEqual(boxes,['FM-1','BOTH','+EP-4','+DIGI','+OXI','MIDI','EP-4','DIGI','OXI','CROW','JF'],boxes.join());turn(3,-4);assert.equal(words()[0],'TO DIGITONE');pic('dev-out');
+// the faders: LEVEL of the four, TONE, DECAY, ECHO SEND
+const val=()=>{const w=said();return w};for(let n=0;x.page_now()!==11&&n<4;n++)press(5);const cc=(c,v,from=0)=>{x.cc_in(from,c,v);x.draw(.05)};
+cc(32,127);assert.equal(words()[0],'P1 LEVEL 127');cc(33,0);assert.equal(words()[0],'P2 LEVEL 0');cc(38,99,3);x.cc_in(3,99,1);cc(38,20,3);assert.equal(words()[0],'P3 TONE 99','after an NRPN, CC 38 is its value');cc(38,20,1);assert.equal(words()[0],'P3 TONE 20');
+press(0);wait(2);turn(4,2);x.btn(7,1);cc(70,5);assert.equal(words()[0],'LEARNT CC70');x.btn(7,0);x.draw(.05);assert.notEqual(words()[0],'SAVING');wait(2);cc(70,127);assert.match(words()[0],/ 127$/);
+x.btn(6,1);wait(.5);x.btn(6,0);turn(3,8);press(13);assert.equal(x.menu_now(),9);cc(41,64);assert.equal(words()[0],'P2 DECAY 64');wait(2);assert.equal(words()[0],'FADERS');pic('faders');turn(5,1);assert(words().includes('P3 DECAY'));press(12);assert.equal(x.menu_now(),1);pic('list');
+// kept
+turn(3,-20);wait(2);x.save_open(1);press(7);wait(3);const im=new Uint8Array(x.memory.buffer).slice(x.save_buf(),x.save_buf()+3840);({instance:{exports:x}}=await WebAssembly.instantiate(wasm2));x.boot(44100,7);new Uint8Array(x.memory.buffer).set(im,x.save_buf());assert.equal(x.save_open(1),1);x.crow_is(1,1);x.usb_try(3,1,0);wait(5);cc(41,1);assert.match(words()[0],/^P3 DECAY/,'the link is back');for(let n=0;x.page_now()!==12;n++){assert(n<4);press(5)}wait(2);assert(words().includes('DIGI'),'and the device');console.log('devices by name, faders and learning')}

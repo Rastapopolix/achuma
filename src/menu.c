@@ -39,15 +39,34 @@ static void crow_outs(void)
         for (int i = 0; i <= tn_; i++) d_[o][i] = tb[i]; text(x, 100, d_[o], n + ck > 1 ? INK_W : INK_G | (n || ck ? 0 : D75));
     }
 }
+static void bar_(int high, int first, int vis, int n)                    /* where in a list: a bar at its right */
+{
+    const int h = high * vis / n; for (int i = 11; i < 11 + high; i += 2) dot(118, i, INK_G | D45); rect(118, 11 + (high - h) * first / (n - vis), 2, h, INK_G | D75);
+}
+static void faders_page(void)                                            /* the links, eight in sight: a CC, what it sets, where the fader is */
+{
+    int top = lim(fd_at - 4, 0, FD_N - 8); menu_head("FADERS");
+    for (int i = 0; i < 8; i++) {
+        const int k = top + i, y = 12 + 11 * i, on = k == fd_at, v = fd_v[k]; const char *c;
+        if (on) rect(0, y - 1, 116, 9, INK_W);
+        text(2, y, fd_cc[k] == FD_NONE ? "-" : num_(0, "", fd_cc[k]), on ? INK_BG : INK_G); text(23, y, fd_name(fd_to[k]), on ? INK_BG : INK_G | (fd_to[k] ? 0 : D75));
+        if (v) { c = num_(1, "", v - 1); text(115 - len(c) * 6, y, c, on ? INK_BG : INK_G | D75); }
+    }
+    bar_(87, top, 8, FD_N);
+    text(2, 100, "FROM", INK_G | D75); text(32, 100, fd_whose(), INK_G | D75); if (fd_last() >= 0) { const char *c = num_(2, "CC", fd_last()); text(119 - len(c) * 6, 100, c, INK_G); }
+    rect(0, 109, SW, 1, INK_G); text(3, 112, "SAVE + FADER: LEARN", INK_G | D75);
+}
 static void menu_list(void)                                              /* all of it at once. What a row is for: OCT+ held (help.c) */
 {
     const int two = menu_ == ME_WIRES, a = two ? ROW2 : 0, n = two ? ROWS - ROW2 : ROW2;
     menu_head(two ? "MIDI + CROW" : "SETTINGS");
-    for (int i = 0; i < n; i++) {
-        const int r = a + i, y = 13 + 9 * i, on = r == row_; const char *v = row_value(r);
-        if (on) rect(0, y, SW, 9, INK_W);
-        text(2, y + 1, ROW[r].name, on ? INK_BG : INK_G); text(118 - len(v) * 6, y + 1, v, on ? INK_BG : INK_G | D75);
+    const int vis = two ? 7 : 9, more = n > vis, wide = more ? 116 : SW, first = lim(row_ - a - vis / 2, 0, more ? n - vis : 0);      /* eleven dots apart, as Tessera's: the list moves with the row */
+    for (int i = 0; i < vis && first + i < n; i++) {
+        const int r = a + first + i, y = 12 + 11 * i, on = r == row_; const char *v = row_value(r);
+        if (on) rect(0, y - 1, wide, 9, INK_W);
+        text(2, y, ROW[r].name, on ? INK_BG : INK_G); text(wide - 1 - len(v) * 6, y, v, on ? INK_BG : INK_G | D75);
     }
+    if (more) bar_(two ? 85 : 97, first, vis, n);
     if (two) { for (int x = 0; x < SW; x += 2) dot(x, 96, INK_G | D45); crow_outs(); }
     rect(0, 109, SW, 1, INK_G); text(3, 112, row_ == M_HOST && host_on ? host_words() : menu_new ? "HOLD OCT+ FOR HELP" : row_ == M_HOST ? "NOT KEPT" : row_ == M_POWER ? "" : "TAP SAVE TO KEEP", INK_G | D75);
 }
@@ -127,4 +146,4 @@ static void about_code(void)                                             /* dark
     for (int y = 0; y < QR_N; y++) for (int x = 0; x < QR_N; x++) if (QR[y] >> (QR_N - 1 - x) & 1u) rect(16 + 3 * x, 12 + 3 * y, 3, 3, on);
     mid_(112, "KNOB 1 > THE MARK", on);
 }
-static void menu_page(void) { if (menu_ == ME_MARK) about_mark(); else if (menu_ == ME_WORDS) about_words(); else if (menu_ == ME_USB) about_usb(); else if (menu_ == ME_CODE) about_code(); else if (menu_ == ME_MON) monitor(); else if (menu_ == ME_COLS) menu_cols(); else menu_list(); }
+static void menu_page(void) { if (menu_ == ME_MARK) about_mark(); else if (menu_ == ME_WORDS) about_words(); else if (menu_ == ME_USB) about_usb(); else if (menu_ == ME_CODE) about_code(); else if (menu_ == ME_MON) monitor(); else if (menu_ == ME_COLS) menu_cols(); else if (menu_ == ME_FADERS) faders_page(); else menu_list(); }
