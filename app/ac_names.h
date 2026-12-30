@@ -2018,9 +2018,30 @@
 #pragma push_macro("row_")
 #undef row_
 #define row_ ac_row_
+#pragma push_macro("row_box")
+#undef row_box
+#define row_box ac_row_box
+#pragma push_macro("row_draw")
+#undef row_draw
+#define row_draw ac_row_draw
+#pragma push_macro("row_fit")
+#undef row_fit
+#define row_fit ac_row_fit
+#pragma push_macro("row_l")
+#undef row_l
+#define row_l ac_row_l
+#pragma push_macro("row_n")
+#undef row_n
+#define row_n ac_row_n
+#pragma push_macro("row_put")
+#undef row_put
+#define row_put ac_row_put
 #pragma push_macro("row_set")
 #undef row_set
 #define row_set ac_row_set
+#pragma push_macro("row_v")
+#undef row_v
+#define row_v ac_row_v
 #pragma push_macro("row_value")
 #undef row_value
 #define row_value ac_row_value
