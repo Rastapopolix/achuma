@@ -399,20 +399,29 @@ static void ring_(int cx, int cy, int at, int c)                          /* at:
     float t = .375f + .0075f * (float)at; ray((float)cx, (float)cy, cosn(t), trn(t), 7.f, c);
 }
 static void label(int cx, int y, const char *l, int h) { text(cx - (len(l) * 6 - 1) / 2, y, l, h ? INK_W : INK_G | D75); }
+#include "row.h"
+static const char *row_l[4]; static int row_n[4]; static char row_box[4], row_v[4][8];       /* the row as it is told: how wide each word is, whether it is a box, the word. row_draw() draws the boxes once all are known */
+static void row_put(int i, const char *v, int n, int box) { int k = 0; for (; v[k] && k < 7; k++) row_v[i][k] = v[k]; row_v[i][k] = 0; row_n[i] = n; row_box[i] = (char)box; }
 static int dy_;                                                          /* HOME's knobs are at the foot: this much lower */
 static void dial(int i, const char *l, int at)
 {
-    const char *v = num_(i, "", at); int cx = 15 + i * 30, h = hot == i && hot_t > 0.f, x = cx - (len(v) * 6 - 1) / 2; label(cx, 12 + dy_, l, h); ring_(cx, 28 + dy_, at, h ? INK_W : INK_G);
+    const char *v = num_(i, "", at); int cx = 15 + i * 30, h = hot == i && hot_t > 0.f, x = cx - (len(v) * 6 - 1) / 2; if (!dy_) row_put(i, "", 15, 0); label(cx, 12 + dy_, l, h); ring_(cx, 28 + dy_, at, h ? INK_W : INK_G);
     if (h) inv(x, 39 + dy_, v, INK_W); else text(x, 39 + dy_, v, INK_G);
 }
 static void list(int i, const char *l, const char *v)
 {
-    int cx = 15 + i * 30, h = hot == i && hot_t > 0.f, n = len(v) * 6 - 1; label(cx, 12, l, h);
-    rect(cx - 13, 21, 27, 15, h ? INK_W : INK_G); if (!h) rect(cx - 12, 22, 25, 13, INK_BG);
-    text(cx - n / 2, 25, v, h ? INK_BG : INK_G);
+    row_l[i] = l; row_put(i, v, len(v) * 6 - 1, 1);
 }
-static void hint(int y, const char *s) { text(61, y, s, INK_G | D75); }  /* in the place of two knobs: what the buttons do here */
-static void dots_(void) { for (int x = 0; x < SW; x += 2) dot(x, 50, INK_G | D45); }
+static void row_draw(void)
+{
+    int x[4], w[4]; row_fit(row_n, row_box, x, w);
+    for (int i = 0; i < 4; i++) {
+        const int h = hot == i && hot_t > 0.f; if (row_n[i] > 0 && row_box[i]) { label(15 + i * 30, 12, row_l[i], h); rect(x[i], 21, w[i], 15, h ? INK_W : INK_G); if (!h) rect(x[i] + 1, 22, w[i] - 2, 13, INK_BG); text(x[i] + (w[i] - row_n[i]) / 2, 25, row_v[i], h ? INK_BG : INK_G); }
+        row_n[i] = 0;
+    }
+}
+static void hint(int y, const char *s) { row_draw(); text(61, y, s, INK_G | D75); }  /* in the place of two knobs: what the buttons do here */
+static void dots_(void) { row_draw(); for (int x = 0; x < SW; x += 2) dot(x, 50, INK_G | D45); }
 static void corner(int i, const char *l)                                /* a ring page's four: the name outside, the value beside while it turns */
 {
     int right = i & 1, low = i > 1, x = right ? 110 : 9, y = low ? 92 : 27, h = hot == i && hot_t > 0.f, v = trim_of(who, KNOBS[PG_PLANT][i]), n = len(l) * 6 - 1;
