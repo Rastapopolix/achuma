@@ -228,6 +228,9 @@ static inline __attribute__((always_inline)) float hiss(void) { nz_ ^= nz_ << 13
 static voice_t v[VOICES]; static int nextv; static float pop_[2];         /* pop_: where a note cut short left off, let down to nothing */
 enum { T_LEVEL, T_TONE, T_DECAY, T_ECHO, T_ATT, T_FADE, T_EDGE, T_BODY, T_ACC, TRIMS };
 static struct { int slot, on, next, oct; u8 trim[TRIMS]; look_t l, n; } pl[PLAYERS];        /* trim: 50 as it grew; next: a slot + 1, and n what it will play: the sound never reads the plants themselves */
+/* SWING: every other sixteenth late, 0 to 25 percent of the two (shown 50 to 75). Only the notes: the steps, the clocks out, the LFOs and the echo stay even. Not while
+ * crow's input is the clock: its pulses play as they come */
+static int swing; static u8 off_; static u32 off_at; static float off_in;       /* off_: the notes of step off_at wait off_in samples more */
 static int run, key, scale; static u32 step; static float left_, spb = 6615.f;
 /* an LFO a player, in time: a turn is 1 << rate sixteenths, 16 bars at most, from the first beat. SINE TRIANGLE RAMP SQUARE RANDOM, -1 to 1, by its depth; a
  * dest is a sound's, and moves what is ringing. Only LEVEL and DECAY also reach the notes that go out (note) */
@@ -278,7 +281,7 @@ static void ready(int p, int slot, look_t *l)                    /* a plant as a
 static void load(int p, int slot) { look_t l; ready(p, slot, &l); AC_LOCK(); pl[p].l = l; pl[p].slot = slot; pl[p].next = 0; AC_FREE(); }
 EXPORT(play) void play(int p, int slot, int on) { if (on) load(p, slot); pl[p].slot = slot; pl[p].on = on; }
 static void play_soon(int p, int slot) { if (run && pl[p].on) { look_t l; ready(p, slot, &l); AC_LOCK(); pl[p].n = l; pl[p].next = slot + 1; AC_FREE(); } else { load(p, slot); pl[p].on = 1; } }
-EXPORT(go) void go(int on) { AC_LOCK(); run = on; if (on) { step = 0; left_ = 0.f; } AC_FREE(); }
+EXPORT(go) void go(int on) { AC_LOCK(); run = on; if (on) { step = 0; left_ = 0.f; off_ = 0; } AC_FREE(); }
 EXPORT(now) int now(void) { return step ? (int)(step - 1) : -1; }
 
 static int pitch(int deg, int oct)
@@ -352,9 +355,8 @@ static int phrase_at(int p, u32 at)
 {
     const u32 ribs = pl[p].l.ribs, b = at >> 2, all = ribs + (pl[p].slot >= 100 && pl[p].slot < 110 ? 0 : gap[p]), q = b % all; return q >= ribs ? -1 : (int)((b / all * ribs + q) << 2 | (at & 3));
 }
-static void tick(void)
+static void play_(u32 step)
 {
-    lfo_p = step << 16;
     for (int p = 0; p < PLAYERS; p++) if (pl[p].on) {
         if (pl[p].next && !(step & 3)) { pl[p].l = pl[p].n; pl[p].slot = pl[p].next - 1; pl[p].next = 0; }
         const look_t *l = &pl[p].l; const int at = phrase_at(p, step); if (at < 0) continue;
@@ -363,6 +365,12 @@ static void tick(void)
         const u8 *g = l->pale >> r & 1 ? l->alt : l->sound; int d = (s & 15) - 4; note(g, d, spine, p, 1.f);
         if (l->crest) { note(g, d + 2, spine, p, .7f); note(g, d + 4, spine, p, .55f); }            /* the tip fans out: a cluster */
     }
+}
+static void tick(void)
+{
+    const int late = (step & 1) && swing && !by_crow();
+    lfo_p = step << 16; if (off_) { off_ = 0; play_(off_at); }
+    if (late) { off_ = 1; off_at = step; off_in = spb * (float)swing * .02f; } else play_(step);
     step++; crow_step();
 }
 EXPORT(render) AC_HOT float *render(int n)
@@ -373,7 +381,9 @@ EXPORT(render) AC_HOT float *render(int n)
     for (int i = 0; i < n; ) {
         const int own = run && !ext_ && !by_crow();
         if (own && left_ <= 0.f) { pulses_out(spb); sent_ = 0; tick(); left_ += spb; }
+        if (run && off_ && off_in <= 0.f) { off_ = 0; play_(off_at); }
         int m = n - i; if (own && (float)m > left_) { m = (int)left_; if (m < 1) m = 1; }
+        if (run && off_ && (float)m > off_in) { m = (int)off_in; if (m < 1) m = 1; }
         if (m > 64) m = 64;                                              /* (the LFOs are read this often) */
         { float in = 1.f - left_ / spb; if (!run) lfo_p += (u32)((float)m / spb * 65536.f); else if (step) lfo_p = ((step - 1) << 16) + (u32)((in < 0.f ? 0.f : in > .9999f ? .9999f : in) * 65536.f); }
         float now[PLAYERS]; for (int p = 0; p < PLAYERS; p++) now[p] = lfo_now(p);
@@ -423,7 +433,7 @@ EXPORT(render) AC_HOT float *render(int n)
             o->l = tl; o->r = tr; o->e = te; o->w = tw; o->yl = s * L; o->yr = s * R;
             if (o->amp < 1.0e-4f) o->on = 0;
         }
-        i += m; if (run) { left_ -= (float)m; if (left_ < -spb) left_ = -spb; pulses_out(spb - left_); }
+        i += m; if (run) { off_in -= (float)m; left_ -= (float)m; if (left_ < -spb) left_ = -spb; pulses_out(spb - left_); }
     }
     return out;
 }

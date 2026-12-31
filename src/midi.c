@@ -57,9 +57,9 @@ EXPORT(clock_in) void clock_in(u32 t, float per)
     pulse_ = pulse_ == 5 ? 0 : pulse_ + 1;
 }
 static int cut_;                                                        /* where in a 16th a Stop came: Continue goes on from there, or it would be out of step from then on */
-EXPORT(start_in) void start_in(int again) { ext_ = (int)(rate * .5f); pulse_ = again ? cut_ : 0; cut_ = due_ = 0; if (!again) step = 0; left_ = 0.f; run = 1; }        /* the first pulse after a Start is the first beat */
+EXPORT(start_in) void start_in(int again) { ext_ = (int)(rate * .5f); pulse_ = again ? cut_ : 0; cut_ = due_ = 0; if (!again) { step = 0; off_ = 0; } left_ = 0.f; run = 1; }        /* the first pulse after a Start is the first beat */
 EXPORT(stop_in) void stop_in(void) { if (run) cut_ = pulse_; run = due_ = 0; }
-EXPORT(song_at) void song_at(int n) { step = (u32)n; cut_ = pulse_ = 0; }                                    /* Song Position: that many 16ths from the top */
+EXPORT(song_at) void song_at(int n) { step = (u32)n; off_ = 0; cut_ = pulse_ = 0; }                                    /* Song Position: that many 16ths from the top */
 EXPORT(note_in) void note_in(int n) { if (key_in) key = n % 12; }
 EXPORT(heard) void heard(int st, int a, int b)                           /* anything that comes in but a clock: MONITOR shows it; a note may set the key */
 {

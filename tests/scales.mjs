@@ -32,5 +32,5 @@ for(const pc of[4,6,7,9,11,1]){keys(pc);press(10);const h=heard(24);assert(h.len
 const image=()=>new Uint8Array(e.memory.buffer).slice(e.save_buf(),e.save_buf()+3840),load=b=>{new Uint8Array(e.memory.buffer).set(b,e.save_buf());return e.save_open(1)};
 keys(9,4);e.save_open(1);press(7);const mine=image();await boot();assert.equal(load(mine),1);SEL();assert.deepEqual([shown().key,shown().scale,shown().fam],['D','USER','ALL']);assert.deepEqual(on(),[2,4,9]);
 const old=fs.readFileSync(new URL('garden-1.bin',import.meta.url));await boot();assert.equal(load(old),1);SEL();assert.deepEqual([shown().key,shown().scale],['G','DOR']);turn(4,3);assert.deepEqual(on(),[0,2,4,6,7,9,11],'USER as it starts');
-assert.equal(mine[12],1);assert.equal(mine[14]|mine[15]<<8,(old[14]|old[15]<<8)+2);
+assert.equal(mine[12],1);assert.equal(mine[14]|mine[15]<<8,(old[14]|old[15]<<8)+3);
 console.log(`scales: ${N.length} heard and browsed, USER on the keys, undone, saved; an older garden unchanged`);

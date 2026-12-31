@@ -554,6 +554,8 @@
 #pragma pop_macro("TO_PL")
 #undef TO_SIZE
 #pragma pop_macro("TO_SIZE")
+#undef TO_SWING
+#pragma pop_macro("TO_SWING")
 #undef TO_TIME
 #pragma pop_macro("TO_TIME")
 #undef TO_VERB
@@ -796,6 +798,8 @@
 #pragma pop_macro("dev_")
 #undef dial
 #pragma pop_macro("dial")
+#undef dial_
+#pragma pop_macro("dial_")
 #undef differ
 #pragma pop_macro("differ")
 #undef dot
@@ -1232,6 +1236,12 @@
 #pragma pop_macro("octu_")
 #undef octu_t
 #pragma pop_macro("octu_t")
+#undef off_
+#pragma pop_macro("off_")
+#undef off_at
+#pragma pop_macro("off_at")
+#undef off_in
+#pragma pop_macro("off_in")
 #undef open_
 #pragma pop_macro("open_")
 #undef open_check
@@ -1284,6 +1294,8 @@
 #pragma pop_macro("plants")
 #undef play
 #pragma pop_macro("play")
+#undef play_
+#pragma pop_macro("play_")
 #undef play_soon
 #pragma pop_macro("play_soon")
 #undef player
@@ -1528,6 +1540,8 @@
 #pragma pop_macro("swap_")
 #undef sway_
 #pragma pop_macro("sway_")
+#undef swing
+#pragma pop_macro("swing")
 #undef tap_
 #pragma pop_macro("tap_")
 #undef tap_first
