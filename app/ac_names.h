@@ -870,6 +870,8 @@
 #pragma push_macro("U")
 #undef U
 #define U ac_U
+#pragma push_macro("UI_MS")
+#undef UI_MS
 #pragma push_macro("UNDOS")
 #undef UNDOS
 #define UNDOS ac_UNDOS
@@ -1964,12 +1966,18 @@
 #pragma push_macro("ray")
 #undef ray
 #define ray ac_ray
+#pragma push_macro("rd")
+#undef rd
+#define rd ac_rd
 #pragma push_macro("ready")
 #undef ready
 #define ready ac_ready
 #pragma push_macro("rect")
 #undef rect
 #define rect ac_rect
+#pragma push_macro("redo")
+#undef redo
+#define redo ac_redo
 #pragma push_macro("render")
 #undef render
 #define render ac_render
@@ -2219,6 +2227,9 @@
 #pragma push_macro("step_to")
 #undef step_to
 #define step_to ac_step_to
+#pragma push_macro("step_to_")
+#undef step_to_
+#define step_to_ ac_step_to_
 #pragma push_macro("still_")
 #undef still_
 #define still_ ac_still_
@@ -2255,9 +2266,30 @@
 #pragma push_macro("sv_quiet")
 #undef sv_quiet
 #define sv_quiet ac_sv_quiet
+#pragma push_macro("swap_")
+#undef swap_
+#define swap_ ac_swap_
 #pragma push_macro("sway_")
 #undef sway_
 #define sway_ ac_sway_
+#pragma push_macro("tap_")
+#undef tap_
+#define tap_ ac_tap_
+#pragma push_macro("tap_first")
+#undef tap_first
+#define tap_first ac_tap_first
+#pragma push_macro("tap_last")
+#undef tap_last
+#define tap_last ac_tap_last
+#pragma push_macro("tap_n")
+#undef tap_n
+#define tap_n ac_tap_n
+#pragma push_macro("tap_tempo")
+#undef tap_tempo
+#define tap_tempo ac_tap_tempo
+#pragma push_macro("tap_to")
+#undef tap_to
+#define tap_to ac_tap_to
 #pragma push_macro("tb")
 #undef tb
 #define tb ac_tb

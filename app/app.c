@@ -104,6 +104,7 @@ static int uh_diag_line(uint32_t i, char *b);            /* usb_host.c */
 #define HOST_SCAN(i, b) uh_diag_line((uint32_t)(i), b)
 #include "ac_names.h"                                   /* its short names, apart from the platform's */
 #define AC_BUILD MELODEE_VERSION
+#define UI_MS() fm1_ms
 #include "../src/achuma.c"
 #include "ac_names_end.h"
 static int crow_wants(void) { return ac_crow_wants_(); }

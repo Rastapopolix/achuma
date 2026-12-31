@@ -31,6 +31,17 @@ static void enc(unsigned id, int d) { fm1_in.enc_steps[id] = (int16_t)d; app_fra
 enum { FX_, SEL_, ENV_, LFO_, EDIT_, GLO_, HOME_, SAVE_, ARP_, SEQ_, PLAY_, REC_, OD_, OU_ };
 static const unsigned ID[14] = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 0, 1};   /* the matrix's own numbers */
 static void shot(const char *n) { char p[80]; FILE *f; unsigned i; snprintf(p, sizeof p, "build/app-%s.ppm", n); if (!(f = fopen(p, "wb"))) return; fprintf(f, "P6 240 240 255\n"); for (i = 0; i < 240 * 240; i++) { unsigned c = swap16(scr[i]); fputc((c >> 11) << 3, f); fputc((c >> 5 & 63) << 2, f); fputc((c & 31) << 3, f); } fclose(f); }
+#define HC_T ac_bed_t
+#define HC_GET(p) do { ac_gather(); memcpy(p, &ac_S, sizeof(ac_bed_t)); (p)->self = 0; } while (0)
+#define HC_EDIT(r) do { ac_keepu(); ac_bpm = 40 + (int)(r) % 160; ac_key = (int)(r) / 7 % 12; ac_S.num[(r) % 5] ^= 0; } while (0)
+#define HC_CLEAR() (ac_un = ac_rd = 0)
+#define HC_UNDO() do { hold(ID[SAVE_]); btn(ID[OD_]); let(ID[SAVE_]); } while (0)
+#define HC_REDO() do { hold(ID[SAVE_]); btn(ID[FX_]); let(ID[SAVE_]); } while (0)
+#define HC_DEPTH ac_UNDOS
+#define HC_TAP() do { fm1_in.buttons |= 1u << ID[SAVE_]; fm1_in.pressed |= 1u << ID[SAVE_]; btn(ID[REC_]); fm1_in.buttons &= ~(1u << ID[SAVE_]); app_frame(fm1_ms); } while (0)
+#define HC_BPM ac_bpm
+#define HC_EXT(x) (ac_ext_ = (x))
+#include "hist_check.h"
 int main(void)
 {
     unsigned i, lit = 0, r = 7;
@@ -102,6 +113,7 @@ int main(void)
         midi_enqueue(0x3u | 0xF2u << 8 | 37u << 16, 2u); audio(5); ok("  Song Position: 37 sixteenths in", ac_step == 37); RT_(0xFB, 2u); audio(5); was_ = STEP_; got_ = 0; PULSES_(96, 0); ok("  and Continue goes on from there", got_ == 16 && ac_step == 37 + 16);
         RT_(0xFC, 2u); audio(2000);
     }
+    hist_check();
     app_uboot_screen("UPDATE", 0); ok("nothing written to flash", writes == 0);
     printf("     .. undo: %u B, echo and reverb: %u B\n", (unsigned)sizeof ac_U, (unsigned)(ac_WET * sizeof(short))); printf(bad ? "FAILED\n" : "all passed\n"); return bad;
 }
