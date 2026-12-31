@@ -14,3 +14,8 @@ let pk=0;for(const s of[1,2])for(const oct of[-2,0,2])for(let z=0;z<16;z++){awai
  for(let b=0;b<300;b++){const f=new Float32Array(e.memory.buffer,e.mix(256),512);for(const v of f){assert(Number.isFinite(v),`${name[s]} ${oct} ${z}`);pk=Math.max(pk,Math.abs(v))}}
  press(0);turn(4,-170);press(0);turn(5,-170);e.go(0);let end=0;for(let b=0;b<2600;b++){const f=new Float32Array(e.memory.buffer,e.mix(256),512);if(b>2500)for(const v of f)end=Math.max(end,Math.abs(v))}assert(end<.01,`${name[s]} ${oct} ${z}: still ${end}`)}
 assert(pk<1);console.log('voices: the flute and the string, whole from a parent, finite and quiet at the end, peak '+pk.toFixed(2));
+// LEVEL to 0 while it plays, and back: nothing that isn't a number, and it is heard again (Theo 2026-12-31: a string at 0 made a NaN, and the FM-1 went
+// silent for good). Each species, on HOME's LEVEL and on MIX's
+for(const page of[0,10])for(let s=0;s<4;s++){await boot();press(6);turn(2,-9);turn(2,s);press(10);go(page);const hear=b=>{let m=0;for(let k=0;k<b*14;k++){const f=new Float32Array(e.memory.buffer,e.mix(2048),4096);for(const v of f){assert(Number.isFinite(v),`${name[s]} at LEVEL 0 (${page?'MIX':'HOME'})`);m=Math.max(m,Math.abs(v))}}return m};
+ hear(2);turn(3,-170);hear(6);turn(3,50);assert(hear(8)>.05,`${name[s]}: heard again after LEVEL 0 (${page?'MIX':'HOME'})`)}
+console.log('voices: LEVEL to 0 and back, each species: finite, and heard again');

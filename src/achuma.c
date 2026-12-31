@@ -328,10 +328,12 @@ static void note(const u8 *g, int deg, int spine, int p, float soft)
     int nt = pitch(deg, 1 + g[S_OCT] + pl[p].oct), dc = g[S_DECAY]; float lf = lfo_now(p); if (lfo[p][L_DEST] == LD_DECAY) dc = lim(dc + (int)(lf * 125.f), 0, 255);
     float dec = .05f + (float)(dc * dc) * 3.0e-5f;
     if (as_out[p]) { if (as_out[p] != 3 || soft == 1.f) send_note(p, nt, (int)((float)(spine * 40) * soft * (pl[p].trim[0] ? (float)(pl[p].trim[0] - 1) * .02f : 1.f) * (lfo[p][L_DEST] == LD_LEVEL ? lfo_gain(p, lf) : 1.f)), dec); if (AWAY(as_out[p])) return; }     /* MIDI alone, or crow, which has one pitch: a chord's first (heard here too in the browser, which has none) */
+    const float lv = pl[p].trim[0] ? (float)(pl[p].trim[0] - 1) * .02f : 1.f;
+    if (lv <= 0.f) return;                                                  /* LEVEL at 0: nothing to hear, so no voice (a string at 0 made a NaN: amp / a0, both 0, and the FM-1 stayed silent) */
     int at = nextv; for (int k = 0; k < VOICES && v[at].on; k++) at = (at + 1) % VOICES;
     if (v[at].on) { for (int k = 0; k < VOICES; k++) if (v[k].amp < v[at].amp) at = k; pop_[0] += v[at].yl; pop_[1] += v[at].yr; }       /* none free: the quietest gives way */
     voice_t *o = &v[at]; nextv = (at + 1) % VOICES; o->yl = o->yr = 0.f;
-    float f = semi[nt] / rate * 4294967296.f, vel = (float)spine * (1.f / 3.f) * soft, lv = pl[p].trim[0] ? (float)(pl[p].trim[0] - 1) * .02f : 1.f;
+    float f = semi[nt] / rate * 4294967296.f, vel = (float)spine * (1.f / 3.f) * soft;
     if (f > 1.6e9f) f = 1.6e9f;
     float fm = f * RATIO[g[S_RATIO] < R_FLUTE ? g[S_RATIO] : 1]; if (fm > 2.0e9f) fm = 2.0e9f;
     o->pc = o->pm = o->pb = 0; o->ic = (u32)f; o->im = (u32)fm; o->ib = (u32)(f * 1.0035f);
