@@ -5,7 +5,7 @@ const boot=async()=>{({instance:{exports:e}}=await WebAssembly.instantiate(wasm)
 const press=(b,save)=>{if(save)e.btn(7,1);e.btn(b,1);e.btn(b,0);if(save)e.btn(7,0);e.draw(.05)},turn=(k,n)=>{for(let i=0;i<Math.abs(n);i++)e.enc(k,Math.sign(n))},wait=s=>{for(let k=0;k<s*20;k++)e.draw(.05)};
 const words=()=>{e.draw(0);const p=e.lint_text(),m=new Uint8Array(e.memory.buffer);let c='';for(let i=0;i<380;i++)c+=m[p+i]?String.fromCharCode(m[p+i]):'|';return c.split('||')[0].split('|')};
 const goto=(b,p)=>{for(let n=0;e.page_now()!==p;n++){assert(n<4);press(b)}},SEL=()=>{goto(1,5);wait(2)},KEYN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-const shown=()=>{const w=words();return{key:w[w.indexOf('KEY')+1],fam:w[w.indexOf('FAM')+1],scale:w[w.indexOf('SCALE',1)+1],w}};
+const shown=()=>{const w=words();return{key:w[w.indexOf('KEY')+1],fam:w[w.indexOf('FAM')+1],scale:w[w.indexOf('SCALE',w.indexOf('FAM'))+1],w}};
 const heard=s=>{const l=[];for(let k=0;k<s*R/2048;k++){e.mix(2048);const w=new Uint32Array(e.memory.buffer,e.wire(),256);for(;seen!==e.wired();seen++){const m=w[seen&255];if((m&0xF0)===0x90)l.push(m>>8&255)}}return l};
 const midi=()=>{goto(5,12);for(let p=0;p<4;p++){turn(1,-9);turn(1,p);turn(3,2)}},four=()=>{press(6);for(let p=0;p<4;p++){turn(1,-9);turn(1,p);turn(2,-40);turn(2,p+1)}};
 const keys=(...l)=>{for(const pc of l){e.key_((pc-5+24)%12,1);wait(.1)}};

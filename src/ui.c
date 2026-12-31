@@ -10,8 +10,8 @@
  * On the plant's own knobs 50 is as it grew, and nothing there is inherited. */
 enum { B_FX, B_SEL, B_ENV, B_LFO, B_EDIT, B_GLO, B_HOME, B_SAVE, B_ARP, B_SEQ, B_PLAY, B_REC, B_OCTD, B_OCTU };
 static const struct { const char *title, *tab; u8 group; } PAGE[PAGES] = {
-    {"HOME", "HOME", B_HOME}, {"PLANT", "PLNT", B_EDIT}, {"TONE", "TONE", B_EDIT}, {"ENV", "ENV", B_ENV}, {"LFO", "LFO", B_LFO}, {"SCALE", "SCAL", B_SEL},
-    {"OPEN", "OPEN", B_ARP}, {"CROSS", "CROS", B_SEQ}, {"TRAY", "TRAY", B_SEQ}, {"KEPT", "KEPT", B_SEQ}, {"MIX", "MIX", B_GLO}, {"LANDSCAPE", "LAND", B_GLO}, {"OUT", "OUT", B_GLO}, {"ECHO", "ECHO", B_FX}, {"REVERB", "VERB", B_FX}};
+    {"HOME", "HOME", B_HOME}, {"PLANT", "PLNT", B_EDIT}, {"TONE", "TONE", B_EDIT}, {"ENV", "ENV", B_ENV}, {"LFO", "LFO", B_LFO}, {"SCALE", "SCALE", B_SEL},
+    {"OPEN", "OPEN", B_ARP}, {"CROSS", "CROS", B_SEQ}, {"TRAY", "TRAY", B_SEQ}, {"KEPT", "KEPT", B_SEQ}, {"MIX", "MIX", B_GLO}, {"LANDSCAPE", "LAND", B_GLO}, {"OUT", "OUT", B_GLO}, {"ECHO", "ECHO", B_FX}, {"REVERB", "RVRB", B_FX}};
 enum { FOUND = 4, KEEP = 24, KEPT0 = FOUND, SLOTS = KEPT0 + KEEP, TRAY0 = 100, MOM = 108, GROWN = 109, WILD0 = 110, SPARE = 114, UNDOS = 12, WHOLE = 9 };      /* MOM: the tray's mother; WILD0: a player's seedling from open pollination */
 enum { T_NONE, T_NEW, T_KEPT, T_GONE };
 /* what the knobs set: gathered from the engine before a step is kept, and put back by undo */
@@ -212,7 +212,7 @@ static void say_out(void) { if (!host_on) return; char b[20], *d = b; if (out_[w
 /* the faders (faders.c): what each number is called and sets */
 static const char *fd_name(int to)
 {
-    static const char *const K_[TO_KINDS] = {"LEVEL", "TONE", "DECAY", "ECHO", "ATTACK", "FADE", "EDGE", "BODY", "ACCENT", "REVERB", "LFO RATE", "LFO DEEP"}, *const G_[FD_TOP - TO_ECHO] = {"ECHO LEVEL", "FEEDBACK", "ECHO TIME", "VERB SIZE", "VERB TONE", "VERB LEVEL", "MUTATION", "BPM", "KEY", "SWING"};
+    static const char *const K_[TO_KINDS] = {"LEVEL", "TONE", "DECAY", "ECHO", "ATTACK", "FADE", "EDGE", "BODY", "ACCENT", "REVERB", "LFO RATE", "LFO DEEP"}, *const G_[FD_TOP - TO_ECHO] = {"ECHO LEVEL", "FEEDBACK", "ECHO TIME", "RVRB SIZE", "RVRB TONE", "RVRB LEVEL", "MUTATION", "BPM", "KEY", "SWING"};
     static char b[12]; if (to < TO_PL || to >= FD_TOP) return "OFF"; if (to >= TO_ECHO) return G_[to - TO_ECHO];
     b[0] = 'P'; b[1] = (char)('1' + ((to - TO_PL) & 3)); b[2] = ' '; hw_put(b + 3, K_[(to - TO_PL) >> 2], 8); return b;
 }
