@@ -42,6 +42,7 @@ jobs:
           python3 tools/names.py --check
           python3 tests/app_host.py tests/app_test.c build/app_test
           ./build/app_test
+          python3 tools/cheatsheet.py --check
           python3 tests/app_host.py tests/save_test.c build/save_test
           ./build/save_test
           gcc -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=all -w -o build/fuzz tests/garden_fuzz.c -lm && ./build/fuzz

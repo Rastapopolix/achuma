@@ -1,0 +1,233 @@
+{
+ "name": "ACHUMA",
+ "url": "rastapopolix.github.io/achuma/",
+ "ink": "#105422",
+ "icon": "icon.svg",
+ "tag": "PHRASES, BRED · CHEAT SHEET",
+ "columns": [
+  [
+   {
+    "title": "BREED A PHRASE",
+    "rows": [
+     [
+      "PLAY",
+      "One plant plays. PRESETS: the other three species"
+     ],
+     [
+      "SEQ",
+      "CROSS: KNOB 1 the mother, KNOB 2 the father"
+     ],
+     [
+      "OCT+",
+      "Sows eight seedlings"
+     ],
+     [
+      "Keys 1-8",
+      "The first eight white keys: hear each"
+     ],
+     [
+      "OCT+",
+      "Keeps the one you hear. REC composts it"
+     ],
+     [
+      "HOME",
+      "ALGORITHM to P2, PRESETS right: a second plant joins"
+     ]
+    ]
+   },
+   {
+    "title": "KNOBS ON THE LEFT",
+    "rows": [
+     [
+      "SELECT",
+      "This button's pages. On HOME, the tempo"
+     ],
+     [
+      "ALGORITHM",
+      "The player, P1 to P4"
+     ],
+     [
+      "PRESETS",
+      "The player's plant. On CROSS the mother, on TRAY the seedling, on KEPT the kept one. Left of the first plant, P2 to P4 are off"
+     ]
+    ]
+   },
+   {
+    "title": "THE KEYS",
+    "rows": [
+     [
+      "Most pages",
+      "The key all four play in"
+     ],
+     [
+      "CROSS",
+      "White: hold one or two of the mother's beats; every seedling then plays them"
+     ],
+     [
+      "TRAY, KEPT",
+      "The first eight white keys: the eight you see"
+     ],
+     [
+      "SCALE, on USER",
+      "Each puts its note in your scale or takes it out"
+     ]
+    ]
+   },
+   {
+    "title": "READING A PLANT",
+    "rows": [
+     [
+      "A rib",
+      "One beat, from the rim in"
+     ],
+     [
+      "Marks on it",
+      "Four sixteenths; a bare one is a rest"
+     ],
+     [
+      "More spines",
+      "Louder"
+     ],
+     [
+      "Longer spines",
+      "Brighter"
+     ],
+     [
+      "A bigger plant",
+      "Lower"
+     ]
+    ]
+   }
+  ],
+  [
+   {
+    "title": "SAVE",
+    "rows": [
+     [
+      "Tapped",
+      "Keeps it all but the tray; playing, on stop"
+     ],
+     [
+      "+ OCT-",
+      "Undo, twelve steps"
+     ],
+     [
+      "+ FX",
+      "Redo"
+     ],
+     [
+      "+ REC",
+      "Tap the tempo"
+     ],
+     [
+      "+ GLO",
+      "Night or day"
+     ],
+     [
+      "+ OCT+",
+      "The next colours"
+     ],
+     [
+      "+ a fader",
+      "Learns it, for the knob you turned last"
+     ]
+    ]
+   },
+   {
+    "title": "BUTTONS",
+    "rows": [
+     [
+      "Page button",
+      "Its pages; pressed again, the next"
+     ],
+     [
+      "OCT+ tapped",
+      "Goes in: sows on CROSS, keeps on TRAY and OPEN, plays on KEPT. On HOME, an octave up"
+     ],
+     [
+      "OCT-",
+      "Back. On HOME, an octave down"
+     ],
+     [
+      "REC",
+      "Composts the plant chosen on TRAY or KEPT. On OPEN: the player goes back to what it had"
+     ],
+     [
+      "OCT+ held",
+      "Help: what the page is. Then turn a knob, or press a button or key, for what that does. Nothing changes until you let go"
+     ]
+    ]
+   },
+   {
+    "title": "BY THEMSELVES",
+    "text": "OPEN (ARP): every 4, 8 or 16 bars one player goes over to a seedling of its plant and another's. It needs two players on. OCT+ keeps one you like."
+   },
+   {
+    "title": "SETTINGS",
+    "text": "Hold HOME. KNOB 1 picks a row, KNOB 2 changes it, OCT+ is the next value or goes in, OCT- goes back: @SETTINGS@. Tap SAVE to keep them."
+   }
+  ]
+ ],
+ "groups": [
+  [
+   "HOME",
+   [
+    "HOME"
+   ]
+  ],
+  [
+   "EDIT",
+   [
+    "PLANT",
+    "TONE"
+   ]
+  ],
+  [
+   "ENV",
+   [
+    "ENV"
+   ]
+  ],
+  [
+   "LFO",
+   [
+    "LFO"
+   ]
+  ],
+  [
+   "SEL",
+   [
+    "SCALE"
+   ]
+  ],
+  [
+   "SEQ",
+   [
+    "CROSS",
+    "TRAY",
+    "KEPT"
+   ]
+  ],
+  [
+   "ARP",
+   [
+    "OPEN"
+   ]
+  ],
+  [
+   "FX",
+   [
+    "ECHO",
+    "REVERB"
+   ]
+  ],
+  [
+   "GLO",
+   [
+    "MIX",
+    "LANDSCAPE",
+    "OUT"
+   ]
+  ]
+ ]
+}
