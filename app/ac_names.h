@@ -2287,9 +2287,6 @@
 #pragma push_macro("tap_tempo")
 #undef tap_tempo
 #define tap_tempo ac_tap_tempo
-#pragma push_macro("tap_to")
-#undef tap_to
-#define tap_to ac_tap_to
 #pragma push_macro("tb")
 #undef tb
 #define tb ac_tb

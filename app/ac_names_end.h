@@ -1538,8 +1538,6 @@
 #pragma pop_macro("tap_n")
 #undef tap_tempo
 #pragma pop_macro("tap_tempo")
-#undef tap_to
-#pragma pop_macro("tap_to")
 #undef tb
 #pragma pop_macro("tb")
 #undef tempo

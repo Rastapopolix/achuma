@@ -296,10 +296,9 @@ static void look_step(int s); static const char *look_name(void);
 #ifndef UI_MS
 #define UI_MS() (u32)(now_t * 1000.f)
 #endif
-static void tap_to(int v, int b) { (void)b; bpm = lim(v, 40, 200); tempo((float)bpm); }
-static void tap_tempo(void)                                              /* SAVE + REC. A run of taps is one step of undo */
+static void tap_tempo(void)                                              /* SAVE + REC. A run of taps is one step of undo, kept here and not by step_(), which calls btn_(): the FM-1's stack allows no ring of calls */
 {
-    const int v = ext_ ? 0 : tap_(UI_MS()); if (ext_) { told("FOLLOWS A CLOCK"); return; } if (v) step_(8193, tap_to, v, 0);
+    const int v = ext_ ? 0 : tap_(UI_MS()); if (ext_) { told("FOLLOWS A CLOCK"); return; } if (v && lim(v, 40, 200) != bpm) { if (un_key != 8193 || un_t <= 0.f) { keepu(); un_key = 8193; } un_t = 2.5f; bpm = lim(v, 40, 200); tempo((float)bpm); }
     tn_ = 0; ts_("TAP"); if (v) { ts_(" "); tv_(bpm / 10); tv_(bpm % 10); } told(tb);
 }
 static int step_to(int v, int s, int n) { return s ? lim(v + s, 0, n - 1) : (v + 1) % n; }                    /* s 0: the next, and round */
