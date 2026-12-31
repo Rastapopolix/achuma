@@ -353,13 +353,16 @@ static void note(const u8 *g, int deg, int spine, int p, float soft)
  * A seedling being heard on TRAY (slots 100 to 109) never waits, or choosing one could be met with silence */
 static int phrase_at(int p, u32 at)
 {
-    const u32 ribs = pl[p].l.ribs, b = at >> 2, all = ribs + (pl[p].slot >= 100 && pl[p].slot < 110 ? 0 : gap[p]), q = b % all; return q >= ribs ? -1 : (int)((b / all * ribs + q) << 2 | (at & 3));
+    const u32 ribs = pl[p].l.ribs, b = at >> 2, all = ribs + ((pl[p].slot >= 100 && pl[p].slot < 110) || pl[p].slot == 115 ? 0 : gap[p]), q = b % all; return q >= ribs ? -1 : (int)((b / all * ribs + q) << 2 | (at & 3));
 }
+/* a key of OWN PHRASE: heard at once, and made here, in the sound's own time. own_skip: the step it was put on, + 1, which that player doesn't sound again this time round */
+static volatile int own_hit; static volatile u32 own_skip; static u8 own_g[SOUND];      /* own_hit: 0, or 1 | player << 1 | loudness << 3 | the note << 5 */
+static void own_heard(void) { const int h = own_hit; if (!h) return; own_hit = 0; note(own_g, (h >> 5 & 15) - 4, h >> 3 & 3, h >> 1 & 3, 1.f); }
 static void play_(u32 step)
 {
     for (int p = 0; p < PLAYERS; p++) if (pl[p].on) {
         if (pl[p].next && !(step & 3)) { pl[p].l = pl[p].n; pl[p].slot = pl[p].next - 1; pl[p].next = 0; }
-        const look_t *l = &pl[p].l; const int at = phrase_at(p, step); if (at < 0) continue;
+        const look_t *l = &pl[p].l; const int at = phrase_at(p, step); if (at < 0 || (own_skip == step + 1u && pl[p].slot == 115)) continue;
         int r = rib_at(l, (u32)at), s = l->step[r][step & 3], spine = (s >> 4) & 3;
         if (!spine) continue;
         const u8 *g = l->pale >> r & 1 ? l->alt : l->sound; int d = (s & 15) - 4; note(g, d, spine, p, 1.f);
@@ -377,6 +380,7 @@ EXPORT(render) AC_HOT float *render(int n)
 {
     for (int i = 0; i < n * 4; i++) out[i] = 0.f;
     midi_block(n);
+    own_heard();
     if (due_) { due_ = 0; if (run) { pulses_out(spb); sent_ = 0; tick(); left_ = spb; } }                       /* a clock in: its pulse says when */
     for (int i = 0; i < n; ) {
         const int own = run && !ext_ && !by_crow();

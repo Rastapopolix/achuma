@@ -573,6 +573,9 @@
 #pragma push_macro("OUTS")
 #undef OUTS
 #define OUTS ac_OUTS
+#pragma push_macro("OWN0")
+#undef OWN0
+#define OWN0 ac_OWN0
 #pragma push_macro("O_BOTH")
 #undef O_BOTH
 #define O_BOTH ac_O_BOTH
@@ -630,6 +633,9 @@
 #pragma push_macro("PG_OPEN")
 #undef PG_OPEN
 #define PG_OPEN ac_PG_OPEN
+#pragma push_macro("PG_OWN")
+#undef PG_OWN
+#define PG_OWN ac_PG_OWN
 #pragma push_macro("PG_PLANT")
 #undef PG_PLANT
 #define PG_PLANT ac_PG_PLANT
@@ -1867,6 +1873,42 @@
 #pragma push_macro("out_name")
 #undef out_name
 #define out_name ac_out_name
+#pragma push_macro("own_any")
+#undef own_any
+#define own_any ac_own_any
+#pragma push_macro("own_at")
+#undef own_at
+#define own_at ac_own_at
+#pragma push_macro("own_g")
+#undef own_g
+#define own_g ac_own_g
+#pragma push_macro("own_grow")
+#undef own_grow
+#define own_grow ac_own_grow
+#pragma push_macro("own_heard")
+#undef own_heard
+#define own_heard ac_own_heard
+#pragma push_macro("own_hit")
+#undef own_hit
+#define own_hit ac_own_hit
+#pragma push_macro("own_key")
+#undef own_key
+#define own_key ac_own_key
+#pragma push_macro("own_knob")
+#undef own_knob
+#define own_knob ac_own_knob
+#pragma push_macro("own_loud")
+#undef own_loud
+#define own_loud ac_own_loud
+#pragma push_macro("own_page")
+#undef own_page
+#define own_page ac_own_page
+#pragma push_macro("own_skip")
+#undef own_skip
+#define own_skip ac_own_skip
+#pragma push_macro("own_step")
+#undef own_step
+#define own_step ac_own_step
 #pragma push_macro("page_")
 #undef page_
 #define page_ ac_page_
