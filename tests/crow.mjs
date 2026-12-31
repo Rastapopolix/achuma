@@ -1,11 +1,11 @@
 // node tests/crow.mjs: crow, Just Friends and W/ (src/crow.c), on the engine as the browser has it: the lines it is sent, and what it says back.
 import fs from 'fs';import assert from 'assert';
-const R=44100,N=32,OUT=12;let e,now=0;const wasm=fs.readFileSync(new URL('../build/achuma.wasm',import.meta.url));
+const R=44100,N=32,OUT=13;let e,now=0;const wasm=fs.readFileSync(new URL('../build/achuma.wasm',import.meta.url));
 const boot=async(here=1)=>{({instance:{exports:e}}=await WebAssembly.instantiate(wasm));e.boot(R,7);for(let k=0;k<80;k++)e.draw(.05);if(here)e.crow_is(1,1)};
 const got=()=>{let s='';for(;;){const p=e.crow_buf(),m=new Uint8Array(e.memory.buffer);let t='';for(let i=p;m[i];i++)t+=String.fromCharCode(m[i]);if(!t)return s.split('\n').slice(0,-1);s+=t}};
 const run=s=>{const l=[];for(let k=0;k<s*R/N;k++){e.mix(N);l.push(...got())}return l};
 const say=s=>{const p=e.crow_say(),m=new Uint8Array(e.memory.buffer);for(let i=0;i<s.length;i++)m[p+i]=s.charCodeAt(i);e.crow_in_(p,s.length)};
-const press=b=>{e.btn(b,1);e.btn(b,0);e.draw(.05)},turn=(k,n)=>{for(let i=0;i<Math.abs(n);i++)e.enc(k,Math.sign(n))},page=()=>{for(let n=0;e.page_now()!==OUT;n++){assert(n<4);press(5)}};
+const press=b=>{e.btn(b,1);e.btn(b,0);e.draw(.05)},turn=(k,n)=>{for(let i=0;i<Math.abs(n);i++)e.enc(k,Math.sign(n))},page=()=>{for(let n=0;e.page_now()!==OUT;n++){assert(n<5);press(5)}};
 const words=()=>{e.draw(.01);const p=e.lint_text(),m=new Uint8Array(e.memory.buffer);let c='';for(let i=0;i<500;i++)c+=m[p+i]?String.fromCharCode(m[p+i]):'|';return c.split('||')[0]};
 // a row of MIDI + CROW: 0 the host, 1 clock out, 2 sets key, 3 its channel, 4 crow's clock, 5 glide, 6 the note at 0 V, 7 and 8 its inputs
 const set=(r,to)=>{e.btn(6,1);for(let k=0;k<10;k++)e.draw(.05);e.btn(6,0);turn(3,-20);turn(3,7);press(13);for(let k=0;k<40;k++)e.draw(.05);assert(words().startsWith('MIDI + CROW')||words().includes('MIDI + CROW'),words());turn(3,-20);turn(3,r);turn(4,to);assert.equal(e.lint(),0,words());press(12);press(12);assert.equal(e.menu_now(),0)};

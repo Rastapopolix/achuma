@@ -3,7 +3,7 @@ import fs from 'fs';import assert from 'assert';
 const wasm=fs.readFileSync(new URL('../build/achuma.wasm',import.meta.url));let e;const boot=async()=>{({instance:{exports:e}}=await WebAssembly.instantiate(wasm));e.boot(44100,7);for(let k=0;k<80;k++)e.draw(.05)};
 const M=()=>new Uint8Array(e.memory.buffer),press=b=>{e.btn(b,1);e.btn(b,0);e.draw(.05)},turn=(k,n)=>{for(let i=0;i<Math.abs(n);i++)e.enc(k,Math.sign(n))},wait=s=>{for(let k=0;k<s*20;k++)e.draw(.05)};
 const words=()=>{e.draw(.01);const p=e.lint_text(),m=M();let c='';for(let i=0;i<500;i++)c+=m[p+i]?String.fromCharCode(m[p+i]):'|';assert.equal(e.lint(),0);return c.split('|')},O=process.argv[2];let n=0;
-const ratio=i=>[M()[e.plant(i)+48],M()[e.plant(i)+58+48]],go=p=>{const G=[6,4,4,2,3,1,8,9,9,9,5,5,5,0,0];for(let k=0;e.page_now()!==p;k++){assert(k<4);press(G[p])}};
+const ratio=i=>[M()[e.plant(i)+48],M()[e.plant(i)+58+48]],go=p=>{const G=[6,4,4,2,3,1,8,9,9,9,9,5,5,5,0,0];for(let k=0;e.page_now()!==p;k++){assert(k<5);press(G[p])}};
 await boot();assert(ratio(0)[0]<7&&ratio(3)[0]<7);assert.deepEqual(ratio(1),[7,7],'scopulicola: the flute, in both copies');assert.deepEqual(ratio(2),[8,8],'bridgesii: the string');
 const got={};for(let s=1;s<=600;s++){for(const[a,b]of[[1,2],[2,1],[0,1],[1,1],[2,2]]){e.cross(a,b,100,s*31,20);const r=ratio(100),k=a+'x'+b;assert([ratio(a),ratio(b)].every((p,i)=>p.includes(r[i])),'a copy from each parent, whole');(got[k]??={})[r]=1}}assert.deepEqual(Object.keys(got['1x1']),['7,7']);
 // what PLANT says of each species, and with OCT
@@ -16,6 +16,6 @@ let pk=0;for(const s of[1,2])for(const oct of[-2,0,2])for(let z=0;z<16;z++){awai
 assert(pk<1);console.log('voices: the flute and the string, whole from a parent, finite and quiet at the end, peak '+pk.toFixed(2));
 // LEVEL to 0 while it plays, and back: nothing that isn't a number, and it is heard again (Theo 2026-12-31: a string at 0 made a NaN, and the FM-1 went
 // silent for good). Each species, on HOME's LEVEL and on MIX's
-for(const page of[0,10])for(let s=0;s<4;s++){await boot();press(6);turn(2,-9);turn(2,s);press(10);go(page);const hear=b=>{let m=0;for(let k=0;k<b*14;k++){const f=new Float32Array(e.memory.buffer,e.mix(2048),4096);for(const v of f){assert(Number.isFinite(v),`${name[s]} at LEVEL 0 (${page?'MIX':'HOME'})`);m=Math.max(m,Math.abs(v))}}return m};
+for(const page of[0,11])for(let s=0;s<4;s++){await boot();press(6);turn(2,-9);turn(2,s);press(10);go(page);const hear=b=>{let m=0;for(let k=0;k<b*14;k++){const f=new Float32Array(e.memory.buffer,e.mix(2048),4096);for(const v of f){assert(Number.isFinite(v),`${name[s]} at LEVEL 0 (${page?'MIX':'HOME'})`);m=Math.max(m,Math.abs(v))}}return m};
  hear(2);turn(3,-170);hear(6);turn(3,50);assert(hear(8)>.05,`${name[s]}: heard again after LEVEL 0 (${page?'MIX':'HOME'})`)}
 console.log('voices: LEVEL to 0 and back, each species: finite, and heard again');

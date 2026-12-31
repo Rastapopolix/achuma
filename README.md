@@ -14,6 +14,7 @@ USB, or a monome crow's outputs, Just Friends or W/ (`src/crow.c`; USB HOST in t
 - A seedling takes whole ribs from its parents, so you can hear both of them in it. Their sounds blend.
 - Every plant carries genes you can't hear. They can come back in a later generation.
 - It starts from four species: pachanoi, scopulicola, bridgesii and peruvianus. Their tunes are new at every power-on.
+- A phrase of your own can be a parent: play it on the keys, stopped or in time, and it grows into a plant.
 - Three engines: FM, a flute and a plucked string. A seedling takes one whole from a parent.
 - Each player can rest for up to 8 beats each time its phrase ends.
 

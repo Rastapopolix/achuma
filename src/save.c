@@ -4,7 +4,7 @@
  *   0 "ACH1"   4 the CRC-32 of all of it, this field as 0   8 a count of saves   12 parts: a tag, 0, a length (u16), then that many bytes; tag 0 ends it
  *   1 SET     a player's trims (how many first), the octaves + 2, tempo, mutation, echo, feedback, time, key, scale, open; the USER scale's notes (u16)
  *   2 PLAYERS slots, on, home, generations, the player, mother, father, held beats (u16), the next number, day, colours
- *   3 KEPT    place, number, generation, the plant: as many as fit the length      4 WILD  a player, its seedling
+ *   3 KEPT    place, number, generation (0: a phrase of your own, 1 to an older build), the plant: as many as fit the length      4 WILD  a player, its seedling
  *   5 MIDI    a player's way out, its channel; then the clock out, the keys in
  *   6 CROW    its clock's output, IN 1, IN 2, glide, the note at 0 V; the channel that sets the key      7 FM-1  knob accel, lights, screen off, idle
  *   8 LFO     a player's rate, depth, shape, destination      9 REVERB  a player's send; then size, tone, level     10 TUNES a species and its tune's seed (u32), for those that play; none (an older garden): the tunes they were written with
@@ -64,7 +64,7 @@ static void garden_in(void)                                              /* over
             who = lim(d[16], 0, PLAYERS - 1); S.mum = d[17]; S.dad = d[18]; S.held = (unsigned short)(d[19] | d[20] << 8); S.nextn = (u8)lim(d[21], 1, 99); day_ = d[22] & 1; if (n >= 24) look_ = lim(d[23], 0, LOOKS_ - 1);
         } else if (tag == 3) for (; n >= KEPT_N; n -= KEPT_N, d += KEPT_N) {
             if (d[0] >= KEEP || !d[1] || d[1] > 99 || S.num[d[0]]) continue;
-            S.num[d[0]] = d[1]; S.gen[d[0]] = (u8)lim(d[2], 1, 99); memcpy(&S.kept[d[0]], d + 3, sizeof(plant_t)); S.count++;
+            S.num[d[0]] = d[1]; S.gen[d[0]] = (u8)lim(d[2], 0, 99); memcpy(&S.kept[d[0]], d + 3, sizeof(plant_t)); S.count++;
         } else if (tag == 4) for (; n >= WILD_N; n -= WILD_N, d += WILD_N) if (d[0] < PLAYERS) memcpy(&S.wild[d[0]], d + 1, sizeof(plant_t));
         if (tag == 6 && n >= 6) { cw_clk = (u8)lim(d[0], 0, 4); cw_in[0] = (u8)lim(d[1], 0, INS - 1); cw_in[1] = (u8)lim(d[2], 0, INS - 1); cw_glide = (u8)lim(d[3], 0, 100); cw_zero = (u8)lim(d[4], 24, 84); key_ch = (u8)lim(d[5], 0, 16); }
         if (tag == 7 && n >= 4) { accel_ = d[0] & 1; lights_ = d[1] < 7 ? d[1] : 2; dark_ = (u8)lim(d[2], 0, 4); idle_ = d[3] & 1; }

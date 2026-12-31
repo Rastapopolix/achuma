@@ -48,7 +48,7 @@
      ],
      [
       "PRESETS",
-      "The player's plant. On CROSS the mother, on TRAY the seedling, on KEPT the kept one. Left of the first plant, P2 to P4 are off"
+      "The player's plant. On CROSS the mother, on TRAY the seedling, on KEPT the kept one, on OWN the body. Left of the first plant, P2 to P4 are off"
      ]
     ]
    },
@@ -66,6 +66,10 @@
      [
       "TRAY, KEPT",
       "The first eight white keys: the eight you see"
+     ],
+     [
+      "OWN PHRASE",
+      "Your phrase. Stopped: a step a key. Playing: in time"
      ],
      [
       "SCALE, on USER",
@@ -142,15 +146,15 @@
      ],
      [
       "OCT+ tapped",
-      "Goes in: sows on CROSS, keeps on TRAY and OPEN, plays on KEPT. On HOME, an octave up"
+      "Goes in: sows on CROSS, keeps on TRAY, OPEN and OWN, plays on KEPT. On HOME, an octave up"
      ],
      [
       "OCT-",
-      "Back. On HOME, an octave down"
+      "Back. On HOME, an octave down. On OWN, a step back"
      ],
      [
       "REC",
-      "Composts the plant chosen on TRAY or KEPT. On OPEN: the player goes back to what it had"
+      "Composts the plant chosen on TRAY or KEPT, or the phrase on OWN. On OPEN: the player goes back to what it had"
      ],
      [
       "OCT+ held",
@@ -205,7 +209,8 @@
    [
     "CROSS",
     "TRAY",
-    "KEPT"
+    "KEPT",
+    "OWN PHRASE"
    ]
   ],
   [
