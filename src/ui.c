@@ -499,7 +499,7 @@ static void tone_page(void)                                              /* two 
 }
 static void env_page(void)                                               /* a second and a half: how loud, and, dimmer, how bright */
 {
-    static const char *const L_[3] = {"ATTCK", "DECAY", "FADE"}; frame("ENV"); for (int k = 0; k < 3; k++) dial(k, L_[k], trim_of(who, KNOBS[PG_ENV][k])); list(3, "REST", gap[who] ? num_(3, "", gap[who]) : "OFF"); dots_();
+    static const char *const L_[3] = {"ATK", "DECAY", "FADE"}; frame("ENV"); for (int k = 0; k < 3; k++) dial(k, L_[k], trim_of(who, KNOBS[PG_ENV][k])); list(3, "REST", gap[who] ? num_(3, "", gap[who]) : "OFF"); dots_();
     const u8 *g = pl[who].l.sound; float at = .001f + (float)g[S_ATT] * .0012f, dec = .05f + (float)(g[S_DECAY] * g[S_DECAY]) * 3.0e-5f, id = .02f + (float)(g[S_IDEC] * g[S_IDEC]) * 1.6e-5f, a = 1.f, b = 1.f; const float dt = 1.5f / 112.f; int w0 = 104, w1 = 104;
     for (int x = 0; x < 112; x++) { float t = (float)x * dt, up = t < at ? t / at : 1.f; line_(4 + x, 104 - rnd0(b * up * 46.f), &w1, INK_G | D45); line_(4 + x, 104 - rnd0(a * up * 46.f), &w0, INK_G); if (t >= at) a -= a * (dt / (dec + dt)); b -= b * (dt / (id + dt)); }
 }
@@ -541,7 +541,7 @@ static void four(void) { for (int p = 0; p < PLAYERS; p++) { player(p, 74, 10.f)
 static void open_page(void)
 {
     static const char *const B_[4] = {"OFF", "4", "8", "16"}; frame("OPEN"); list(0, "BARS", B_[open_]); dial(1, "MUT", mut); int w = S.on[who] && S.slot[who] >= WILD0;
-    if (w) { hint(14, "OCT+ KEEPS"); hint(27, "REC DROPS"); hint(38, "THIS ONE"); } else { hint(14, "PLAYERS"); hint(25, "BREED BY"); hint(36, "THEMSELVES"); }
+    if (w) { hint(14, "OCT+ KEEPS"); hint(27, "REC DROPS"); hint(38, "THIS ONE"); } else { hint(14, "PLAYERS"); hint(25, "BREED ON"); hint(36, "THEIR OWN"); }
     dots_(); four();
 }
 static const char *way(char *b, int o, int c)                            /* a player's channel, output or voice, for the way out it has */
@@ -554,7 +554,7 @@ static const char *out_name(int p, const char *n) { static char b[PLAYERS][5]; i
 static void midi_page(void)                                              /* the chosen player's way out, and its channel there */
 {
     static const char *const O_[OUTS] = {"FM-1", "BOTH", "MIDI", "CROW", "JF", "W/"}, *const L_[OUTS] = {"CHAN", "CHAN", "CHAN", "OUTS", "VOICE", "VOICE"}; static char c_[5][8]; int o_ = out_[who];
-    frame("OUT"); list(0, o_ == O_BOTH && dev_[who] ? "+FM1" : "OUT", out_name(who, O_[o_])); list(1, L_[o_], uses_crow(o_) ? way(c_[4], o_, chan_[who]) : num_(0, "", chan_[who] + 1)); hint(14, "MORE: HOLD"); hint(25, "HOME, THEN"); hint(36, "MIDI+CROW"); dots_();
+    frame("OUT"); list(0, o_ == O_BOTH && dev_[who] ? "+FM1" : "OUT", out_name(who, O_[o_])); list(1, L_[o_], uses_crow(o_) ? way(c_[4], o_, chan_[who]) : num_(0, "", chan_[who] + 1)); hint(14, "MORE:"); hint(25, "HOLD HOME"); hint(36, "MIDI+CROW"); dots_();
     for (int p = 0; p < PLAYERS; p++) {
         int x = 4 + 30 * p, c = label_ink(p) | (S.on[p] ? 0 : D60); if (p == who) inv(x, 57, P_[p], INK_W); else text(x, 57, P_[p], c);
         text(x, 69, out_name(p, O_[out_[p]]), c); text(x, 80, way(c_[p], out_[p], chan_[p]), c);

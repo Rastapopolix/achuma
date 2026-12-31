@@ -774,6 +774,8 @@
 #pragma pop_macro("ct_")
 #undef curve_
 #pragma pop_macro("curve_")
+#undef cut_
+#pragma pop_macro("cut_")
 #undef cv_
 #pragma pop_macro("cv_")
 #undef cw_clk
@@ -1464,6 +1466,8 @@
 #pragma pop_macro("size_of")
 #undef sn
 #pragma pop_macro("sn")
+#undef song_at
+#pragma pop_macro("song_at")
 #undef sound
 #pragma pop_macro("sound")
 #undef sow
