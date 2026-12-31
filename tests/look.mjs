@@ -3,7 +3,7 @@
 import fs from 'fs';import assert from 'assert';const O=process.argv[2];
 const {instance:{exports:e}}=await WebAssembly.instantiate(fs.readFileSync(new URL('../build/achuma.wasm',import.meta.url)));
 const press=(b,save)=>{if(save)e.btn(7,1);e.btn(b,1);e.btn(b,0);if(save)e.btn(7,0);e.draw(.05)},turn=(k,n)=>{for(let i=0;i<Math.abs(n);i++)e.enc(k,Math.sign(n))},wait=s=>{for(let k=0;k<s*20;k++)e.draw(.05)};
-const G=[6,4,4,2,3,1,8,9,9,9,9,5,5,5,0,0],HOME=0,TRAY=8,LAND=12,go=p=>{for(let n=0;e.page_now()!==p;n++){assert(n<5);press(G[p])}};
+const G=[6,4,4,2,3,1,8,9,9,9,9,5,5,5,5,0,0],HOME=0,TRAY=8,LAND=12,go=p=>{for(let n=0;e.page_now()!==p;n++){assert(n<5);press(G[p])}};
 const scr=()=>{const p=e.draw(0),f=new Uint8Array(e.memory.buffer).slice(p,p+14400),c=new Uint8Array(e.memory.buffer).slice(e.colours(),e.colours()+384);return{f,at:i=>[...c.subarray(f[i]*3,f[i]*3+3)],c}};
 const words=()=>{e.draw(0);const p=e.lint_text(),m=new Uint8Array(e.memory.buffer);let c='';for(let i=0;i<60;i++)c+=m[p+i]?String.fromCharCode(m[p+i]):'|';return c.split('|')[0]};
 const NAMES=['GARDEN','GREEN','YELLOW','WHITE','BLUE','RED','ORANGE','PINK','HOT PINK','LILAC','MOSAIC','SUNSET','OCEAN','NEON'],DAY=['GARDEN','GREEN','YELLOW','BLACK','BLUE','PINK','LILAC','MOSAIC','SUNSET','OCEAN','NEON'];

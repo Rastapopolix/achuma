@@ -1,7 +1,7 @@
 // node tests/rest.mjs: REST. The same phrase, then so many beats of nothing, and round again; off, it is as it was; kept by SAVE and taken back by undo.
 import fs from 'fs';import assert from 'assert';
 const wasm=fs.readFileSync(new URL('../build/achuma.wasm',import.meta.url));let e;const boot=async()=>{({instance:{exports:e}}=await WebAssembly.instantiate(wasm));e.boot(44100,7);for(let k=0;k<80;k++)e.draw(.05)};
-const M=()=>new Uint8Array(e.memory.buffer),press=b=>{e.btn(b,1);e.btn(b,0);e.draw(.05)},turn=(k,n)=>{for(let i=0;i<Math.abs(n);i++)e.enc(k,Math.sign(n))},G=[6,4,4,2,3,1,8,9,9,9,9,5,5,5,0,0],go=p=>{for(let k=0;e.page_now()!==p;k++){assert(k<5);press(G[p])}};
+const M=()=>new Uint8Array(e.memory.buffer),press=b=>{e.btn(b,1);e.btn(b,0);e.draw(.05)},turn=(k,n)=>{for(let i=0;i<Math.abs(n);i++)e.enc(k,Math.sign(n))},G=[6,4,4,2,3,1,8,9,9,9,9,5,5,5,5,0,0],go=p=>{for(let k=0;e.page_now()!==p;k++){assert(k<5);press(G[p])}};
 const words=()=>{e.draw(.01);const p=e.lint_text(),m=M();let c='';for(let i=0;i<500;i++)c+=m[p+i]?String.fromCharCode(m[p+i]):'|';return c.split('|')};
 const heard=n=>{let seen=e.wired(),l=[];e.go(1);while(e.now()<n-1||e.now()<0){e.mix(256);const w=new Uint32Array(e.memory.buffer,e.wire(),256);for(;seen!==e.wired();seen++){const m=w[seen&255];if((m&0xF0)===0x90)l.push(e.now()+':'+(m>>8&255))}}e.go(0);e.mix(256);return l};
 await boot();go(13);turn(3,2);const T=24,one=heard(T),off=heard(3*T);assert(one.length>5);assert.deepEqual(off,[0,1,2].flatMap(k=>one.map(x=>{const[a,b]=x.split(':');return +a+k*T+':'+b})),'off: straight round');

@@ -3,20 +3,20 @@
  *   ends. ALGORITHM is the player, on every page. PRESETS is the plant: the player's, or on SEQ's pages the mother, the seedling or the kept one.
  *     HOME  the four players: SELECT the tempo, OCT- OCT+ the octave
  *     EDIT  PLNT TONE, the player's sound     ENV  ENV     LFO  LFO     FX  ECHO VERB     SEL  SCAL     ARP  OPEN: open pollination
- *     SEQ   CROS TRAY KEPT OWN, breeding          GLO  MIX LAND OUT
- *   OCT+ tapped goes in: sows, keeps, plays. Held, it is help (help.c). OCT- goes back. REC composts. SAVE tapped keeps the garden (save.c). SAVE + OCT-: undo; SAVE + FX: redo. SAVE + REC: tap the tempo. SAVE + GLO: day, night. SAVE + OCT+: the colours.
+ *     SEQ   CROS TRAY KEPT OWN, breeding          GLO  MIX LAND OUT SCEN
+ *   OCT+ tapped goes in: sows, keeps, plays. Held, it is help (help.c). OCT- goes back. REC composts. SAVE tapped keeps the garden (save.c). SAVE + OCT-: undo; SAVE + FX: redo. SAVE + REC: tap the tempo. SAVE + GLO: day, night. SAVE + OCT+: the colours. On SCEN, SAVE + a white key keeps a scene.
  *   HOME goes home when it is let go. Held, it is the settings (menu.c): Tessera's list.
  * Buttons by their bit: 0 FX, 1 SEL, 2 ENV, 3 LFO, 4 EDIT, 5 GLO, 6 HOME, 7 SAVE, 8 ARP, 9 SEQ, 10 PLAY, 11 REC, 12 OCT-, 13 OCT+.
  * On the plant's own knobs 50 is as it grew, and nothing there is inherited. */
 enum { B_FX, B_SEL, B_ENV, B_LFO, B_EDIT, B_GLO, B_HOME, B_SAVE, B_ARP, B_SEQ, B_PLAY, B_REC, B_OCTD, B_OCTU };
 static const struct { const char *title, *tab; u8 group; } PAGE[PAGES] = {
     {"HOME", "HOME", B_HOME}, {"PLANT", "PLNT", B_EDIT}, {"TONE", "TONE", B_EDIT}, {"ENV", "ENV", B_ENV}, {"LFO", "LFO", B_LFO}, {"SCALE", "SCALE", B_SEL},
-    {"OPEN", "OPEN", B_ARP}, {"CROSS", "CROS", B_SEQ}, {"TRAY", "TRAY", B_SEQ}, {"KEPT", "KEPT", B_SEQ}, {"OWN PHRASE", "OWN", B_SEQ}, {"MIX", "MIX", B_GLO}, {"LANDSCAPE", "LAND", B_GLO}, {"OUT", "OUT", B_GLO}, {"ECHO", "ECHO", B_FX}, {"REVERB", "RVRB", B_FX}};
-enum { FOUND = 4, KEEP = 24, KEPT0 = FOUND, SLOTS = KEPT0 + KEEP, TRAY0 = 100, MOM = 108, GROWN = 109, WILD0 = 110, SPARE = 114, OWN0 = 115, UNDOS = 12, WHOLE = 9 };      /* MOM: the tray's mother; WILD0: a player's seedling from open pollination; OWN0: the phrase being made on OWN (achuma.c knows its number) */
+    {"OPEN", "OPEN", B_ARP}, {"CROSS", "CROS", B_SEQ}, {"TRAY", "TRAY", B_SEQ}, {"KEPT", "KEPT", B_SEQ}, {"OWN PHRASE", "OWN", B_SEQ}, {"MIX", "MIX", B_GLO}, {"LANDSCAPE", "LAND", B_GLO}, {"OUT", "OUT", B_GLO}, {"SCENES", "SCEN", B_GLO}, {"ECHO", "ECHO", B_FX}, {"REVERB", "RVRB", B_FX}};
+enum { FOUND = 4, KEEP = 24, KEPT0 = FOUND, SLOTS = KEPT0 + KEEP, TRAY0 = 100, MOM = 108, GROWN = 109, WILD0 = 110, SPARE = 114, OWN0 = 115, UNDOS = 12, WHOLE = 9, SCENES = 8, SC_MOST = 64 };      /* MOM: the tray's mother; WILD0: a player's seedling from open pollination; OWN0: the phrase being made on OWN (achuma.c knows its number) */
 enum { T_NONE, T_NEW, T_KEPT, T_GONE };
 /* what the knobs set: gathered from the engine before a step is kept, and put back by undo */
-typedef struct { u8 trim[PLAYERS][TRIMS]; signed char oct[PLAYERS]; u8 bpm, mut, echo, fdbk, late, key, scale, open, out[PLAYERS], chan[PLAYERS], clk, kin, fam, user[2], lfo[PLAYERS][LFOS], room[PLAYERS], rv[3], gap[PLAYERS], dev[PLAYERS], swing; } set_t;
-typedef struct { set_t set; plant_t kept[KEEP], tray[8], mom, wild[PLAYERS]; unsigned short held; u8 wgen[PLAYERS], home[PLAYERS], self, num[KEEP], gen[KEEP], ts[8], tm, tf, tgen, mum, dad, cur, count, nextn, tslot[8], slot[PLAYERS], on[PLAYERS], own[RIBS][AREOLES], obeats, obody; } bed_t;      /* own: an areole each, as in a plant */
+typedef struct { u8 trim[PLAYERS][TRIMS]; signed char oct[PLAYERS]; u8 bpm, mut, echo, fdbk, late, key, scale, open, out[PLAYERS], chan[PLAYERS], clk, kin, fam, user[2], lfo[PLAYERS][LFOS], room[PLAYERS], rv[3], gap[PLAYERS], dev[PLAYERS], swing, when; } set_t;
+typedef struct { set_t set; plant_t kept[KEEP], tray[8], mom, wild[PLAYERS]; unsigned short held; u8 wgen[PLAYERS], home[PLAYERS], self, num[KEEP], gen[KEEP], ts[8], tm, tf, tgen, mum, dad, cur, count, nextn, tslot[8], slot[PLAYERS], on[PLAYERS], own[RIBS][AREOLES], obeats, obody, scl[SCENES], scnow, sc[SCENES * SC_MOST]; } bed_t;      /* own: an areole each, as in a plant; sc: the scenes one after another, scl how long each is, scnow the one chosen, + 1 */
 static bed_t S; static AC_POOL bed_t U[UNDOS]; static int un, rd, page_, who, bpm = 96, mut = 20, echo = 80, hot = -1, save_, day_, grow_ = WHOLE, open_, turn_, mark_, kc_, fdbk = 55, late_i = 2, rv[3]; static u8 last_[14]; static int octu_, help_, kept_steps, un_key; static float octu_t, un_t; static float hot_t, now_t, boot_t, say_t; static u32 stir_ = 1; static const char *say_ = "";
 static const u8 WHITE8[9] = {0, 2, 4, 6, 7, 9, 11, 12, 14};
 static const char *const LONG_[4] = {"PACHANOI", "SCOPULICOLA", "BRIDGESII", "PERUVIANUS"}, *const SHORT_[4] = {"PACH", "SCOP", "BRDG", "PERU"};
@@ -65,7 +65,7 @@ static void gather(void)
 {
     set_t *q = &S.set; for (int p = 0; p < PLAYERS; p++) { for (int k = 0; k < TRIMS; k++) q->trim[p][k] = pl[p].trim[k]; for (int k = 0; k < LFOS; k++) q->lfo[p][k] = lfo[p][k]; q->room[p] = room[p]; q->gap[p] = gap[p]; q->oct[p] = (signed char)pl[p].oct; }
     for (int k = 0; k < 3; k++) q->rv[k] = (u8)rv[k]; q->bpm = (u8)bpm; q->swing = (u8)swing; q->mut = (u8)mut; q->echo = (u8)echo; q->fdbk = (u8)fdbk; q->late = (u8)late_i; q->key = (u8)key; q->scale = (u8)scale; q->open = (u8)open_;
-    for (int p = 0; p < PLAYERS; p++) { q->out[p] = out_[p]; q->chan[p] = chan_[p]; q->dev[p] = dev_[p]; } q->clk = clk_out; q->kin = key_in; q->fam = (u8)fam_; q->user[0] = (u8)user; q->user[1] = (u8)(user >> 8);
+    for (int p = 0; p < PLAYERS; p++) { q->out[p] = out_[p]; q->chan[p] = chan_[p]; q->dev[p] = dev_[p]; } q->clk = clk_out; q->kin = key_in; q->fam = (u8)fam_; q->user[0] = (u8)user; q->user[1] = (u8)(user >> 8); q->when = when_;
 }
 static void push(const bed_t *b) { rd = 0; if (un == UNDOS) forget(0); U[un++] = *b; kept_steps++; un_key = 0; }
 static void keepu(void) { gather(); push(&S); }
@@ -112,10 +112,12 @@ static void sow(void)
     }
     S.cur = 0; page_ = last_[B_SEQ] = PG_TRAY; sound(); kin(TRAY0);
 }
+static int fits_(int plants_, int scenes_), sc_at(int i);                 /* scene.c */
 static int bench(const plant_t *p, int gen)                             /* a plant to the kept ones, and to the player */
 {
     int i = 0; while (i < KEEP && S.num[i]) i++;
     if (i == KEEP) { told("FULL: 24 KEPT"); return 0; }
+    if (!fits_(S.count + 1, sc_at(SCENES))) { told("FULL OF SCENES"); return 0; }
     plant_t k = *p; keepu(); S.kept[i] = k; S.num[i] = S.nextn; S.nextn = (u8)(S.nextn % 99 + 1); S.gen[i] = (u8)gen; S.count++; S.slot[who] = (u8)(KEPT0 + i); S.on[who] = 1; put();
     tn_ = 0; ts_("KEPT, NO. "); tv_(S.num[i]); told(tb); return 1;
 }
@@ -147,18 +149,20 @@ static const u8 LATE[5] = {1, 2, 3, 4, 6};
 static void scatter(void)
 {
     const set_t *q = &S.set; for (int p = 0; p < PLAYERS; p++) { for (int k = 0; k < TRIMS; k++) pl[p].trim[k] = q->trim[p][k]; for (int k = 0; k < LFOS; k++) lfo[p][k] = q->lfo[p][k]; room[p] = q->room[p]; gap[p] = q->gap[p]; pl[p].oct = q->oct[p]; out_[p] = q->out[p]; chan_[p] = q->chan[p]; dev_[p] = q->dev[p]; }
-    for (int k = 0; k < 3; k++) rv[k] = q->rv[k]; verb_set(rv[0], rv[1], rv[2]); clk_out = q->clk; key_in = q->kin; bpm = q->bpm; tempo((float)bpm); swing = q->swing; mut = q->mut; echo = q->echo; echo_ = (float)echo * .01f; fdbk = q->fdbk; fdbk_ = (float)fdbk * .0095f; late_i = q->late; late_ = LATE[late_i]; key = q->key; scale = q->scale; fam_ = q->fam; user = (unsigned short)(q->user[0] | q->user[1] << 8);
+    for (int k = 0; k < 3; k++) rv[k] = q->rv[k]; verb_set(rv[0], rv[1], rv[2]); clk_out = q->clk; key_in = q->kin; bpm = q->bpm; tempo((float)bpm); swing = q->swing; mut = q->mut; echo = q->echo; echo_ = (float)echo * .01f; fdbk = q->fdbk; fdbk_ = (float)fdbk * .0095f; late_i = q->late; late_ = LATE[late_i]; key = q->key; scale = q->scale; fam_ = q->fam; user = (unsigned short)(q->user[0] | q->user[1] << 8); when_ = q->when;
     if (open_ != q->open) { open_ = q->open; mark_ = open_ ? (int)opens() : 0; }
 }
 /* a step taken back changes places with what there was, so U holds both: un steps to undo, then rd to redo, till something else changes */
 static void swap_(void *a, void *b, unsigned long n) { unsigned char *x = a, *y = b; while (n--) { const unsigned char t = *x; *x++ = *y; *y++ = t; } }
+static void sc_drop(void);                                               /* scene.c: one on its way isn't coming */
 static void step_to_(int i, const char *s) { gather(); swap_(&S, &U[i], sizeof S); U[i].self = S.self; S.self = 0; un_key = 0; put(); scatter(); sound(); told(s); }
-static void undo(void) { if (!un) { told("NOTHING TO UNDO"); return; } un--; rd++; step_to_(un, "UNDONE"); }
-static void redo(void) { if (!rd) { told("NOTHING TO REDO"); return; } un++; rd--; step_to_(un - 1, "REDONE"); }
+static void undo(void) { sc_drop(); if (!un) { told("NOTHING TO UNDO"); return; } un--; rd++; step_to_(un, "UNDONE"); }
+static void redo(void) { sc_drop(); if (!rd) { told("NOTHING TO REDO"); return; } un++; rd--; step_to_(un - 1, "REDONE"); }
 
 /* new tunes for the four species: the host asks for them at every power-on, after boot and before save_open. A garden brings back those it was playing */
 static u32 tune_[FOUND];
-static int plays_(int i) { int on = S.held && S.mum == i; for (int p = 0; p < PLAYERS; p++) on |= S.on[p] && (S.slot[p] == i || (S.slot[p] >= WILD0 && S.home[p] == i)); return on; }
+static int sc_plays(int i);
+static int plays_(int i) { int on = (S.held && S.mum == i) || sc_plays(i); for (int p = 0; p < PLAYERS; p++) on |= S.on[p] && (S.slot[p] == i || (S.slot[p] >= WILD0 && S.home[p] == i)); return on; }
 EXPORT(new_tunes) void new_tunes(u32 seed)
 {
     for (int i = 0; i < FOUND; i++) for (int go_ = 0, n = 0; n < 3 && go_ < 16; go_++) {           /* (one with fewer than three notes is drawn again) */
@@ -168,6 +172,7 @@ EXPORT(new_tunes) void new_tunes(u32 seed)
     stir_ ^= seed; sound();
 }
 #include "save.c"
+#include "scene.c"
 
 /* Open pollination: every so many bars one player, turn about, goes over to a seedling of its own plant and another that is playing. Off until asked for, and it
  * keeps nothing: SEL on PLNT does. Undo has its last two, so it never pushes out more than that of what you did yourself */
@@ -192,7 +197,7 @@ static void open_check(void) { if (!run || !open_) return; int q = (int)opens();
 
 EXPORT(boot) void boot(float r, u32 seed)
 {
-    init(r); stir_ = seed | 1u; for (int i = 0; i < FOUND; i++) { tune_[i] = 0; founder(i, i); } memset(&S, 0, sizeof S); fd_boot(); fd_knob = 0; memset(&pt_, 0, sizeof pt_); un = rd = 0; grow_ = WHOLE; menu_ = row_ = home_ = look_ = 0; open_ = turn_ = mark_ = octu_ = help_ = un_key = 0; for (int p = 0; p < PLAYERS; p++) { memset(pl[p].trim, 0, TRIMS); pl[p].oct = 0; out_[p] = 0; dev_[p] = 0; chan_[p] = (u8)p; room[p] = gap[p] = 0; lfo[p][L_RATE] = 4; lfo[p][L_DEPTH] = lfo[p][L_SHAPE] = lfo[p][L_DEST] = 0; } rv[0] = 50; rv[1] = 60; rv[2] = 60; verb_set(50, 60, 60); clk_out = key_in = key_ch = 0; cw_clk = cw_in[0] = cw_in[1] = cw_glide = 0; cw_zero = 48; accel_ = 1; idle_ = 0; lights_ = 2; dark_ = 0; still_ = 0.f; rest_ = 0; host_wants = 0; seen_in = seen_out = 0; crow_boot(); S.mum = 2; S.dad = 1; S.nextn = 1; S.obeats = 4; own_at = 0; own_loud = 2; own_hit = 0; own_skip = 0; own_grow(); S.on[0] = 1; for (int p = 0; p < PLAYERS; p++) S.slot[p] = (u8)p; key = 2; scale = fam_ = 0; user = 0xAB5; swing = 0; tempo((float)bpm); boot_t = 0.f; page_ = PG_HOME; memset(last_, 0, sizeof last_); kc_ = 0; sound();
+    init(r); stir_ = seed | 1u; for (int i = 0; i < FOUND; i++) { tune_[i] = 0; founder(i, i); } memset(&S, 0, sizeof S); fd_boot(); fd_knob = 0; sc_st = 0; when_ = 0; sc_from = 0; sc_ask = 0.f; memset(&pt_, 0, sizeof pt_); un = rd = 0; grow_ = WHOLE; menu_ = row_ = home_ = look_ = 0; open_ = turn_ = mark_ = octu_ = help_ = un_key = 0; for (int p = 0; p < PLAYERS; p++) { memset(pl[p].trim, 0, TRIMS); pl[p].oct = 0; out_[p] = 0; dev_[p] = 0; chan_[p] = (u8)p; room[p] = gap[p] = 0; lfo[p][L_RATE] = 4; lfo[p][L_DEPTH] = lfo[p][L_SHAPE] = lfo[p][L_DEST] = 0; } rv[0] = 50; rv[1] = 60; rv[2] = 60; verb_set(50, 60, 60); clk_out = key_in = key_ch = 0; cw_clk = cw_in[0] = cw_in[1] = cw_glide = 0; cw_zero = 48; accel_ = 1; idle_ = 0; lights_ = 2; dark_ = 0; still_ = 0.f; rest_ = 0; host_wants = 0; seen_in = seen_out = 0; crow_boot(); S.mum = 2; S.dad = 1; S.nextn = 1; S.obeats = 4; own_at = 0; own_loud = 2; own_hit = 0; own_skip = 0; own_grow(); S.on[0] = 1; for (int p = 0; p < PLAYERS; p++) S.slot[p] = (u8)p; key = 2; scale = fam_ = 0; user = 0xAB5; swing = 0; tempo((float)bpm); boot_t = 0.f; page_ = PG_HOME; memset(last_, 0, sizeof last_); kc_ = 0; sound();
 }
 static int trim_of(int p, int k) { return pl[p].trim[k] ? pl[p].trim[k] - 1 : 50; }
 static void trim(int p, int k, int d) { pl[p].trim[k] = (u8)(lim(trim_of(p, k) + d, 0, 100) + 1); if (pl[p].on) { if (pl[p].next) play_soon(p, pl[p].next - 1); else load(p, pl[p].slot); } }
@@ -306,6 +311,7 @@ static void enc_(int e, int d)
     case PG_TRAY: if (!k) seedling(S.cur + s); else if (k == 1 && S.ts[0]) { int t, g = grown(&t); g = lim(g + s, 0, t); grow_ = g == t ? WHOLE : g; sound(); } break;      /* GROW: a beat a click, from its mother to the seedling */
     case PG_KEPT: if (!k) kept_(kc_ + s); break;
     case PG_OWN: own_knob(k, s); break;
+    case PG_SCENE: if (!k) when_ = (u8)lim(when_ + s, 0, 3); else if (k == 3) sc_clear(s); break;
     case PG_MIDI:
         if (!k) {                                                        /* BOTH and MIDI are all of the devices, then each one there by its name */
             const int to = out_[who] == O_BOTH || out_[who] == O_MIDI ? host_step(dev_[who], s) : -1; if (to >= 0) { dev_[who] = (u8)to; say_out(); break; }
@@ -381,7 +387,7 @@ static void menu_btn(int b)
 }
 static int let_be(void) { int a = sv_ask > 0.f; sv_ask = 0.f; return a; }          /* the question about another firmware's data: anything but SAVE leaves it, and does nothing else */
 EXPORT(spin) void spin(int m) { spin_ = accel_ ? m : 1; }                /* the host's: the next turn is a fast one, m steps a click where a knob has far to go */
-EXPORT(enc) void enc(int e, int d) { touch_(); if (woke_() || let_be()) return; if (octu_) { help_ = 1 + e; return; } if (menu_) step_(4096 + row_, menu_enc, e, d); else step_(1 + e + 8 * page_ + 128 * who, enc_, e, d); }
+EXPORT(enc) void enc(int e, int d) { sc_sync(); touch_(); if (woke_() || let_be()) return; if (octu_) { help_ = 1 + e; return; } if (menu_) step_(4096 + row_, menu_enc, e, d); else step_(1 + e + 8 * page_ + 128 * who, enc_, e, d); }
 static void octave(int d) { pl[who].oct = lim(pl[who].oct + d, -2, 2); told(pl[who].oct ? pl[who].oct < 0 ? "OCTAVE DOWN" : "OCTAVE UP" : "AS IT GREW"); }
 static void enter(void)                                                  /* OCT+: into what is on the page */
 {
@@ -391,7 +397,7 @@ static void enter(void)                                                  /* OCT+
 static void btn_(int b, int on);
 EXPORT(btn) void btn(int b, int on)
 {
-    if (on) { touch_(); if (woke_() && b != B_PLAY && b != B_SAVE) return; }
+    sc_sync(); if (on) { touch_(); if (woke_() && b != B_PLAY && b != B_SAVE) return; }
     if (on && b != B_SAVE && let_be()) return;
     if (b == B_OCTU && !save_) {                                         /* it goes in when let go, unless it was held for help */
         if (on) { octu_ = 1; help_ = 0; octu_t = 0.f; } else if (octu_) { int tap = !help_ && octu_t < .4f; octu_ = help_ = 0; if (tap) step_(0, btn_, b, 1); }
@@ -421,13 +427,14 @@ static void btn_(int b, int on)
 static int white(int k) { for (int i = 0; i < RIBS; i++) if (WHITE8[i] == k) return i; return -1; }
 static void keys_(int k, int on);
 static int editing(void) { return page_ == PG_SCALE && scale == USER_; }  /* the keys are USER's notes, in and out */
-EXPORT(key_) void key_(int k, int on) { if (!on) return; touch_(); woke_(); if (let_be()) return; if (octu_) help_ = 8; else if (menu_) return; else if (page_ == PG_CROSS) step_(0, keys_, k, 1); else if (editing()) step_(2048 + k, keys_, k, 1); else if (page_ == PG_OWN) step_(8194, keys_, k, 1); else keys_(k, 1); }      /* (the keys are played: only a held beat, or a note of USER, is a step) */
+EXPORT(key_) void key_(int k, int on) { sc_sync(); if (!on) return; touch_(); woke_(); if (let_be()) return; if (octu_) help_ = 8; else if (menu_) return; else if (page_ == PG_CROSS) step_(0, keys_, k, 1); else if (editing()) step_(2048 + k, keys_, k, 1); else if (page_ == PG_OWN) step_(8194, keys_, k, 1); else keys_(k, 1); }      /* (the keys are played: only a held beat, or a note of USER, is a step) */
 static void keys_(int k, int on)
 {
     (void)on; int w = white(k);
     if (page_ == PG_TRAY) { if (w >= 0 && w < 8 && S.ts[w]) { seedling(w); if (!run) go(1); } return; }
     if (page_ == PG_KEPT) { if (w >= 0 && w < 8 && (kc_ & ~7) + w < S.count) { kept_((kc_ & ~7) + w); if (!run) go(1); } return; }
     if (page_ == PG_OWN) { own_key(k); return; }
+    if (page_ == PG_SCENE) { if (w >= 0 && w < SCENES) { if (save_) { save_ = 2; sc_keep(w); } else sc_go(w); } return; }          /* 2: letting SAVE go says nothing more */
     if (page_ == PG_CROSS) {                                             /* one of the mother's beats, for every seedling to have */
         look_t l; express(&plants[S.mum], &l); int n = 0; if (w < 0 || w >= l.ribs) return;
         for (int i = 0; i < RIBS; i++) n += S.held >> i & 1;
@@ -614,6 +621,24 @@ static void midi_page(void)                                              /* the 
     int need = 0; for (int p = 0; p < PLAYERS; p++) need |= uses_crow(out_[p]);
     text(4, 97, need && !host_on ? "USB HOST IS OFF" : need && !crow_here ? "NO CROW FOUND" : by_crow() ? "CROW IS THE CLOCK" : ext_ ? "FOLLOWS A CLOCK IN" : clk_out ? "SENDS ITS CLOCK" : "NO CLOCK IN OR OUT", (need && !crow_here) || ext_ ? INK_W : INK_G | D75);
 }
+static const char *const N9[10] = {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9"};
+static void scene_page(void)                                             /* the eight: the four plants of each as columns, a rib taller a beat; its number and key. Filled: the one chosen, with a dot once it is no longer as it was kept */
+{
+    static const char *const W_[4] = {"1 BAR", "2 BARS", "4 BARS", "8 BARS"}; static char n_[SCENES][6]; const int same = sc_same(), on = (int)(now_t * 6.f) & 1;
+    frame("SCENES"); list(0, "WHEN", W_[when_ & 3]); list(3, "CLR", S.scnow ? N9[S.scnow] : "-"); dots_();
+    if (!sc_at(SCENES)) { text(12, 60, "HOLD SAVE, PRESS", INK_G); text(12, 72, "A WHITE KEY.", INK_G); text(12, 88, "IT KEEPS A SCENE.", INK_G | D75); return; }
+    for (int i = 0; i < SCENES; i++) {
+        const int x = 1 + 30 * (i & 3), y = 72 + 29 * (i >> 2), now = S.scnow == i + 1, to = sc_st && sc_to == i + 1; scn_t q;
+        if (!S.scl[i]) { text(x + 1, y, N9[i + 1], INK_G | D45); continue; }
+        sc_open(i, &q); for (int p = 0; p < PLAYERS; p++) {
+            const int s = sc_slot(&q, p), cx = x + 1 + 6 * p; look_t l; if (!q.on[p]) { rect(cx + 1, y - 4, 3, 1, INK_G | D45); continue; }
+            express(&plants[s], &l); const int h = l.ribs * 2 - 1, c = label_ink(p); rect(cx + 1, y - 3 - h, 3, 1, c); rect(cx, y - 2 - h, 5, h - 1, c); if (!(l.kind & CREST)) for (int j = 1; j < h - 2; j += 2) dot(cx + 2, y - 2 - h + j, 0);
+        }
+        tn_ = 0; tv_(i + 1); ts_(" "); ts_(KEYN[q.key]); for (int k = 0; k <= tn_; k++) n_[i][k] = tb[k];
+        if (now ? !(sc_ask > 0.f && on) : to && on) inv(x + 1, y, n_[i], INK_W); else text(x + 1, y, n_[i], INK_G);
+        if (now && !same) rect(x + 25, y + 2, 3, 3, INK_W);
+    }
+}
 static void mix_page(void) { frame("MIX"); for (int p = 0; p < PLAYERS; p++) dial(p, P_[p], trim_of(p, T_LEVEL)); dots_(); four(); }
 static void cross_page(void)
 {
@@ -627,7 +652,6 @@ static void eight(int k, int s, const char *n, int on, int line, int gone) /* on
     if (gone) text(x - 2, y - 3, "-", INK_G | D75); else draw_plant(x, y, 8.5f, &plants[s], on ? beat_of(who) : -1, plant_ink(who, on && run));
     rect(nx - 1, y + 4, w + 2, 10, INK_BG); if (on) inv(nx, y + 6, n, INK_W); else text(nx, y + 6, n, INK_G | (line ? 0 : D75)); if (line) rect(nx, y + 14, w, 1, INK_G);
 }
-static const char *const N9[10] = {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9"};
 static void tray_page(void)
 {
     static char gr[8]; frame("TRAY");
@@ -722,16 +746,16 @@ static void boot_page(void) { land_back(.15f + .6f * ramp(0.f, 1.5f), (int)(30.f
 static void clear_(void) { memset(fb, 0, sizeof fb); memset(pool, 0, sizeof pool); txn = pooln = 0; }
 EXPORT(draw) u8 *draw(float dt)
 {
-    if (host_on) hw_.crow = crow_here;
+    sc_sync(); if (host_on) hw_.crow = crow_here;
     { const char *q = host_news(host_on); if (q) told(q); } if (menu_ == ME_USB && !host_on) menu_ = ME_WORDS;
     { const int f = fd_frame(save_, menu_ == ME_FADERS, fd_knob); if (f != FD_NOTHING) { told(fd_say); if (f != FD_MOVED) save_ = 2; } }
-    now_t += dt; if (hot_t > 0.f) hot_t -= dt; if (say_t > 0.f) say_t -= dt; if (un_t > 0.f) un_t -= dt; if (octu_) octu_t += dt; if (save_) save_t += dt; if (home_ && (home_t += dt) >= .4f) { home_ = 0; if (menu_) menu_shut(); else { menu_ = 1; row_ = 0; menu_new = 1; } } if (sv_ask > 0.f) sv_ask -= dt; sv_quiet = run ? 0.f : sv_quiet + dt; if (menu_ != ME_MARK) rg_on = 0; clear_(); col_day = day_; col_who = -1; if (ext_) bpm = lim(rnd0(rate * 15.f / spb), 40, 200); open_check();
+    now_t += dt; if (hot_t > 0.f) hot_t -= dt; if (say_t > 0.f) say_t -= dt; if (un_t > 0.f) un_t -= dt; if (sc_ask > 0.f) sc_ask -= dt; if (octu_) octu_t += dt; if (save_) save_t += dt; if (home_ && (home_t += dt) >= .4f) { home_ = 0; if (menu_) menu_shut(); else { menu_ = 1; row_ = 0; menu_new = 1; } } if (sv_ask > 0.f) sv_ask -= dt; sv_quiet = run ? 0.f : sv_quiet + dt; if (menu_ != ME_MARK) rg_on = 0; clear_(); col_day = day_; col_who = -1; if (ext_) bpm = lim(rnd0(rate * 15.f / spb), 40, 200); open_check();
     if (boot_t < 2.2f) { boot_t += dt; boot_page(); return fb; }
     if (sv_ask > 0.f) { card_page(H_ASK, "SAVE", "SAVE: REPLACE IT"); return fb; }
     if (octu_ && (help_ || octu_t >= .4f)) { help_page(help_); return fb; }
     if (menu_) { still_ = 0.f; menu_page(); return fb; }
     still_ += dt; if (idle_ && still_ >= 60.f && !save_ && page_ != PG_LAND) { still_ = 60.f; rest_ = 1; land_page(); return fb; }
-    static void (*const DRAW[PAGES])(void) = {home_page, plant_page, tone_page, env_page, lfo_page, scale_page, open_page, cross_page, tray_page, kept_page, own_page, mix_page, land_page, midi_page, echo_page, verb_page}; if (page_ != PG_ECHO && page_ != PG_SCALE && page_ != PG_OPEN && page_ != PG_MIX && page_ != PG_LAND) col_who = who; DRAW[page_]();
+    static void (*const DRAW[PAGES])(void) = {home_page, plant_page, tone_page, env_page, lfo_page, scale_page, open_page, cross_page, tray_page, kept_page, own_page, mix_page, land_page, midi_page, scene_page, echo_page, verb_page}; if (page_ != PG_ECHO && page_ != PG_SCALE && page_ != PG_OPEN && page_ != PG_MIX && page_ != PG_SCENE && page_ != PG_LAND) col_who = who; DRAW[page_]();
     return fb;
 }
 /* the install page's picture: how much is written, 0..1; failed: it fades and stops; at 1 all four flower (bloom 0..1) */
@@ -749,6 +773,7 @@ EXPORT(lights) u8 *lights(void)                                          /* 14 b
     if (menu_) { L[PAGE[page_].group] = 1; L[B_HOME] = 2; L[B_OCTD] = 1; L[B_OCTU] = menu_ != ME_CODE && menu_ != ME_MON; return L; }
     L[B_REC] = L[B_OCTU] = (page_ == PG_TRAY && S.ts[0]) || (page_ == PG_KEPT && S.count) || (page_ == PG_OPEN && wild_) || (page_ == PG_OWN && own_any()); L[B_OCTU] |= page_ == PG_HOME || page_ == PG_CROSS; L[B_OCTD] = page_ == PG_HOME || page_ == PG_TRAY || (page_ == PG_OWN && own_at) || save_;
     if (page_ == PG_TRAY || page_ == PG_KEPT) for (int i = 0; i < w8; i++) L[14 + WHITE8[i]] = i == (page_ == PG_TRAY ? S.cur : kc_ & 7) ? 2 : page_ == PG_KEPT || S.ts[i] != T_GONE;
+    else if (page_ == PG_SCENE) for (int i = 0; i < SCENES; i++) L[14 + WHITE8[i]] = sc_st && sc_to == i + 1 ? (int)(now_t * 6.f) & 1 ? 2 : 0 : S.scnow == i + 1 ? 2 : S.scl[i] > 0;
     else if (page_ == PG_CROSS) { look_t l; express(&plants[S.mum], &l); for (int r = 0; r < l.ribs; r++) L[14 + WHITE8[r]] = S.held >> r & 1 ? 2 : 1; }
     else for (int k = 0; k < 27; k++) { int b = (k + 5 + 12 - key) % 12; if (!b) L[14 + k] = 2; else if (editing()) L[14 + k] = user >> b & 1; else if (page_ == PG_OWN) L[14 + k] = (u8)(notes_() >> b & 1u); }
     return L;

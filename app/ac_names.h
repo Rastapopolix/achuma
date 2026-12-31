@@ -642,6 +642,9 @@
 #pragma push_macro("PG_SCALE")
 #undef PG_SCALE
 #define PG_SCALE ac_PG_SCALE
+#pragma push_macro("PG_SCENE")
+#undef PG_SCENE
+#define PG_SCENE ac_PG_SCENE
 #pragma push_macro("PG_TONE")
 #undef PG_TONE
 #define PG_TONE ac_PG_TONE
@@ -717,6 +720,18 @@
 #pragma push_macro("SCALES")
 #undef SCALES
 #define SCALES ac_SCALES
+#pragma push_macro("SCENES")
+#undef SCENES
+#define SCENES ac_SCENES
+#pragma push_macro("SC_BASE")
+#undef SC_BASE
+#define SC_BASE ac_SC_BASE
+#pragma push_macro("SC_KEY")
+#undef SC_KEY
+#define SC_KEY ac_SC_KEY
+#pragma push_macro("SC_MOST")
+#undef SC_MOST
+#define SC_MOST ac_SC_MOST
 #pragma push_macro("SEAM")
 #undef SEAM
 #pragma push_macro("SHAPE")
@@ -979,6 +994,12 @@
 #pragma push_macro("big")
 #undef big
 #define big ac_big
+#pragma push_macro("bits")
+#undef bits
+#define bits ac_bits
+#pragma push_macro("bits_")
+#undef bits_
+#define bits_ ac_bits_
 #pragma push_macro("blow")
 #undef blow
 #define blow ac_blow
@@ -1351,6 +1372,9 @@
 #pragma push_macro("fire_")
 #undef fire_
 #define fire_ ac_fire_
+#pragma push_macro("fits_")
+#undef fits_
+#define fits_ ac_fits_
 #pragma push_macro("flower")
 #undef flower
 #define flower ac_flower
@@ -2032,6 +2056,9 @@
 #pragma push_macro("ready")
 #undef ready
 #define ready ac_ready
+#pragma push_macro("ready_")
+#undef ready_
+#define ready_ ac_ready_
 #pragma push_macro("rect")
 #undef rect
 #define rect ac_rect
@@ -2164,6 +2191,9 @@
 #pragma push_macro("save_open")
 #undef save_open
 #define save_open ac_save_open
+#pragma push_macro("save_quiet")
+#undef save_quiet
+#define save_quiet ac_save_quiet
 #pragma push_macro("save_t")
 #undef save_t
 #define save_t ac_save_t
@@ -2179,6 +2209,78 @@
 #pragma push_macro("say_t")
 #undef say_t
 #define say_t ac_say_t
+#pragma push_macro("sc_ask")
+#undef sc_ask
+#define sc_ask ac_sc_ask
+#pragma push_macro("sc_asked")
+#undef sc_asked
+#define sc_asked ac_sc_asked
+#pragma push_macro("sc_at")
+#undef sc_at
+#define sc_at ac_sc_at
+#pragma push_macro("sc_b")
+#undef sc_b
+#define sc_b ac_sc_b
+#pragma push_macro("sc_bl")
+#undef sc_bl
+#define sc_bl ac_sc_bl
+#pragma push_macro("sc_bn")
+#undef sc_bn
+#define sc_bn ac_sc_bn
+#pragma push_macro("sc_clear")
+#undef sc_clear
+#define sc_clear ac_sc_clear
+#pragma push_macro("sc_drop")
+#undef sc_drop
+#define sc_drop ac_sc_drop
+#pragma push_macro("sc_due")
+#undef sc_due
+#define sc_due ac_sc_due
+#pragma push_macro("sc_from")
+#undef sc_from
+#define sc_from ac_sc_from
+#pragma push_macro("sc_go")
+#undef sc_go
+#define sc_go ac_sc_go
+#pragma push_macro("sc_keep")
+#undef sc_keep
+#define sc_keep ac_sc_keep
+#pragma push_macro("sc_new")
+#undef sc_new
+#define sc_new ac_sc_new
+#pragma push_macro("sc_open")
+#undef sc_open
+#define sc_open ac_sc_open
+#pragma push_macro("sc_pack")
+#undef sc_pack
+#define sc_pack ac_sc_pack
+#pragma push_macro("sc_plays")
+#undef sc_plays
+#define sc_plays ac_sc_plays
+#pragma push_macro("sc_put")
+#undef sc_put
+#define sc_put ac_sc_put
+#pragma push_macro("sc_same")
+#undef sc_same
+#define sc_same ac_sc_same
+#pragma push_macro("sc_slot")
+#undef sc_slot
+#define sc_slot ac_sc_slot
+#pragma push_macro("sc_st")
+#undef sc_st
+#define sc_st ac_sc_st
+#pragma push_macro("sc_sync")
+#undef sc_sync
+#define sc_sync ac_sc_sync
+#pragma push_macro("sc_take")
+#undef sc_take
+#define sc_take ac_sc_take
+#pragma push_macro("sc_to")
+#undef sc_to
+#define sc_to ac_sc_to
+#pragma push_macro("sc_wild")
+#undef sc_wild
+#define sc_wild ac_sc_wild
 #pragma push_macro("scale")
 #undef scale
 #define scale ac_scale
@@ -2194,6 +2296,12 @@
 #pragma push_macro("scatter")
 #undef scatter
 #define scatter ac_scatter
+#pragma push_macro("scene_page")
+#undef scene_page
+#define scene_page ac_scene_page
+#pragma push_macro("scn_t")
+#undef scn_t
+#define scn_t ac_scn_t
 #pragma push_macro("see")
 #undef see
 #define see ac_see
@@ -2248,6 +2356,9 @@
 #pragma push_macro("sn")
 #undef sn
 #define sn ac_sn
+#pragma push_macro("sn_")
+#undef sn_
+#define sn_ ac_sn_
 #pragma push_macro("song_at")
 #undef song_at
 #define song_at ac_song_at
@@ -2488,6 +2599,9 @@
 #pragma push_macro("way")
 #undef way
 #define way ac_way
+#pragma push_macro("when_")
+#undef when_
+#define when_ ac_when_
 #pragma push_macro("white")
 #undef white
 #define white ac_white
