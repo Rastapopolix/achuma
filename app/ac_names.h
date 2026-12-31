@@ -813,6 +813,9 @@
 #pragma push_macro("TO_SIZE")
 #undef TO_SIZE
 #define TO_SIZE ac_TO_SIZE
+#pragma push_macro("TO_SWING")
+#undef TO_SWING
+#define TO_SWING ac_TO_SWING
 #pragma push_macro("TO_TIME")
 #undef TO_TIME
 #define TO_TIME ac_TO_TIME
@@ -1174,6 +1177,9 @@
 #pragma push_macro("dial")
 #undef dial
 #define dial ac_dial
+#pragma push_macro("dial_")
+#undef dial_
+#define dial_ ac_dial_
 #pragma push_macro("differ")
 #undef differ
 #define differ ac_differ
@@ -1828,6 +1834,15 @@
 #pragma push_macro("octu_t")
 #undef octu_t
 #define octu_t ac_octu_t
+#pragma push_macro("off_")
+#undef off_
+#define off_ ac_off_
+#pragma push_macro("off_at")
+#undef off_at
+#define off_at ac_off_at
+#pragma push_macro("off_in")
+#undef off_in
+#define off_in ac_off_in
 #pragma push_macro("open_")
 #undef open_
 #define open_ ac_open_
@@ -1906,6 +1921,9 @@
 #pragma push_macro("play")
 #undef play
 #define play ac_play
+#pragma push_macro("play_")
+#undef play_
+#define play_ ac_play_
 #pragma push_macro("play_soon")
 #undef play_soon
 #define play_soon ac_play_soon
@@ -2272,6 +2290,9 @@
 #pragma push_macro("sway_")
 #undef sway_
 #define sway_ ac_sway_
+#pragma push_macro("swing")
+#undef swing
+#define swing ac_swing
 #pragma push_macro("tap_")
 #undef tap_
 #define tap_ ac_tap_

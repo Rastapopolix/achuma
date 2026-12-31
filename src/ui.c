@@ -15,7 +15,7 @@ static const struct { const char *title, *tab; u8 group; } PAGE[PAGES] = {
 enum { FOUND = 4, KEEP = 24, KEPT0 = FOUND, SLOTS = KEPT0 + KEEP, TRAY0 = 100, MOM = 108, GROWN = 109, WILD0 = 110, SPARE = 114, UNDOS = 12, WHOLE = 9 };      /* MOM: the tray's mother; WILD0: a player's seedling from open pollination */
 enum { T_NONE, T_NEW, T_KEPT, T_GONE };
 /* what the knobs set: gathered from the engine before a step is kept, and put back by undo */
-typedef struct { u8 trim[PLAYERS][TRIMS]; signed char oct[PLAYERS]; u8 bpm, mut, echo, fdbk, late, key, scale, open, out[PLAYERS], chan[PLAYERS], clk, kin, fam, user[2], lfo[PLAYERS][LFOS], room[PLAYERS], rv[3], gap[PLAYERS], dev[PLAYERS]; } set_t;
+typedef struct { u8 trim[PLAYERS][TRIMS]; signed char oct[PLAYERS]; u8 bpm, mut, echo, fdbk, late, key, scale, open, out[PLAYERS], chan[PLAYERS], clk, kin, fam, user[2], lfo[PLAYERS][LFOS], room[PLAYERS], rv[3], gap[PLAYERS], dev[PLAYERS], swing; } set_t;
 typedef struct { set_t set; plant_t kept[KEEP], tray[8], mom, wild[PLAYERS]; unsigned short held; u8 wgen[PLAYERS], home[PLAYERS], self, num[KEEP], gen[KEEP], ts[8], tm, tf, tgen, mum, dad, cur, count, nextn, tslot[8], slot[PLAYERS], on[PLAYERS]; } bed_t;
 static bed_t S; static AC_POOL bed_t U[UNDOS]; static int un, rd, page_, who, bpm = 96, mut = 20, echo = 80, hot = -1, save_, day_, grow_ = WHOLE, open_, turn_, mark_, kc_, fdbk = 55, late_i = 2, rv[3]; static u8 last_[14]; static int octu_, help_, kept_steps, un_key; static float octu_t, un_t; static float hot_t, now_t, boot_t, say_t; static u32 stir_ = 1; static const char *say_ = "";
 static const u8 WHITE8[9] = {0, 2, 4, 6, 7, 9, 11, 12, 14};
@@ -36,7 +36,7 @@ static int exists(int s) { return s < FOUND || (s < SLOTS && S.num[s - KEPT0]); 
 static int nudge(int s, int d) { for (int k = 1; k <= SLOTS; k++) { int q = s + d * k; if (q < 0 || q >= SLOTS) return s; if (exists(q)) return q; } return s; }
 #include "host.c"
 /* what a fader sets (faders.c): of a player, then of them all. FIXED: only add to the end */
-enum { TO_OFF, TO_PL, TO_KINDS = 12, TO_ECHO = TO_PL + 4 * TO_KINDS, TO_FDBK, TO_TIME, TO_SIZE, TO_VTONE, TO_VERB, TO_MUT, TO_BPM, TO_KEY, FD_TOP };      /* TO_PL: four players of each kind, the T_s (0-8), then the reverb send, the LFO's rate, its depth */
+enum { TO_OFF, TO_PL, TO_KINDS = 12, TO_ECHO = TO_PL + 4 * TO_KINDS, TO_FDBK, TO_TIME, TO_SIZE, TO_VTONE, TO_VERB, TO_MUT, TO_BPM, TO_KEY, TO_SWING, FD_TOP };      /* TO_PL: four players of each kind, the T_s (0-8), then the reverb send, the LFO's rate, its depth */
 static const u8 FD_0[16] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16};              /* a 16n: LEVEL, TONE, DECAY and ECHO SEND, four players each */
 static const char *fd_name(int to); static void fd_set(int to, int v);
 #include "faders.c"
@@ -64,7 +64,7 @@ static void forget(int i) { rd = 0; for (un--; i < un; i++) { U[i] = U[i + 1]; _
 static void gather(void)
 {
     set_t *q = &S.set; for (int p = 0; p < PLAYERS; p++) { for (int k = 0; k < TRIMS; k++) q->trim[p][k] = pl[p].trim[k]; for (int k = 0; k < LFOS; k++) q->lfo[p][k] = lfo[p][k]; q->room[p] = room[p]; q->gap[p] = gap[p]; q->oct[p] = (signed char)pl[p].oct; }
-    for (int k = 0; k < 3; k++) q->rv[k] = (u8)rv[k]; q->bpm = (u8)bpm; q->mut = (u8)mut; q->echo = (u8)echo; q->fdbk = (u8)fdbk; q->late = (u8)late_i; q->key = (u8)key; q->scale = (u8)scale; q->open = (u8)open_;
+    for (int k = 0; k < 3; k++) q->rv[k] = (u8)rv[k]; q->bpm = (u8)bpm; q->swing = (u8)swing; q->mut = (u8)mut; q->echo = (u8)echo; q->fdbk = (u8)fdbk; q->late = (u8)late_i; q->key = (u8)key; q->scale = (u8)scale; q->open = (u8)open_;
     for (int p = 0; p < PLAYERS; p++) { q->out[p] = out_[p]; q->chan[p] = chan_[p]; q->dev[p] = dev_[p]; } q->clk = clk_out; q->kin = key_in; q->fam = (u8)fam_; q->user[0] = (u8)user; q->user[1] = (u8)(user >> 8);
 }
 static void push(const bed_t *b) { rd = 0; if (un == UNDOS) forget(0); U[un++] = *b; kept_steps++; un_key = 0; }
@@ -132,7 +132,7 @@ static const u8 LATE[5] = {1, 2, 3, 4, 6};
 static void scatter(void)
 {
     const set_t *q = &S.set; for (int p = 0; p < PLAYERS; p++) { for (int k = 0; k < TRIMS; k++) pl[p].trim[k] = q->trim[p][k]; for (int k = 0; k < LFOS; k++) lfo[p][k] = q->lfo[p][k]; room[p] = q->room[p]; gap[p] = q->gap[p]; pl[p].oct = q->oct[p]; out_[p] = q->out[p]; chan_[p] = q->chan[p]; dev_[p] = q->dev[p]; }
-    for (int k = 0; k < 3; k++) rv[k] = q->rv[k]; verb_set(rv[0], rv[1], rv[2]); clk_out = q->clk; key_in = q->kin; bpm = q->bpm; tempo((float)bpm); mut = q->mut; echo = q->echo; echo_ = (float)echo * .01f; fdbk = q->fdbk; fdbk_ = (float)fdbk * .0095f; late_i = q->late; late_ = LATE[late_i]; key = q->key; scale = q->scale; fam_ = q->fam; user = (unsigned short)(q->user[0] | q->user[1] << 8);
+    for (int k = 0; k < 3; k++) rv[k] = q->rv[k]; verb_set(rv[0], rv[1], rv[2]); clk_out = q->clk; key_in = q->kin; bpm = q->bpm; tempo((float)bpm); swing = q->swing; mut = q->mut; echo = q->echo; echo_ = (float)echo * .01f; fdbk = q->fdbk; fdbk_ = (float)fdbk * .0095f; late_i = q->late; late_ = LATE[late_i]; key = q->key; scale = q->scale; fam_ = q->fam; user = (unsigned short)(q->user[0] | q->user[1] << 8);
     if (open_ != q->open) { open_ = q->open; mark_ = open_ ? (int)opens() : 0; }
 }
 /* a step taken back changes places with what there was, so U holds both: un steps to undo, then rd to redo, till something else changes */
@@ -177,7 +177,7 @@ static void open_check(void) { if (!run || !open_) return; int q = (int)opens();
 
 EXPORT(boot) void boot(float r, u32 seed)
 {
-    init(r); stir_ = seed | 1u; for (int i = 0; i < FOUND; i++) { tune_[i] = 0; founder(i, i); } memset(&S, 0, sizeof S); fd_boot(); fd_knob = 0; memset(&pt_, 0, sizeof pt_); un = rd = 0; grow_ = WHOLE; menu_ = row_ = home_ = look_ = 0; open_ = turn_ = mark_ = octu_ = help_ = un_key = 0; for (int p = 0; p < PLAYERS; p++) { memset(pl[p].trim, 0, TRIMS); pl[p].oct = 0; out_[p] = 0; dev_[p] = 0; chan_[p] = (u8)p; room[p] = gap[p] = 0; lfo[p][L_RATE] = 4; lfo[p][L_DEPTH] = lfo[p][L_SHAPE] = lfo[p][L_DEST] = 0; } rv[0] = 50; rv[1] = 60; rv[2] = 60; verb_set(50, 60, 60); clk_out = key_in = key_ch = 0; cw_clk = cw_in[0] = cw_in[1] = cw_glide = 0; cw_zero = 48; accel_ = 1; idle_ = 0; lights_ = 2; dark_ = 0; still_ = 0.f; rest_ = 0; host_wants = 0; seen_in = seen_out = 0; crow_boot(); S.mum = 2; S.dad = 1; S.nextn = 1; S.on[0] = 1; for (int p = 0; p < PLAYERS; p++) S.slot[p] = (u8)p; key = 2; scale = fam_ = 0; user = 0xAB5; tempo((float)bpm); boot_t = 0.f; page_ = PG_HOME; memset(last_, 0, sizeof last_); kc_ = 0; sound();
+    init(r); stir_ = seed | 1u; for (int i = 0; i < FOUND; i++) { tune_[i] = 0; founder(i, i); } memset(&S, 0, sizeof S); fd_boot(); fd_knob = 0; memset(&pt_, 0, sizeof pt_); un = rd = 0; grow_ = WHOLE; menu_ = row_ = home_ = look_ = 0; open_ = turn_ = mark_ = octu_ = help_ = un_key = 0; for (int p = 0; p < PLAYERS; p++) { memset(pl[p].trim, 0, TRIMS); pl[p].oct = 0; out_[p] = 0; dev_[p] = 0; chan_[p] = (u8)p; room[p] = gap[p] = 0; lfo[p][L_RATE] = 4; lfo[p][L_DEPTH] = lfo[p][L_SHAPE] = lfo[p][L_DEST] = 0; } rv[0] = 50; rv[1] = 60; rv[2] = 60; verb_set(50, 60, 60); clk_out = key_in = key_ch = 0; cw_clk = cw_in[0] = cw_in[1] = cw_glide = 0; cw_zero = 48; accel_ = 1; idle_ = 0; lights_ = 2; dark_ = 0; still_ = 0.f; rest_ = 0; host_wants = 0; seen_in = seen_out = 0; crow_boot(); S.mum = 2; S.dad = 1; S.nextn = 1; S.on[0] = 1; for (int p = 0; p < PLAYERS; p++) S.slot[p] = (u8)p; key = 2; scale = fam_ = 0; user = 0xAB5; swing = 0; tempo((float)bpm); boot_t = 0.f; page_ = PG_HOME; memset(last_, 0, sizeof last_); kc_ = 0; sound();
 }
 static int trim_of(int p, int k) { return pl[p].trim[k] ? pl[p].trim[k] - 1 : 50; }
 static void trim(int p, int k, int d) { pl[p].trim[k] = (u8)(lim(trim_of(p, k) + d, 0, 100) + 1); if (pl[p].on) { if (pl[p].next) play_soon(p, pl[p].next - 1); else load(p, pl[p].slot); } }
@@ -212,7 +212,7 @@ static void say_out(void) { if (!host_on) return; char b[20], *d = b; if (out_[w
 /* the faders (faders.c): what each number is called and sets */
 static const char *fd_name(int to)
 {
-    static const char *const K_[TO_KINDS] = {"LEVEL", "TONE", "DECAY", "ECHO", "ATTACK", "FADE", "EDGE", "BODY", "ACCENT", "REVERB", "LFO RATE", "LFO DEEP"}, *const G_[FD_TOP - TO_ECHO] = {"ECHO LEVEL", "FEEDBACK", "ECHO TIME", "VERB SIZE", "VERB TONE", "VERB LEVEL", "MUTATION", "BPM", "KEY"};
+    static const char *const K_[TO_KINDS] = {"LEVEL", "TONE", "DECAY", "ECHO", "ATTACK", "FADE", "EDGE", "BODY", "ACCENT", "REVERB", "LFO RATE", "LFO DEEP"}, *const G_[FD_TOP - TO_ECHO] = {"ECHO LEVEL", "FEEDBACK", "ECHO TIME", "VERB SIZE", "VERB TONE", "VERB LEVEL", "MUTATION", "BPM", "KEY", "SWING"};
     static char b[12]; if (to < TO_PL || to >= FD_TOP) return "OFF"; if (to >= TO_ECHO) return G_[to - TO_ECHO];
     b[0] = 'P'; b[1] = (char)('1' + ((to - TO_PL) & 3)); b[2] = ' '; hw_put(b + 3, K_[(to - TO_PL) >> 2], 8); return b;
 }
@@ -228,6 +228,7 @@ static void fd_put(int to, int v)
     case TO_SIZE: case TO_VTONE: case TO_VERB: rv[to - TO_SIZE] = pc; verb_set(rv[0], rv[1], rv[2]); break;
     case TO_MUT: mut = pc; break;
     case TO_BPM: if (!ext_) { bpm = 40 + (v * 160 + 63) / 127; tempo((float)bpm); } break;
+    case TO_SWING: swing = v * 26 / 128; break;
     default: key = v * 12 / 128; break;
     }
 }
@@ -240,7 +241,7 @@ static int fd_of(int k)                                                  /* a kn
     case PG_ECHO: return k ? EC[k] : TO_PL + 4 * T_ECHO + who;
     case PG_VERB: return k ? TO_SIZE + k - 1 : TO_PL + 4 * TRIMS + who;
     case PG_LFO: return k < 2 ? TO_PL + 4 * (TRIMS + 1 + k) + who : 0;
-    case PG_SCALE: return k ? 0 : TO_KEY;
+    case PG_SCALE: return k == 3 ? TO_SWING : k ? 0 : TO_KEY;
     case PG_OPEN: return k == 1 ? TO_MUT : 0;
     case PG_CROSS: return k == 2 ? TO_MUT : 0;
     case PG_LAND: return LA[k];
@@ -261,7 +262,7 @@ static void enc_(int e, int d)
     case PG_MIX: trim(k, T_LEVEL, d); break;
     case PG_ECHO: if (!k) trim(who, T_ECHO, d); else if (k == 1) { echo = lim(echo + d, 0, 100); echo_ = (float)echo * .01f; } else if (k == 2) { fdbk = lim(fdbk + d, 0, 100); fdbk_ = (float)fdbk * .0095f; } else { late_i = lim(late_i + s, 0, 4); late_ = LATE[late_i]; } break;
     case PG_VERB: if (!k) room[who] = (u8)lim(room[who] + d, 0, 100); else { rv[k - 1] = lim(rv[k - 1] + d, 0, 100); verb_set(rv[0], rv[1], rv[2]); } break;
-    case PG_SCALE: if (!k) key = lim(key + s, 0, 11); else if (k == 1) { fam_ = lim(fam_ + s, 0, FAMS - 1); scale_to(0, fam_); } else if (k == 2) scale_to(s, fam_); break;
+    case PG_SCALE: if (!k) key = lim(key + s, 0, 11); else if (k == 1) { fam_ = lim(fam_ + s, 0, FAMS - 1); scale_to(0, fam_); } else if (k == 2) scale_to(s, fam_); else swing = lim(swing + s, 0, 25); break;
     case PG_OPEN:
         if (!k) { int n = 0; for (int p = 0; p < PLAYERS; p++) n += S.on[p]; open_ = lim(open_ + s, 0, 3); mark_ = open_ ? (int)opens() : 0; if (open_ && n < 2) told("NEEDS 2 PLAYING"); }
         else if (k == 1) mut = lim(mut + d, 0, 100);
@@ -416,11 +417,12 @@ static void label(int cx, int y, const char *l, int h) { text(cx - (len(l) * 6 -
 static const char *row_l[4]; static int row_n[4]; static char row_box[4], row_v[4][8];       /* the row as it is told: how wide each word is, whether it is a box, the word. row_draw() draws the boxes once all are known */
 static void row_put(int i, const char *v, int n, int box) { int k = 0; for (; v[k] && k < 7; k++) row_v[i][k] = v[k]; row_v[i][k] = 0; row_n[i] = n; row_box[i] = (char)box; }
 static int dy_;                                                          /* HOME's knobs are at the foot: this much lower */
-static void dial(int i, const char *l, int at)
+static void dial_(int i, const char *l, int at, int says)
 {
-    const char *v = num_(i, "", at); int cx = 15 + i * 30, h = hot == i && hot_t > 0.f, x = cx - (len(v) * 6 - 1) / 2; if (!dy_) row_put(i, "", 15, 0); label(cx, 12 + dy_, l, h); ring_(cx, 28 + dy_, at, h ? INK_W : INK_G);
+    const char *v = num_(i, "", says); int cx = 15 + i * 30, h = hot == i && hot_t > 0.f, x = cx - (len(v) * 6 - 1) / 2; if (!dy_) row_put(i, "", 15, 0); label(cx, 12 + dy_, l, h); ring_(cx, 28 + dy_, at, h ? INK_W : INK_G);
     if (h) inv(x, 39 + dy_, v, INK_W); else text(x, 39 + dy_, v, INK_G);
 }
+static void dial(int i, const char *l, int at) { dial_(i, l, at, at); }
 static void list(int i, const char *l, const char *v)
 {
     row_l[i] = l; row_put(i, v, len(v) * 6 - 1, 1);
@@ -533,7 +535,7 @@ static void verb_page(void)                                              /* a no
 static void scale_page(void)                                             /* an octave from the key: what is in the scale is full */
 {
     static const char *const FAM_[FAMS] = {"ALL", "WEST", "JPN", "USER"}; const char *n = SC[scale].name, *h = scale == USER_ ? "KEYS: NOTES IN, OUT" : "KEYS: THE KEY";
-    frame("SCALE"); list(0, "KEY", KEYN[key]); list(1, "FAM", FAM_[fam_]); list(2, "SCALE", SC[scale].tab); dots_();
+    frame("SCALE"); list(0, "KEY", KEYN[key]); list(1, "FAM", FAM_[fam_]); list(2, "SCALE", SC[scale].tab); dots_(); dial_(3, "SWNG", swing * 4, 50 + swing);
     text(60 - (len(n) * 6 - 1) / 2, 54, n, INK_G); text(60 - (len(h) * 6 - 1) / 2, 100, h, INK_G | D75);
     for (int i = 0; i < 12; i++) { int in = (int)(notes_() >> i & 1u), q = in ? 29 : 10, c = i ? INK_G : INK_W; rect(6 + 9 * i, 95 - q, 8, q, in ? c : INK_G | D45); if (!in) rect(7 + 9 * i, 96 - q, 6, q - 2, INK_BG); }
 }

@@ -18,6 +18,7 @@ test: all
 	node tests/lfo.mjs
 	node tests/verb.mjs
 	node tests/scales.mjs
+	node tests/swing.mjs
 	node tests/menu.mjs
 	node tests/look.mjs
 	node tests/manual.mjs
