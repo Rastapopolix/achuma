@@ -99,7 +99,7 @@ int main(void)
     ok("6,000 things done at random: the sound stays inside its limits", !bad && peak > .05f && peak < 1.f);
     app_quiet(); audio(60000); peak = 0; audio(300); ok("an update begins: it stops, and the echoes die, however long", !ac_run && peak < .02f);
 #ifdef TIMES
-    { extern int clock_gettime(int, long *); long a_[2], b_[2]; double t; int p, k; static const char *P[] = {"HOME", "PLNT", "TONE", "ENV", "ECHO", "SCAL", "OPEN", "CROS", "TRAY", "KEPT", "MIX", "LAND", "MIDI"};
+    { extern int clock_gettime(int, long *); long a_[2], b_[2]; double t; int p, k; static const char *P[] = {"HOME", "PLNT", "TONE", "ENV", "ECHO", "SCALE", "OPEN", "CROS", "TRAY", "KEPT", "MIX", "LAND", "MIDI"};
       for (p = 0; p < 12; p++) { ac_page_to(p); clock_gettime(1, a_); for (k = 0; k < 300; k++) ac_draw(.03f); clock_gettime(1, b_); t = ((b_[0] - a_[0]) * 1e9 + (b_[1] - a_[1])) / 300e3; printf("     .. %s %.0f us\n", P[p], t); }
       ac_go(1); for (p = 0; p < 4; p++) { ac_S.on[p] = 1; ac_S.slot[p] = 3; } ac_sound(); audio(3000); clock_gettime(1, a_); audio(20000); clock_gettime(1, b_); t = ((b_[0] - a_[0]) * 1e9 + (b_[1] - a_[1])); printf("     .. sound: %.2f %% of real time\n", t / 20e9 * 100); }
 #endif
