@@ -3,7 +3,7 @@ import fs from 'fs';import assert from 'assert';
 const wasm=fs.readFileSync(new URL('../build/achuma.wasm',import.meta.url));let e;const boot=async()=>{({instance:{exports:e}}=await WebAssembly.instantiate(wasm));e.boot(44100,7);for(let k=0;k<80;k++)e.draw(.05)};
 const M=()=>new Uint8Array(e.memory.buffer),press=b=>{e.btn(b,1);e.btn(b,0);e.draw(.05)},turn=(k,n)=>{for(let i=0;i<Math.abs(n);i++)e.enc(k,Math.sign(n))},wait=s=>{for(let k=0;k<s*20;k++)e.draw(.05)};
 const words=()=>{e.draw(.01);const p=e.lint_text(),m=M();let c='';for(let i=0;i<500;i++)c+=m[p+i]?String.fromCharCode(m[p+i]):'|';assert.equal(e.lint(),0);return c.split('|')},O=process.argv[2];let n=0;
-const ratio=i=>[M()[e.plant(i)+48],M()[e.plant(i)+58+48]],go=p=>{const G=[6,4,4,2,3,1,8,9,9,9,9,5,5,5,0,0];for(let k=0;e.page_now()!==p;k++){assert(k<5);press(G[p])}};
+const ratio=i=>[M()[e.plant(i)+48],M()[e.plant(i)+58+48]],go=p=>{const G=[6,4,4,2,3,1,8,9,9,9,9,5,5,5,5,0,0];for(let k=0;e.page_now()!==p;k++){assert(k<5);press(G[p])}};
 await boot();assert(ratio(0)[0]<7&&ratio(3)[0]<7);assert.deepEqual(ratio(1),[7,7],'scopulicola: the flute, in both copies');assert.deepEqual(ratio(2),[8,8],'bridgesii: the string');
 const got={};for(let s=1;s<=600;s++){for(const[a,b]of[[1,2],[2,1],[0,1],[1,1],[2,2]]){e.cross(a,b,100,s*31,20);const r=ratio(100),k=a+'x'+b;assert([ratio(a),ratio(b)].every((p,i)=>p.includes(r[i])),'a copy from each parent, whole');(got[k]??={})[r]=1}}assert.deepEqual(Object.keys(got['1x1']),['7,7']);
 // what PLANT says of each species, and with OCT

@@ -74,6 +74,10 @@
      [
       "SCALE, on USER",
       "Each puts its note in your scale or takes it out"
+     ],
+     [
+      "SCENES",
+      "The first eight white keys: that scene comes in, on the bar"
      ]
     ]
    },
@@ -110,6 +114,10 @@
      [
       "Tapped",
       "Keeps it all but the tray; playing, on stop"
+     ],
+     [
+      "+ a white key",
+      "On SCENES: keeps a scene there, and saves"
      ],
      [
       "+ OCT-",
@@ -231,7 +239,8 @@
    [
     "MIX",
     "LANDSCAPE",
-    "OUT"
+    "OUT",
+    "SCENES"
    ]
   ]
  ]

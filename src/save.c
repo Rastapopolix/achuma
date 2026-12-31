@@ -1,4 +1,4 @@
-/* The garden, kept: a tap of SAVE. Part of achuma.c's unit. The kept plants, the four players and every knob, as one image of SAVE_N bytes; the
+/* The garden, kept: a tap of SAVE. Part of achuma.c's unit. The kept plants, the four players, the scenes and every knob, as one image of SAVE_N bytes; the
  * tray, the undo steps and the page are not in it. The host (app/app.c: a flash sector; the browser: its own storage) reads the image in
  * before save_open, and writes it out when save_due says so: only while stopped, as the FM-1's sound stops for it.
  *   0 "ACH1"   4 the CRC-32 of all of it, this field as 0   8 a count of saves   12 parts: a tag, 0, a length (u16), then that many bytes; tag 0 ends it
@@ -9,10 +9,11 @@
  *   6 CROW    its clock's output, IN 1, IN 2, glide, the note at 0 V; the channel that sets the key      7 FM-1  knob accel, lights, screen off, idle
  *   8 LFO     a player's rate, depth, shape, destination      9 REVERB  a player's send; then size, tone, level     10 TUNES a species and its tune's seed (u32), for those that play; none (an older garden): the tunes they were written with
  *  11 REST    the beats a player waits after its phrase     12 PORTS  which device is at each of the four (pt_.id), then each player's, 0 all of them     13 FADERS  whose CCs, then the links (faders.c)
+ *  14 SCENES  WHEN, how long each of the eight is, then their bits (scene.c). They share what the kept plants leave: 24 of those leave 247 bytes, about 27 a scene
  * FIXED: a part only grows at its end, and an unknown tag is skipped, so an older build reads what it knows. */
 enum { SAVE_N = 3840, KEPT_N = 3 + sizeof(plant_t), WILD_N = 1 + sizeof(plant_t) };                      /* (a sector but its last 256 bytes: the update loader reads those) */
 enum { SV_NONE, SV_OURS, SV_OTHER, SV_TORN };                            /* the host's place: none, empty or ours, another firmware's, ours but damaged */
-typedef char save_fits[12 + 5 * 4 + 1 + PLAYERS * TRIMS + 15 + 25 + KEEP * KEPT_N + PLAYERS * WILD_N + 4 + 2 * PLAYERS + 2 + 4 + 6 + 4 + 4 + 4 + PLAYERS * LFOS + 4 + PLAYERS + 3 + 4 + FOUND * 5 + 4 + PLAYERS + 4 + HOST_PORTS + PLAYERS + 4 + FD_KEPT <= SAVE_N ? 1 : -1];
+typedef char save_fits[12 + 5 * 4 + 1 + PLAYERS * TRIMS + 15 + 25 + KEEP * KEPT_N + PLAYERS * WILD_N + 4 + 2 * PLAYERS + 2 + 4 + 6 + 4 + 4 + 4 + PLAYERS * LFOS + 4 + PLAYERS + 3 + 4 + FOUND * 5 + 4 + PLAYERS + 4 + HOST_PORTS + PLAYERS + 4 + FD_KEPT + 4 + 1 + SCENES + 200 <= SAVE_N ? 1 : -1];      /* (200: what the scenes have at the least) */
 static AC_POOL u8 sv_im[SAVE_N]; static int sv_host, sv_due, sv_n; static float sv_ask, sv_quiet, save_t;
 static u32 crc_(const u8 *p, int n) { u32 c = 0xFFFFFFFFu; for (int i = 0; i < n; i++) { c ^= i >= 4 && i < 8 ? 0u : p[i]; for (int k = 0; k < 8; k++) c = c >> 1 ^ (c & 1u ? 0xEDB88320u : 0u); } return ~c; }
 static u32 r32_(const u8 *p) { return (u32)p[0] | (u32)p[1] << 8 | (u32)p[2] << 16 | (u32)p[3] << 24; }
@@ -40,6 +41,7 @@ static void garden_out(void)
     a = part_(11); for (int p = 0; p < PLAYERS; p++) w_(q->gap[p]); end_(a);
     a = part_(12); for (int i = 0; i < HOST_PORTS; i++) w_(pt_.id[i]); for (int p = 0; p < PLAYERS; p++) w_(q->dev[p]); end_(a);
     a = part_(13); fd_out(sv_im + sv_n); sv_n += FD_KEPT; end_(a);
+    if (sc_at(SCENES) || q->when) { a = part_(14); w_(q->when); for (int i = 0; i < SCENES; i++) w_(S.scl[i]); for (int i = 0; i < sc_at(SCENES); i++) w_(S.sc[i]); end_(a); }
     w32_(sv_im + 4, crc_(sv_im, SAVE_N));
 }
 static int garden_is(void)                                               /* what the image is: an SV_ */
@@ -73,9 +75,11 @@ static void garden_in(void)                                              /* over
         if (tag == 10) for (; n >= 5; n -= 5, d += 5) if (d[0] < FOUND) tunes[d[0]] = r32_(d + 1);
         if (tag == 12 && n >= HOST_PORTS + PLAYERS) { for (int i = 0; i < HOST_PORTS; i++) pt_.id[i] = d[i]; for (int p = 0; p < PLAYERS; p++) q->dev[p] = (u8)lim(d[HOST_PORTS + p], 0, HOST_PORTS); }
         if (tag == 13) fd_in(d, n);
+        if (tag == 14 && n >= 1 + SCENES) { int all = 0, ok = 1; q->when = d[0] & 3; for (int i = 0; i < SCENES; i++) { all += d[1 + i]; ok &= d[1 + i] <= SC_MOST; } if (ok && n >= 1 + SCENES + all) { memcpy(S.scl, d + 1, SCENES); memcpy(S.sc, d + 1 + SCENES, (unsigned)all); } }
         if (tag == 11 && n >= PLAYERS) for (int p = 0; p < PLAYERS; p++) q->gap[p] = (u8)lim(d[p], 0, 8);
         if (tag == 5 && n >= 2 * PLAYERS + 2) { for (int p = 0; p < PLAYERS; p++) { q->out[p] = (u8)lim(d[2 * p], 0, OUTS - 1); q->chan[p] = (u8)lim(d[2 * p + 1], 0, CH_TOP[q->out[p]]); } q->clk = d[2 * PLAYERS] & 1; q->kin = d[2 * PLAYERS + 1] & 1; }
     }
+    if (!fits_(S.count, sc_at(SCENES))) { memset(S.scl, 0, SCENES); memset(S.sc, 0, sizeof S.sc); }
     for (int p = 0; p < PLAYERS; p++) { if (!exists(S.slot[p]) && S.slot[p] != WILD0 + p) S.slot[p] = 0; if (!exists(S.home[p])) S.home[p] = 0; }
     S.on[0] = 1; if (!exists(S.mum)) { S.mum = 2; S.held = 0; } if (!exists(S.dad)) S.dad = 1;
     for (int i = 0; i < FOUND; i++) if (plays_(i)) { tune_[i] = tunes[i]; found(i, i, tune_[i]); }
@@ -98,4 +102,9 @@ static void save_tap(void)                                               /* what
     if (sv_host == SV_NONE) { told("CAN'T SAVE HERE"); return; }
     if (sv_host == SV_OTHER && sv_ask <= 0.f) { sv_ask = 15.f; return; }
     sv_ask = 0.f; garden_out(); sv_due = 1; sv_quiet = run ? 0.f : 2.f; told(run ? "SAVES ON STOP" : "SAVING");
+}
+static void save_quiet(void)                                             /* a scene kept or cleared is saved as by a tap, but says so itself */
+{
+    if (sv_host == SV_NONE) return;
+    save_tap();
 }

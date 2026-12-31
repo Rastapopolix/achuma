@@ -273,11 +273,12 @@ static float lfo_gain(int p, float l) { return 1.f - ((float)lfo[p][L_DEPTH] * .
 static void send_note(int p, int nt, int vel, float secs); static void crow_step(void); static int by_crow(void); static void midi_block(int n); static void pulses_out(float gone); static volatile int ext_; static int sent_, due_; static u8 as_out[PLAYERS];      /* midi.c */
 EXPORT(tempo) void tempo(float bpm) { if (!ext_) spb = rate * 15.f / bpm; }          /* (a clock in has the tempo) */
 EXPORT(tune) void tune(int k, int s) { key = k; scale = lim(s, 0, SCALES - 1); }
-static void ready(int p, int slot, look_t *l)                    /* a plant as a player plays it, its knobs over what was bred */
+static void ready_(int slot, const u8 *tr, look_t *l)            /* a plant as a player plays it, its knobs over what was bred */
 {
     static const u8 G[TRIMS] = {0, S_INDEX, S_DECAY, S_ECHO, S_ATT, S_IDEC, S_FB, S_BODY, S_ACC}; express(&plants[slot], l);
-    for (int k = 1; k < TRIMS; k++) if (pl[p].trim[k]) { int d = (pl[p].trim[k] - 51) * 5 / 2; l->sound[G[k]] = (u8)lim(l->sound[G[k]] + d, 0, 255); l->alt[G[k]] = (u8)lim(l->alt[G[k]] + d, 0, 255); }     /* (kept as value + 1; 0: never set) */
+    for (int k = 1; k < TRIMS; k++) if (tr[k]) { int d = (tr[k] - 51) * 5 / 2; l->sound[G[k]] = (u8)lim(l->sound[G[k]] + d, 0, 255); l->alt[G[k]] = (u8)lim(l->alt[G[k]] + d, 0, 255); }     /* (kept as value + 1; 0: never set) */
 }
+static void ready(int p, int slot, look_t *l) { ready_(slot, pl[p].trim, l); }
 static void load(int p, int slot) { look_t l; ready(p, slot, &l); AC_LOCK(); pl[p].l = l; pl[p].slot = slot; pl[p].next = 0; AC_FREE(); }
 EXPORT(play) void play(int p, int slot, int on) { if (on) load(p, slot); pl[p].slot = slot; pl[p].on = on; }
 static void play_soon(int p, int slot) { if (run && pl[p].on) { look_t l; ready(p, slot, &l); AC_LOCK(); pl[p].n = l; pl[p].next = slot + 1; AC_FREE(); } else { load(p, slot); pl[p].on = 1; } }
@@ -369,10 +370,26 @@ static void play_(u32 step)
         if (l->crest) { note(g, d + 2, spine, p, .7f); note(g, d + 4, spine, p, .55f); }            /* the tip fans out: a cluster */
     }
 }
+/* the next scene (scene.c), as the sound takes it: ready before the bar, and all of it traded at once for what was playing. sc_st: 0 none, 1 it waits for its bar, 2 it
+ * has come in and the panel is yet to follow. when_: every 1, 2, 4 or 8 bars, counted from sc_from, where the last one came in */
+typedef struct { u8 trim[PLAYERS][TRIMS], slot[PLAYERS], num[PLAYERS], on[PLAYERS], gap[PLAYERS], room[PLAYERS], lfo[PLAYERS][LFOS]; signed char oct[PLAYERS]; int key, scale, swing; unsigned short user; look_t l[PLAYERS]; } scn_t;
+static scn_t sn_; static volatile int sc_st; static u8 when_; static u32 sc_from;
+static void sc_take(u32 at)
+{
+    for (int p = 0; p < PLAYERS; p++) {
+        u8 t; for (int k = 0; k < TRIMS; k++) { t = pl[p].trim[k]; pl[p].trim[k] = sn_.trim[p][k]; sn_.trim[p][k] = t; } for (int k = 0; k < LFOS; k++) { t = lfo[p][k]; lfo[p][k] = sn_.lfo[p][k]; sn_.lfo[p][k] = t; }
+        t = room[p]; room[p] = sn_.room[p]; sn_.room[p] = t; t = gap[p]; gap[p] = sn_.gap[p]; sn_.gap[p] = t; const int o = pl[p].oct; pl[p].oct = sn_.oct[p]; sn_.oct[p] = (signed char)o;
+        pl[p].l = sn_.l[p]; pl[p].slot = sn_.slot[p]; pl[p].on = sn_.on[p]; pl[p].next = 0;
+    }
+    int t = key; key = sn_.key; sn_.key = t; t = scale; scale = sn_.scale; sn_.scale = t; t = swing; swing = sn_.swing; sn_.swing = t; const unsigned short u = user; user = sn_.user; sn_.user = u;
+    sc_from = at; sc_st = 2;
+}
+static int sc_due(void) { if (step < sc_from) sc_from = 0; return sc_st == 1 && !((step - sc_from) & ((16u << when_) - 1u)); }
 static void tick(void)
 {
     const int late = (step & 1) && swing && !by_crow();
     lfo_p = step << 16; if (off_) { off_ = 0; play_(off_at); }
+    if (sc_due()) sc_take(step);
     if (late) { off_ = 1; off_at = step; off_in = spb * (float)swing * .02f; } else play_(step);
     step++; crow_step();
 }
