@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACHUMA cheat sheet</title>
+<meta name="description" content="ACHUMA on two printed pages: the buttons, the keys, what SAVE and the held buttons do, and every page's four knobs.">
+<link rel="icon" href="../img/icon.svg">
+<!-- Made by tools/cheatsheet.py from the firmware's tables and tools/cheatsheet.json: change those, then run it. -->
+<style>
+@font-face { font-family: "Tessera Mono"; font-display: block; src: url("../tessera-mono.woff") format("woff"); }
+:root { --bg: #ece4d0; --ink: #105422; --text: #1c1a14; --px: "Tessera Mono", ui-monospace, monospace; --body: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; color-scheme: light; }
+* { box-sizing: border-box; }
+html { background: #b9b2a0; }
+body { margin: 0; color: var(--text); font: 10px/1.35 var(--body); -webkit-font-smoothing: antialiased; }
+a, h1, h2, h3, th, .bar button { color: var(--ink); }
+.bar { max-width: 210mm; margin: 16px auto; display: flex; justify-content: space-between; gap: 16px; font: 14px/1 var(--px); }
+.bar a, .bar button { font: inherit; border: 0; background: none; text-decoration: none; padding: 2px 3px; cursor: pointer; }
+.bar a:hover, .bar button:hover { background: var(--ink); color: var(--bg); }
+.sheet { width: 210mm; min-height: 287mm; margin: 0 auto 16px; padding: 11mm 12mm; background: var(--bg); display: flex; flex-direction: column; gap: 4mm; }
+header { display: flex; justify-content: space-between; align-items: baseline; gap: 6mm; border-bottom: 2px solid var(--ink); padding-bottom: 2mm; }
+h1 { font: 26px/1 var(--px); margin: 0; letter-spacing: 1px; }
+header span { font: 11px/1.2 var(--px); text-align: right; }
+h2 { font: 13px/1 var(--px); margin: 0 0 1.5mm; letter-spacing: 1px; }
+h3 { font: 11px/1 var(--px); margin: 0 0 1mm; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 7mm; }
+.col { display: flex; flex-direction: column; gap: 4mm; min-width: 0; }
+.box { border-top: 2px dotted var(--ink); padding-top: 2mm; }
+table { border-collapse: collapse; width: 100%; }
+th { font: 10px/1.35 var(--px); font-weight: 400; text-align: left; vertical-align: top; width: 27mm; padding: 0.6mm 3mm 0.6mm 0; }
+td { padding: 0.6mm 0; vertical-align: top; }
+tr + tr th, tr + tr td { border-top: 1px dotted rgba(28, 26, 20, 0.35); }
+p { margin: 0 0 1.5mm; }
+.btn { border-top: 2px dotted var(--ink); padding-top: 1.8mm; display: grid; grid-template-columns: 14mm 1fr; gap: 2mm; }
+.pgs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3mm 2.5mm; }
+.pg ol { margin: 0; padding: 0 0 0 3.6mm; font-size: 9px; }
+.pg p { font-size: 9px; margin: 0; }
+.says { columns: 2; column-gap: 7mm; }
+.says .pg { break-inside: avoid; border-top: 2px dotted var(--ink); padding: 1.8mm 0 3mm; }
+.says h3 { font-size: 13px; margin-bottom: 1.2mm; }
+.says h3 i { font-style: normal; color: var(--text); margin-right: 2mm; }
+.says b { font: 10px/1.2 var(--px); color: var(--ink); }
+.says .pg li { font-size: 9px; line-height: 1.3; margin-bottom: 0.4mm; }
+.btn > h2 { font-size: 11px; }
+.pg li::marker { font: 9px var(--px); }
+.foot { margin-top: auto; font-size: 9px; display: flex; justify-content: space-between; }
+@page { size: A4; margin: 0; }
+@media print {
+  html, .sheet { background: #fff; }
+  .bar { display: none; }
+  .sheet { margin: 0; break-after: page; height: 279mm; min-height: 0; padding: 9mm 12mm; }
+  .sheet:last-child { break-after: auto; }
+}
+@media screen and (max-width: 840px) {
+  .sheet { width: auto; min-height: 0; margin: 0 8px 16px; padding: 16px; }
+  body { font-size: 13px; }
+  th, .pg ol, .pg p { font-size: 12px; }
+  .cols { grid-template-columns: 1fr; }
+  .pgs { grid-template-columns: repeat(2, 1fr); }
+  .says { columns: 1; }
+  .says .pg li { font-size: 11px; }
+  .bar { margin: 16px 8px; }
+}
+</style>
+</head>
+<body>
+<nav class="bar" aria-label="Pages"><a href="../">ACHUMA</a><span><button type="button" onclick="print()">PRINT</button> <a href="../manual/">MANUAL</a></span></nav>
+<div class="sheet">
+<header><h1>ACHUMA</h1><span>PHRASES, BRED · CHEAT SHEET</span></header>
+<div class="cols">
+<div class="col"><div class="box"><h2>BREED A PHRASE</h2>
+<table>
+<tr><th>PLAY</th><td>One plant plays. PRESETS: the other three species</td></tr>
+<tr><th>SEQ</th><td>CROSS: KNOB 1 the mother, KNOB 2 the father</td></tr>
+<tr><th>OCT+</th><td>Sows eight seedlings</td></tr>
+<tr><th>Keys 1-8</th><td>The first eight white keys: hear each</td></tr>
+<tr><th>OCT+</th><td>Keeps the one you hear. REC composts it</td></tr>
+<tr><th>HOME</th><td>ALGORITHM to P2, PRESETS right: a second plant joins</td></tr>
+</table></div>
+<div class="box"><h2>KNOBS ON THE LEFT</h2>
+<table>
+<tr><th>SELECT</th><td>This button&#x27;s pages. On HOME, the tempo</td></tr>
+<tr><th>ALGORITHM</th><td>The player, P1 to P4</td></tr>
+<tr><th>PRESETS</th><td>The player&#x27;s plant. On CROSS the mother, on TRAY the seedling, on KEPT the kept one. Left of the first plant, P2 to P4 are off</td></tr>
+</table></div>
+<div class="box"><h2>THE KEYS</h2>
+<table>
+<tr><th>Most pages</th><td>The key all four play in</td></tr>
+<tr><th>CROSS</th><td>White: hold one or two of the mother&#x27;s beats; every seedling then plays them</td></tr>
+<tr><th>TRAY, KEPT</th><td>The first eight white keys: the eight you see</td></tr>
+<tr><th>SCALE, on USER</th><td>Each puts its note in your scale or takes it out</td></tr>
+</table></div>
+<div class="box"><h2>READING A PLANT</h2>
+<table>
+<tr><th>A rib</th><td>One beat, from the rim in</td></tr>
+<tr><th>Marks on it</th><td>Four sixteenths; a bare one is a rest</td></tr>
+<tr><th>More spines</th><td>Louder</td></tr>
+<tr><th>Longer spines</th><td>Brighter</td></tr>
+<tr><th>A bigger plant</th><td>Lower</td></tr>
+</table></div></div>
+<div class="col"><div class="box"><h2>SAVE</h2>
+<table>
+<tr><th>Tapped</th><td>Keeps it all but the tray; playing, on stop</td></tr>
+<tr><th>+ OCT-</th><td>Undo, twelve steps</td></tr>
+<tr><th>+ FX</th><td>Redo</td></tr>
+<tr><th>+ REC</th><td>Tap the tempo</td></tr>
+<tr><th>+ GLO</th><td>Night or day</td></tr>
+<tr><th>+ OCT+</th><td>The next colours</td></tr>
+<tr><th>+ a fader</th><td>Learns it, for the knob you turned last</td></tr>
+</table></div>
+<div class="box"><h2>BUTTONS</h2>
+<table>
+<tr><th>Page button</th><td>Its pages; pressed again, the next</td></tr>
+<tr><th>OCT+ tapped</th><td>Goes in: sows on CROSS, keeps on TRAY and OPEN, plays on KEPT. On HOME, an octave up</td></tr>
+<tr><th>OCT-</th><td>Back. On HOME, an octave down</td></tr>
+<tr><th>REC</th><td>Composts the plant chosen on TRAY or KEPT. On OPEN: the player goes back to what it had</td></tr>
+<tr><th>OCT+ held</th><td>Help: what the page is. Then turn a knob, or press a button or key, for what that does. Nothing changes until you let go</td></tr>
+</table></div>
+<div class="box"><h2>BY THEMSELVES</h2>
+<p>OPEN (ARP): every 4, 8 or 16 bars one player goes over to a seedling of its plant and another&#x27;s. It needs two players on. OCT+ keeps one you like.</p>
+</div>
+<div class="box"><h2>SETTINGS</h2>
+<p>Hold HOME. KNOB 1 picks a row, KNOB 2 changes it, OCT+ is the next value or goes in, OCT- goes back: COLOR · DAY OR NIGHT · KNOB ACCEL · LIGHTS · SCREEN OFF · IDLE · BATTERY · MIDI + CROW · FADERS · MONITOR · ABOUT · USB HOST · MIDI CLOCK OUT · MIDI SETS KEY · KEY CHANNEL · CROW CLOCK · CROW GLIDE · CROW 0 VOLTS · CROW IN 1 · CROW IN 2. Tap SAVE to keep them.</p>
+</div></div>
+</div>
+<div class="foot"><span>rastapopolix.github.io/achuma/</span><span>GPL-3.0 · built on Tessera · 1/2</span></div>
+</div>
+<div class="sheet">
+<header><h1>THE PAGES</h1><span>KNOB 1 · 2 · 3 · 4</span></header>
+<div class="says"><div class="pg"><h3><i>HOME</i> HOME</h3><ol><li value=1><b>LEVEL</b> HOW LOUD THIS PLAYER IS. 50 IS AS THE PLANT GREW.</li><li value=2><b>TONE</b> HOW BRIGHT THIS PLAYER IS. DOWN IS DULL AND ROUND, UP IS HARD.</li><li value=3><b>DECAY</b> HOW LONG ITS NOTES RING.</li><li value=4><b>ECHO SEND</b> HOW MUCH OF THIS PLAYER GOES INTO THE ECHO. THE ECHO ITSELF IS ON FX.</li></ol></div>
+<div class="pg"><h3><i>EDIT</i> PLANT</h3><p>As HOME</p></div><div class="pg"><h3><i>EDIT</i> TONE</h3><ol><li value=1><b>TONE</b> HOW BRIGHT THIS PLAYER IS. DOWN IS DULL AND ROUND, UP IS HARD.</li><li value=2><b>EDGE</b> UP ADDS A BUZZ, THEN GRIT. ON A FLUTE IT IS BREATH.</li><li value=3><b>BODY</b> A SECOND, PLAINER VOICE UNDER THE FIRST. UP IS FULLER.</li><li value=4><b>ACCENT</b> HOW MUCH BRIGHTER THE LOUD NOTES ARE THAN THE QUIET ONES.</li></ol></div>
+<div class="pg"><h3><i>ENV</i> ENV</h3><ol><li value=1><b>ATTACK</b> HOW SLOWLY A NOTE COMES IN.</li><li value=2><b>DECAY</b> HOW LONG ITS NOTES RING.</li><li value=3><b>FADE</b> HOW LONG A NOTE STAYS BRIGHT BEFORE IT DULLS.</li><li value=4><b>REST</b> BEATS THIS PLAYER WAITS EACH TIME ITS PHRASE ENDS. OFF IS NONE. A SEEDLING ON TRAY NEVER WAITS.</li></ol></div>
+<div class="pg"><h3><i>LFO</i> LFO</h3><ol><li value=1><b>RATE</b> HOW LONG ONE TURN TAKES, FROM A SIXTEENTH TO 16 BARS. B IS BARS.</li><li value=2><b>DEPTH</b> HOW FAR IT GOES. 0 IS OFF.</li><li value=3><b>WAVE</b> SINE, TRIANGLE, RAMP, SQUARE, OR RANDOM: A NEW VALUE EACH TURN.</li><li value=4><b>DESTINATION</b> WHAT IT MOVES: TONE, EDGE, DECAY, LEVEL, ECHO SEND, PAN OR PITCH. ONLY LEVEL AND DECAY REACH MIDI, CROW, JF AND W/.</li></ol></div>
+<div class="pg"><h3><i>SEL</i> SCALE</h3><ol><li value=1><b>KEY</b> THE NOTE THE SCALE STARTS FROM.</li><li value=2><b>FAMILY</b> WHICH SCALES THE NEXT KNOB GOES THROUGH: ALL, WESTERN, JAPANESE, OR USER, YOUR OWN.</li><li value=3><b>SCALE</b> THE NOTES THE PLANTS MAY USE. A PLANT KEEPS ITS SHAPE IN ANY OF THEM.</li><li value=4><b>SWING</b> 50 IS EVEN. UP, EVERY OTHER SIXTEENTH COMES LATER, TO 75. THE CLOCKS OUT STAY EVEN. NOT WHILE CROW IS THE CLOCK.</li></ol></div>
+<div class="pg"><h3><i>SEQ</i> CROSS</h3><ol><li value=1><b>MOTHER</b> THE FIRST PARENT. ONLY SHE PASSES ON VARIEGATION, AND THE BEATS YOU HOLD ARE HERS.</li><li value=2><b>FATHER</b> THE SECOND PARENT. THE SAME SPECIES TWICE SHOWS THAT SPECIES&#x27; OWN RANGE.</li><li value=3><b>MUTATION</b> HOW OFTEN A SEEDLING&#x27;S NOTES DIFFER FROM ITS PARENTS&#x27;. 0: IT ONLY MIXES THEM. ALSO USED BY OPEN POLLINATION.</li><li value=4><b>SOW</b> TURN RIGHT, OR TAP OCT+, FOR EIGHT NEW SEEDLINGS.</li></ol></div><div class="pg"><h3><i>SEQ</i> TRAY</h3><ol><li value=1><b>SEEDLING</b> WHICH ONE YOU HEAR. IT COMES IN ON THE NEXT BEAT.</li><li value=2><b>GROW</b> BACK TO ITS MOTHER AND ON AGAIN, A BEAT AT A TIME, TO HEAR WHAT THE CROSS DID. ANOTHER SEEDLING STARTS WHOLE.</li></ol></div><div class="pg"><h3><i>SEQ</i> KEPT</h3><ol><li value=1><b>PLANT</b> WHICH KEPT PLANT YOU HEAR. IT COMES IN ON THE NEXT BEAT.</li></ol></div>
+<div class="pg"><h3><i>ARP</i> OPEN</h3><ol><li value=1><b>BARS</b> HOW OFTEN A PLAYER CHANGES: OFF, OR EVERY 4, 8 OR 16 BARS. IT NEEDS TWO PLAYERS ON.</li><li value=2><b>MUTATION</b> HOW OFTEN A SEEDLING&#x27;S NOTES DIFFER FROM ITS PARENTS&#x27;. 0: IT ONLY MIXES THEM. ALSO USED BY OPEN POLLINATION.</li></ol></div>
+<div class="pg"><h3><i>FX</i> ECHO</h3><ol><li value=1><b>ECHO SEND</b> HOW MUCH OF THIS PLAYER GOES INTO THE ECHO. THE ECHO ITSELF IS ON FX.</li><li value=2><b>ECHO LEVEL</b> HOW LOUD THE ECHO IS, FOR ALL FOUR.</li><li value=3><b>FEEDBACK</b> HOW MUCH OF EACH ECHO GOES ROUND AGAIN: HOW LONG THEY LAST.</li><li value=4><b>ECHO TIME</b> THE GAP BETWEEN ECHOES, IN TIME WITH THE TEMPO. HALVED IF IT IS TOO LONG FOR THE MEMORY.</li></ol></div><div class="pg"><h3><i>FX</i> REVERB</h3><ol><li value=1><b>REVERB SEND</b> HOW MUCH OF THIS PLAYER GOES INTO THE REVERB. 0 IS NONE.</li><li value=2><b>SIZE</b> HOW BIG THE ROOM IS, AND HOW LONG IT RINGS.</li><li value=3><b>TONE</b> HOW BRIGHT THE REVERB IS. DOWN IS DARK.</li><li value=4><b>REVERB LEVEL</b> HOW LOUD THE REVERB IS, FOR ALL FOUR.</li></ol></div>
+<div class="pg"><h3><i>GLO</i> MIX</h3><ol><li value=1><b>P1 LEVEL</b> HOW LOUD PLAYER 1 IS.</li><li value=2><b>P2 LEVEL</b> HOW LOUD PLAYER 2 IS.</li><li value=3><b>P3 LEVEL</b> HOW LOUD PLAYER 3 IS.</li><li value=4><b>P4 LEVEL</b> HOW LOUD PLAYER 4 IS.</li></ol></div><div class="pg"><h3><i>GLO</i> LANDSCAPE</h3><ol><li value=1><b>TEMPO</b> BEATS A MINUTE, 40 TO 200. SELECT SETS IT ON HOME TOO.</li><li value=2><b>KEY</b> THE NOTE THE SCALE STARTS FROM.</li><li value=3><b>SCALE</b> THE NOTES THE PLANTS MAY USE.</li><li value=4><b>ECHO LEVEL</b> HOW LOUD THE ECHO IS, FOR ALL FOUR.</li></ol></div><div class="pg"><h3><i>GLO</i> OUT</h3><ol><li value=1><b>OUT</b> THE FM-1, MIDI, BOTH, ONE DEVICE BY ITS NAME (+FM1: THAT TOO), CROW, JF OR W/. DECAY SETS A NOTE&#x27;S LENGTH, LEVEL HOW LOUD.</li><li value=2><b>WHERE THERE</b> THE MIDI CHANNEL. CROW: PITCH AND GATE ON TWO OUTPUTS, E AN ENVELOPE, OR A TRIGGER. JF, W/: THE VOICE.</li></ol></div></div>
+<div class="foot"><span>OCT+ held, then turn a knob: its card on the FM-1. </span><span>2/2</span></div>
+</div>
+</body>
+</html>
