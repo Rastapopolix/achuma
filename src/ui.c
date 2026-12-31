@@ -504,7 +504,7 @@ static void frame(const char *l)                                         /* the 
     }
     for (int i = 0; i < 3; i++) { if (first) rect(i, 115 - i, 1, 1 + 2 * i, INK_G | D75); if (last < n) rect(119 - i, 115 - i, 1, 1 + 2 * i, INK_G | D75); }          /* more that way */
 }
-static int beat_of(int p) { return run && step ? phrase_at(p, step - 1) : -1; }
+static int beat_of(int p) { return run && step && pl[p].on ? phrase_at(p, step - 1) : -1; }
 static const char *name_(int s) { static char h[12]; if (s < FOUND) return LONG_[s]; if (s >= WILD0) return "SEEDLING"; tn_ = 0; ts_("NO. "); tv_(S.num[s - KEPT0]); for (int i = 0; i <= tn_; i++) h[i] = tb[i]; return h; }
 static void player(int p, int cy, float R)                               /* one of the four, in its own column */
 {

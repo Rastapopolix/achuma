@@ -29,4 +29,6 @@ turn(5,2);const made=steps(DRAFT).raw;press(13);assert(words().includes('KEPT, N
 e.save_open(1);press(7);wait(3);const im=M().slice(e.save_buf(),e.save_buf()+3840);await boot();M().set(im,e.save_buf());assert.equal(e.save_open(1),1);assert.equal(steps(4).raw,made);page(9,9);wait(2);assert(words().includes('YOUR OWN'));
 let mine=0,all=0;for(let s=1;s<=4000;s++){const f=s%4,a=s&4?[4,f]:[f,4],w=s&4?0:1;e.cross(a[0],a[1],20,s*7919,0);const k=e.see(20),m=M().slice(k,k+12);for(let r=0;r<Math.min(m[0],6);r++){all++;mine+=m[3+r]===w}}const pc=100*mine/all;assert(pc>40&&pc<62,'a child of a species plays '+pc.toFixed(0)+'% of your beats');
 e.cross(4,4,20,99,0);assert.deepEqual(steps(20).a.map(v=>v&63),steps(4).a,'with itself it breeds true');
+// a player that has never had a plant, on an empty OWN while the others play
+await boot();press(10);turn(1,1);page(OWN,9);turn(0,9);for(let k=0;k<40;k++){run(.02);e.draw(.02)}assert(words().includes('PLAY THE KEYS.'));e.key_(9,1);run(1);e.draw(.02);assert(!words().includes('PLAY THE KEYS.'));press(6);run(1);e.draw(.02);
 console.log(`own: ${tried} keys on the note they show, typed and played in time, kept, saved; a child of a species plays ${pc.toFixed(0)}% of your beats`);
