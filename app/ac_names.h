@@ -1142,6 +1142,9 @@
 #pragma push_macro("curve_")
 #undef curve_
 #define curve_ ac_curve_
+#pragma push_macro("cut_")
+#undef cut_
+#define cut_ ac_cut_
 #pragma push_macro("cv_")
 #undef cv_
 #define cv_ ac_cv_
@@ -2177,6 +2180,9 @@
 #pragma push_macro("sn")
 #undef sn
 #define sn ac_sn
+#pragma push_macro("song_at")
+#undef song_at
+#define song_at ac_song_at
 #pragma push_macro("sound")
 #undef sound
 #define sound ac_sound

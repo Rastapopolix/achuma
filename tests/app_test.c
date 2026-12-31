@@ -92,6 +92,16 @@ int main(void)
       for (p = 0; p < 12; p++) { ac_page_to(p); clock_gettime(1, a_); for (k = 0; k < 300; k++) ac_draw(.03f); clock_gettime(1, b_); t = ((b_[0] - a_[0]) * 1e9 + (b_[1] - a_[1])) / 300e3; printf("     .. %s %.0f us\n", P[p], t); }
       ac_go(1); for (p = 0; p < 4; p++) { ac_S.on[p] = 1; ac_S.slot[p] = 3; } ac_sound(); audio(3000); clock_gettime(1, a_); audio(20000); clock_gettime(1, b_); t = ((b_[0] - a_[0]) * 1e9 + (b_[1] - a_[1])); printf("     .. sound: %.2f %% of real time\n", t / 20e9 * 100); }
 #endif
+    #define STEP_ ((int)ac_step)
+    {   /* one clock at a time, and in step after a Stop inside a 16th (the audit of 2026-12-31) */
+        #define RT_(st, from) midi_enqueue(0xFu | (unsigned)(st) << 8, from)
+        #define PULSES_(n, both) do { int z_; for (z_ = 0; z_ < (n); z_++) { RT_(0xF8, 2u); audio(10); if (both) RT_(0xF8, 1u); audio(10); if (STEP_ != was_) { was_ = STEP_; got_++; } } } while (0)
+        int was_, got_ = 0, cut; audio(1000); RT_(0xFA, 2u); was_ = STEP_; PULSES_(48, 0); got_ = 0; PULSES_(96, 0); ok("a clock by TRS: 16 steps in 96 pulses", got_ == 16);
+        got_ = 0; PULSES_(96, 1); ok("  one by USB as well: still 16", got_ == 16); RT_(0xFA, 1u); RT_(0xFC, 1u); audio(5); got_ = 0; PULSES_(96, 0); ok("  its Start and Stop change nothing meanwhile", got_ == 16);
+        for (cut = 1; cut < 6; cut++) { int k, at = -1; RT_(0xFA, 2u); audio(5); PULSES_(48 + cut, 0); RT_(0xFC, 2u); audio(10); was_ = STEP_; RT_(0xFB, 2u); for (k = 0; k < 12 && at < 0; k++) { got_ = 0; PULSES_(1, 0); if (got_) at = k; } if (at != 6 - cut) { printf("     cut at %d: the next step on pulse %d\n", cut, at); break; } } ok("  Continue after a Stop inside a 16th: in step", cut == 6);
+        midi_enqueue(0x3u | 0xF2u << 8 | 37u << 16, 2u); audio(5); ok("  Song Position: 37 sixteenths in", ac_step == 37); RT_(0xFB, 2u); audio(5); was_ = STEP_; got_ = 0; PULSES_(96, 0); ok("  and Continue goes on from there", got_ == 16 && ac_step == 37 + 16);
+        RT_(0xFC, 2u); audio(2000);
+    }
     app_uboot_screen("UPDATE", 0); ok("nothing written to flash", writes == 0);
     printf("     .. undo: %u B, echo and reverb: %u B\n", (unsigned)sizeof ac_U, (unsigned)(ac_WET * sizeof(short))); printf(bad ? "FAILED\n" : "all passed\n"); return bad;
 }
