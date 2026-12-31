@@ -4,7 +4,7 @@
  *     HOME  the four players: SELECT the tempo, OCT- OCT+ the octave
  *     EDIT  PLNT TONE, the player's sound     ENV  ENV     LFO  LFO     FX  ECHO VERB     SEL  SCAL     ARP  OPEN: open pollination
  *     SEQ   CROS TRAY KEPT, breeding          GLO  MIX LAND OUT
- *   OCT+ tapped goes in: sows, keeps, plays. Held, it is help (help.c). OCT- goes back. REC composts. SAVE tapped keeps the garden (save.c). SAVE + OCT-: undo. SAVE + GLO: day, night. SAVE + OCT+: the colours.
+ *   OCT+ tapped goes in: sows, keeps, plays. Held, it is help (help.c). OCT- goes back. REC composts. SAVE tapped keeps the garden (save.c). SAVE + OCT-: undo; SAVE + FX: redo. SAVE + REC: tap the tempo. SAVE + GLO: day, night. SAVE + OCT+: the colours.
  *   HOME goes home when it is let go. Held, it is the settings (menu.c): Tessera's list.
  * Buttons by their bit: 0 FX, 1 SEL, 2 ENV, 3 LFO, 4 EDIT, 5 GLO, 6 HOME, 7 SAVE, 8 ARP, 9 SEQ, 10 PLAY, 11 REC, 12 OCT-, 13 OCT+.
  * On the plant's own knobs 50 is as it grew, and nothing there is inherited. */
@@ -17,7 +17,7 @@ enum { T_NONE, T_NEW, T_KEPT, T_GONE };
 /* what the knobs set: gathered from the engine before a step is kept, and put back by undo */
 typedef struct { u8 trim[PLAYERS][TRIMS]; signed char oct[PLAYERS]; u8 bpm, mut, echo, fdbk, late, key, scale, open, out[PLAYERS], chan[PLAYERS], clk, kin, fam, user[2], lfo[PLAYERS][LFOS], room[PLAYERS], rv[3], gap[PLAYERS], dev[PLAYERS]; } set_t;
 typedef struct { set_t set; plant_t kept[KEEP], tray[8], mom, wild[PLAYERS]; unsigned short held; u8 wgen[PLAYERS], home[PLAYERS], self, num[KEEP], gen[KEEP], ts[8], tm, tf, tgen, mum, dad, cur, count, nextn, tslot[8], slot[PLAYERS], on[PLAYERS]; } bed_t;
-static bed_t S; static AC_POOL bed_t U[UNDOS]; static int un, page_, who, bpm = 96, mut = 20, echo = 80, hot = -1, save_, day_, grow_ = WHOLE, open_, turn_, mark_, kc_, fdbk = 55, late_i = 2, rv[3]; static u8 last_[14]; static int octu_, help_, kept_steps, un_key; static float octu_t, un_t; static float hot_t, now_t, boot_t, say_t; static u32 stir_ = 1; static const char *say_ = "";
+static bed_t S; static AC_POOL bed_t U[UNDOS]; static int un, rd, page_, who, bpm = 96, mut = 20, echo = 80, hot = -1, save_, day_, grow_ = WHOLE, open_, turn_, mark_, kc_, fdbk = 55, late_i = 2, rv[3]; static u8 last_[14]; static int octu_, help_, kept_steps, un_key; static float octu_t, un_t; static float hot_t, now_t, boot_t, say_t; static u32 stir_ = 1; static const char *say_ = "";
 static const u8 WHITE8[9] = {0, 2, 4, 6, 7, 9, 11, 12, 14};
 static const char *const LONG_[4] = {"PACHANOI", "SCOPULICOLA", "BRIDGESII", "PERUVIANUS"}, *const SHORT_[4] = {"PACH", "SCOP", "BRDG", "PERU"};
 static const char *const KEYN[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
@@ -60,14 +60,14 @@ static void kin(int s)                                                  /* what 
 static char tb[24]; static int tn_;                                    /* a message put together */
 static void ts_(const char *s) { while (*s) tb[tn_++] = *s++; tb[tn_] = 0; }
 static void tv_(int v) { if (v > 9) tb[tn_++] = (char)('0' + v / 10); tb[tn_++] = (char)('0' + v % 10); tb[tn_] = 0; }
-static void forget(int i) { for (un--; i < un; i++) { U[i] = U[i + 1]; __asm__ volatile(""); } }       /* (the asm: or clang makes it a memmove, which there isn't one of) */
+static void forget(int i) { rd = 0; for (un--; i < un; i++) { U[i] = U[i + 1]; __asm__ volatile(""); } }       /* (the asm: or clang makes it a memmove, which there isn't one of) */
 static void gather(void)
 {
     set_t *q = &S.set; for (int p = 0; p < PLAYERS; p++) { for (int k = 0; k < TRIMS; k++) q->trim[p][k] = pl[p].trim[k]; for (int k = 0; k < LFOS; k++) q->lfo[p][k] = lfo[p][k]; q->room[p] = room[p]; q->gap[p] = gap[p]; q->oct[p] = (signed char)pl[p].oct; }
     for (int k = 0; k < 3; k++) q->rv[k] = (u8)rv[k]; q->bpm = (u8)bpm; q->mut = (u8)mut; q->echo = (u8)echo; q->fdbk = (u8)fdbk; q->late = (u8)late_i; q->key = (u8)key; q->scale = (u8)scale; q->open = (u8)open_;
     for (int p = 0; p < PLAYERS; p++) { q->out[p] = out_[p]; q->chan[p] = chan_[p]; q->dev[p] = dev_[p]; } q->clk = clk_out; q->kin = key_in; q->fam = (u8)fam_; q->user[0] = (u8)user; q->user[1] = (u8)(user >> 8);
 }
-static void push(const bed_t *b) { if (un == UNDOS) forget(0); U[un++] = *b; kept_steps++; un_key = 0; }
+static void push(const bed_t *b) { rd = 0; if (un == UNDOS) forget(0); U[un++] = *b; kept_steps++; un_key = 0; }
 static void keepu(void) { gather(); push(&S); }
 
 static void put(void)                                                   /* the bed's plants to where the engine reads them */
@@ -135,7 +135,11 @@ static void scatter(void)
     for (int k = 0; k < 3; k++) rv[k] = q->rv[k]; verb_set(rv[0], rv[1], rv[2]); clk_out = q->clk; key_in = q->kin; bpm = q->bpm; tempo((float)bpm); mut = q->mut; echo = q->echo; echo_ = (float)echo * .01f; fdbk = q->fdbk; fdbk_ = (float)fdbk * .0095f; late_i = q->late; late_ = LATE[late_i]; key = q->key; scale = q->scale; fam_ = q->fam; user = (unsigned short)(q->user[0] | q->user[1] << 8);
     if (open_ != q->open) { open_ = q->open; mark_ = open_ ? (int)opens() : 0; }
 }
-static void undo(void) { if (!un) { told("NOTHING TO UNDO"); return; } S = U[--un]; S.self = 0; un_key = 0; put(); scatter(); sound(); told("UNDONE"); }
+/* a step taken back changes places with what there was, so U holds both: un steps to undo, then rd to redo, till something else changes */
+static void swap_(void *a, void *b, unsigned long n) { unsigned char *x = a, *y = b; while (n--) { const unsigned char t = *x; *x++ = *y; *y++ = t; } }
+static void step_to_(int i, const char *s) { gather(); swap_(&S, &U[i], sizeof S); U[i].self = S.self; S.self = 0; un_key = 0; put(); scatter(); sound(); told(s); }
+static void undo(void) { if (!un) { told("NOTHING TO UNDO"); return; } un--; rd++; step_to_(un, "UNDONE"); }
+static void redo(void) { if (!rd) { told("NOTHING TO REDO"); return; } un++; rd--; step_to_(un - 1, "REDONE"); }
 
 /* new tunes for the four species: the host asks for them at every power-on, after boot and before save_open. A garden brings back those it was playing */
 static u32 tune_[FOUND];
@@ -173,7 +177,7 @@ static void open_check(void) { if (!run || !open_) return; int q = (int)opens();
 
 EXPORT(boot) void boot(float r, u32 seed)
 {
-    init(r); stir_ = seed | 1u; for (int i = 0; i < FOUND; i++) { tune_[i] = 0; founder(i, i); } memset(&S, 0, sizeof S); fd_boot(); fd_knob = 0; memset(&pt_, 0, sizeof pt_); un = 0; grow_ = WHOLE; menu_ = row_ = home_ = look_ = 0; open_ = turn_ = mark_ = octu_ = help_ = un_key = 0; for (int p = 0; p < PLAYERS; p++) { memset(pl[p].trim, 0, TRIMS); pl[p].oct = 0; out_[p] = 0; dev_[p] = 0; chan_[p] = (u8)p; room[p] = gap[p] = 0; lfo[p][L_RATE] = 4; lfo[p][L_DEPTH] = lfo[p][L_SHAPE] = lfo[p][L_DEST] = 0; } rv[0] = 50; rv[1] = 60; rv[2] = 60; verb_set(50, 60, 60); clk_out = key_in = key_ch = 0; cw_clk = cw_in[0] = cw_in[1] = cw_glide = 0; cw_zero = 48; accel_ = 1; idle_ = 0; lights_ = 2; dark_ = 0; still_ = 0.f; rest_ = 0; host_wants = 0; seen_in = seen_out = 0; crow_boot(); S.mum = 2; S.dad = 1; S.nextn = 1; S.on[0] = 1; for (int p = 0; p < PLAYERS; p++) S.slot[p] = (u8)p; key = 2; scale = fam_ = 0; user = 0xAB5; tempo((float)bpm); boot_t = 0.f; page_ = PG_HOME; memset(last_, 0, sizeof last_); kc_ = 0; sound();
+    init(r); stir_ = seed | 1u; for (int i = 0; i < FOUND; i++) { tune_[i] = 0; founder(i, i); } memset(&S, 0, sizeof S); fd_boot(); fd_knob = 0; memset(&pt_, 0, sizeof pt_); un = rd = 0; grow_ = WHOLE; menu_ = row_ = home_ = look_ = 0; open_ = turn_ = mark_ = octu_ = help_ = un_key = 0; for (int p = 0; p < PLAYERS; p++) { memset(pl[p].trim, 0, TRIMS); pl[p].oct = 0; out_[p] = 0; dev_[p] = 0; chan_[p] = (u8)p; room[p] = gap[p] = 0; lfo[p][L_RATE] = 4; lfo[p][L_DEPTH] = lfo[p][L_SHAPE] = lfo[p][L_DEST] = 0; } rv[0] = 50; rv[1] = 60; rv[2] = 60; verb_set(50, 60, 60); clk_out = key_in = key_ch = 0; cw_clk = cw_in[0] = cw_in[1] = cw_glide = 0; cw_zero = 48; accel_ = 1; idle_ = 0; lights_ = 2; dark_ = 0; still_ = 0.f; rest_ = 0; host_wants = 0; seen_in = seen_out = 0; crow_boot(); S.mum = 2; S.dad = 1; S.nextn = 1; S.on[0] = 1; for (int p = 0; p < PLAYERS; p++) S.slot[p] = (u8)p; key = 2; scale = fam_ = 0; user = 0xAB5; tempo((float)bpm); boot_t = 0.f; page_ = PG_HOME; memset(last_, 0, sizeof last_); kc_ = 0; sound();
 }
 static int trim_of(int p, int k) { return pl[p].trim[k] ? pl[p].trim[k] - 1 : 50; }
 static void trim(int p, int k, int d) { pl[p].trim[k] = (u8)(lim(trim_of(p, k) + d, 0, 100) + 1); if (pl[p].on) { if (pl[p].next) play_soon(p, pl[p].next - 1); else load(p, pl[p].slot); } }
@@ -288,6 +292,15 @@ static void step_(int id, void (*f)(int, int), int a, int b)
 }
 static void fd_set(int to, int v) { step_(8192, fd_put, to, v); }        /* (all the faders are one step of undo) */
 static void look_step(int s); static const char *look_name(void);
+#include "tap.c"
+#ifndef UI_MS
+#define UI_MS() (u32)(now_t * 1000.f)
+#endif
+static void tap_tempo(void)                                              /* SAVE + REC. A run of taps is one step of undo, kept here and not by step_(), which calls btn_(): the FM-1's stack allows no ring of calls */
+{
+    const int v = ext_ ? 0 : tap_(UI_MS()); if (ext_) { told("FOLLOWS A CLOCK"); return; } if (v && lim(v, 40, 200) != bpm) { if (un_key != 8193 || un_t <= 0.f) { keepu(); un_key = 8193; } un_t = 2.5f; bpm = lim(v, 40, 200); tempo((float)bpm); }
+    tn_ = 0; ts_("TAP"); if (v) { ts_(" "); tv_(bpm / 10); tv_(bpm % 10); } told(tb);
+}
 static int step_to(int v, int s, int n) { return s ? lim(v + s, 0, n - 1) : (v + 1) % n; }                    /* s 0: the next, and round */
 static void row_set(int s)                                               /* a row's value: that way; 0: the next one, or in */
 {
@@ -359,7 +372,7 @@ static void btn_(int b, int on)
     if (b == B_SAVE) { if (on) { save_ = 1; save_t = 0.f; } else { if (save_ == 1 && save_t < .8f) save_tap(); save_ = 0; } return; }
     if (!on) return;
     if (menu_ && !save_ && b != B_PLAY) { if (b > B_PLAY) { menu_btn(b); return; } menu_ = 0; }          /* (a page's button goes to its page) */
-    if (save_) { save_ = 2; if (b == B_OCTD) undo(); else if (b == B_GLO) day_ ^= 1; else if (b == B_OCTU) { look_step(1); told(look_name()); } return; }          /* 2: held for something, so letting go says nothing */
+    if (save_) { save_ = 2; if (b == B_OCTD) undo(); else if (b == B_FX) redo(); else if (b == B_REC) tap_tempo(); else if (b == B_GLO) day_ ^= 1; else if (b == B_OCTU) { look_step(1); told(look_name()); } return; }          /* 2: held for something, so letting go says nothing */
     switch (b) {
     case B_PLAY: go(!run); break;
     case B_REC: compost(); break;
