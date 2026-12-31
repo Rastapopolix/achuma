@@ -5,7 +5,7 @@ b = lambda f: base64.b64encode(f.read_bytes()).decode()
 s = (W / 'page.html').read_text().replace('@@FONT@@', b(W / 'tm.woff')).replace('@@WASM@@', b(W.parent / 'build/achuma.wasm'))
 (W / 'index.html').write_text(s)
 sh = (W / 'shell.js').read_text().replace('export const ', 'const ').replace('export function ', 'function ')   # one file, so it opens from a folder too
-t = (W / 'try.src.html').read_text().replace('@@FONT@@', b(W / 'tm.woff')).replace('@@WASM@@', b(W.parent / 'build/achuma.wasm')).replace('@@SHELL@@', sh)
+t = (W / 'try.src.html').read_text().replace('@@FONT@@', b(W / 'tm.woff')).replace('@@WASM@@', b(W.parent / 'build/achuma.wasm')).replace('@@SHELL@@', sh).replace('@@RECORD@@', (W / 'record.js').read_text().replace('export function ', 'function '))
 (W / 'try.html').write_text(t)
 
 D = W.parent / 'docs'                                        # the site: its simulator, with the way back, and the engine for the front page's pictures
