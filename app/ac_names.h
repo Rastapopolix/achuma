@@ -181,6 +181,12 @@
 #pragma push_macro("F_WEST")
 #undef F_WEST
 #define F_WEST ac_F_WEST
+#pragma push_macro("GRAFT0")
+#undef GRAFT0
+#define GRAFT0 ac_GRAFT0
+#pragma push_macro("GRAFTED")
+#undef GRAFTED
+#define GRAFTED ac_GRAFTED
 #pragma push_macro("GROWN")
 #undef GROWN
 #define GROWN ac_GROWN
@@ -612,6 +618,9 @@
 #pragma push_macro("PG_ENV")
 #undef PG_ENV
 #define PG_ENV ac_PG_ENV
+#pragma push_macro("PG_GRAFT")
+#undef PG_GRAFT
+#define PG_GRAFT ac_PG_GRAFT
 #pragma push_macro("PG_HOME")
 #undef PG_HOME
 #define PG_HOME ac_PG_HOME
@@ -846,6 +855,30 @@
 #pragma push_macro("TO_VTONE")
 #undef TO_VTONE
 #define TO_VTONE ac_TO_VTONE
+#pragma push_macro("TP_BAD")
+#undef TP_BAD
+#define TP_BAD ac_TP_BAD
+#pragma push_macro("TP_BUSY")
+#undef TP_BUSY
+#define TP_BUSY ac_TP_BUSY
+#pragma push_macro("TP_BYTES")
+#undef TP_BYTES
+#define TP_BYTES ac_TP_BYTES
+#pragma push_macro("TP_FULL")
+#undef TP_FULL
+#define TP_FULL ac_TP_FULL
+#pragma push_macro("TP_LONG")
+#undef TP_LONG
+#define TP_LONG ac_TP_LONG
+#pragma push_macro("TP_NOTES")
+#undef TP_NOTES
+#define TP_NOTES ac_TP_NOTES
+#pragma push_macro("TP_OK")
+#undef TP_OK
+#define TP_OK ac_TP_OK
+#pragma push_macro("TP_PART")
+#undef TP_PART
+#define TP_PART ac_TP_PART
 #pragma push_macro("TRAY0")
 #undef TRAY0
 #define TRAY0 ac_TRAY0
@@ -1420,6 +1453,9 @@
 #pragma push_macro("gen_of")
 #undef gen_of
 #define gen_of ac_gen_of
+#pragma push_macro("genes_")
+#undef genes_
+#define genes_ ac_genes_
 #pragma push_macro("glide_at")
 #undef glide_at
 #define glide_at ac_glide_at
@@ -1429,6 +1465,12 @@
 #pragma push_macro("graft")
 #undef graft
 #define graft ac_graft
+#pragma push_macro("graft_")
+#undef graft_
+#define graft_ ac_graft_
+#pragma push_macro("graft_page")
+#undef graft_page
+#define graft_page ac_graft_page
 #pragma push_macro("ground")
 #undef ground
 #define ground ac_ground
@@ -1546,6 +1588,9 @@
 #pragma push_macro("i8")
 #undef i8
 #define i8 ac_i8
+#pragma push_macro("iabs_")
+#undef iabs_
+#define iabs_ ac_iabs_
 #pragma push_macro("idle_")
 #undef idle_
 #define idle_ ac_idle_
@@ -1873,6 +1918,9 @@
 #pragma push_macro("off_in")
 #undef off_in
 #define off_in ac_off_in
+#pragma push_macro("on_stock")
+#undef on_stock
+#define on_stock ac_on_stock
 #pragma push_macro("open_")
 #undef open_
 #define open_ ac_open_
@@ -2113,6 +2161,9 @@
 #pragma push_macro("root")
 #undef root
 #define root ac_root
+#pragma push_macro("rooted")
+#undef rooted
+#define rooted ac_rooted
 #pragma push_macro("row_")
 #undef row_
 #define row_ ac_row_
@@ -2299,6 +2350,9 @@
 #pragma push_macro("scene_page")
 #undef scene_page
 #define scene_page ac_scene_page
+#pragma push_macro("scion_")
+#undef scion_
+#define scion_ ac_scion_
 #pragma push_macro("scn_t")
 #undef scn_t
 #define scn_t ac_scn_t
@@ -2389,6 +2443,9 @@
 #pragma push_macro("stem_")
 #undef stem_
 #define stem_ ac_stem_
+#pragma push_macro("stem_of")
+#undef stem_of
+#define stem_of ac_stem_of
 #pragma push_macro("step")
 #undef step
 #define step ac_step
@@ -2479,6 +2536,9 @@
 #pragma push_macro("tn_")
 #undef tn_
 #define tn_ ac_tn_
+#pragma push_macro("tnote_t")
+#undef tnote_t
+#define tnote_t ac_tnote_t
 #pragma push_macro("to_")
 #undef to_
 #define to_ ac_to_
@@ -2491,6 +2551,57 @@
 #pragma push_macro("touch_")
 #undef touch_
 #define touch_ ac_touch_
+#pragma push_macro("tp_ack")
+#undef tp_ack
+#define tp_ack ac_tp_ack
+#pragma push_macro("tp_b")
+#undef tp_b
+#define tp_b ac_tp_b
+#pragma push_macro("tp_bad")
+#undef tp_bad
+#define tp_bad ac_tp_bad
+#pragma push_macro("tp_give")
+#undef tp_give
+#define tp_give ac_tp_give
+#pragma push_macro("tp_got")
+#undef tp_got
+#define tp_got ac_tp_got
+#pragma push_macro("tp_h")
+#undef tp_h
+#define tp_h ac_tp_h
+#pragma push_macro("tp_have")
+#undef tp_have
+#define tp_have ac_tp_have
+#pragma push_macro("tp_in")
+#undef tp_in
+#define tp_in ac_tp_in
+#pragma push_macro("tp_left")
+#undef tp_left
+#define tp_left ac_tp_left
+#pragma push_macro("tp_none")
+#undef tp_none
+#define tp_none ac_tp_none
+#pragma push_macro("tp_out")
+#undef tp_out
+#define tp_out ac_tp_out
+#pragma push_macro("tp_part")
+#undef tp_part
+#define tp_part ac_tp_part
+#pragma push_macro("tp_said")
+#undef tp_said
+#define tp_said ac_tp_said
+#pragma push_macro("tp_sorted")
+#undef tp_sorted
+#define tp_sorted ac_tp_sorted
+#pragma push_macro("travel_buf")
+#undef travel_buf
+#define travel_buf ac_travel_buf
+#pragma push_macro("travel_in")
+#undef travel_in
+#define travel_in ac_travel_in
+#pragma push_macro("travel_next")
+#undef travel_next
+#define travel_next ac_travel_next
 #pragma push_macro("tray_page")
 #undef tray_page
 #define tray_page ac_tray_page
@@ -2500,6 +2611,9 @@
 #pragma push_macro("trim_of")
 #undef trim_of
 #define trim_of ac_trim_of
+#pragma push_macro("trip_t")
+#undef trip_t
+#define trip_t ac_trip_t
 #pragma push_macro("trn")
 #undef trn
 #define trn ac_trn

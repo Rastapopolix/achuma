@@ -1,6 +1,6 @@
 // node tests/crow.mjs: crow, Just Friends and W/ (src/crow.c), on the engine as the browser has it: the lines it is sent, and what it says back.
 import fs from 'fs';import assert from 'assert';
-const R=44100,N=32,OUT=13;let e,now=0;const wasm=fs.readFileSync(new URL('../build/achuma.wasm',import.meta.url));
+const R=44100,N=32,OUT=14;let e,now=0;const wasm=fs.readFileSync(new URL('../build/achuma.wasm',import.meta.url));
 const boot=async(here=1)=>{({instance:{exports:e}}=await WebAssembly.instantiate(wasm));e.boot(R,7);for(let k=0;k<80;k++)e.draw(.05);if(here)e.crow_is(1,1)};
 const got=()=>{let s='';for(;;){const p=e.crow_buf(),m=new Uint8Array(e.memory.buffer);let t='';for(let i=p;m[i];i++)t+=String.fromCharCode(m[i]);if(!t)return s.split('\n').slice(0,-1);s+=t}};
 const run=s=>{const l=[];for(let k=0;k<s*R/N;k++){e.mix(N);l.push(...got())}return l};

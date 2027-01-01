@@ -6,7 +6,7 @@ async function view(c) {
   const x = (await WebAssembly.instantiate(mod)).exports, g = c.getContext("2d"), im = new ImageData(120, 120), what = c.dataset.do;
   c.width = c.height = 120;
   const paint = (p) => { const m = x.colours(), b = new Uint8Array(x.memory.buffer, p, 14400), L = new Uint8Array(x.memory.buffer, m, 384), d = im.data; for (let i = 0; i < 14400; i++) { const c = b[i] * 3; d[i * 4] = L[c]; d[i * 4 + 1] = L[c + 1]; d[i * 4 + 2] = L[c + 2]; d[i * 4 + 3] = 255; } g.putImageData(im, 0, 0); };
-  const HOME = 0, PLANT = 1, CROSS = 7, LAND = 11, press = (b) => { x.btn(b, 1); x.btn(b, 0); }, go = (p) => { for (let n = 0; n < 4 && x.page_now() !== p; n++) press({ 0: 6, 1: 4, 7: 9, 11: 5 }[p]); };          // its group's button, till it is there
+  const HOME = 0, PLANT = 1, CROSS = 7, LAND = 13, press = (b) => { x.btn(b, 1); x.btn(b, 0); }, go = (p) => { for (let n = 0; n < 4 && x.page_now() !== p; n++) press({ 0: 6, 1: 4, 7: 9, 13: 5 }[p]); };          // its group's button, till it is there
   const run = (s) => { for (let n = s * 44100; n > 0; n -= 512) x.mix(512); };
   const sow = (a, b) => { go(CROSS); for (let k = 0; k < 9; k++) { x.enc(2, -1); x.enc(4, -1); } for (let k = 0; k < a; k++) x.enc(2, 1); for (let k = 0; k < b; k++) x.enc(4, 1); };
   x.boot(44100, 5); x.draw(3); let t = 0, plays = false, bloom = 0;

@@ -15,6 +15,8 @@ USB, or a monome crow's outputs, Just Friends or W/ (`src/crow.c`; USB HOST in t
 - Every plant carries genes you can't hear. They can come back in a later generation.
 - It starts from four species: pachanoi, scopulicola, bridgesii and peruvianus. Their tunes are new at every power-on.
 - A phrase of your own can be a parent: play it on the keys, stopped or in time, and it grows into a plant.
+- A graft: one plant on another's roots. The rootstock gives the rhythm, the scion the notes and the sound; its seedlings have only the scion's genes. It is kept in bits a plant had to spare, so it takes no more room in the save.
+- A phrase can travel to Reel and Strofa and back: [`docs/phrase/`](https://rastapopolix.github.io/achuma/phrase/) carries it, in the SysEx messages of `src/travel.c` (the same file in Strofa: change it in both, and `travel.js` too).
 - Three engines: FM, a flute and a plucked string. A seedling takes one whole from a parent.
 - Each player can rest for up to 8 beats each time its phrase ends.
 - Eight scenes, who plays what and how, brought in on the bar.
@@ -33,6 +35,8 @@ make test   # the engine: inheritance, levels, no bad numbers (node)
 ./build.sh  # the FM-1 package (JieLi's toolchain and SDK: see Tessera's BUILDING.md), as GitHub builds it
 python3 tests/app_host.py tests/app_test.c build/app_test && build/app_test     # the whole firmware, booted and played on a PC (needs tessera/, which build.sh fetches)
 ```
+
+`python3 tests/phrase_page.py` tries the travelling phrase's page in a browser, with Achuma and a built Strofa beside it (Playwright).
 
 `app/app.c` is the FM-1's side: `src/achuma.c` in one unit with Tessera's platform. After adding a function or a variable to `src/`, run `tools/names.py`.
 

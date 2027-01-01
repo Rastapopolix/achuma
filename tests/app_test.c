@@ -113,6 +113,15 @@ int main(void)
         midi_enqueue(0x3u | 0xF2u << 8 | 37u << 16, 2u); audio(5); ok("  Song Position: 37 sixteenths in", ac_step == 37); RT_(0xFB, 2u); audio(5); was_ = STEP_; got_ = 0; PULSES_(96, 0); ok("  and Continue goes on from there", got_ == 16 && ac_step == 37 + 16);
         RT_(0xFC, 2u); audio(2000);
     }
+    {   /* the travelling phrase, through the platform's own SysEx (src/travel.c): taken, asked for again, and two in one go: the second is let be */
+        static const unsigned char IN_[] = {240, 125, 84, 80, 2, 0, 1, 1, 0, 20, 2, 41, 5, 3, 0, 62, 2, 40, 6, 65, 2, 80, 9, 69, 3, 120, 247}, ASK_[] = {240, 125, 84, 80, 1, 247}; unsigned char m_[200]; unsigned k_, n_; int t_;
+        #define WIRE_(b, n) for (k_ = 0; k_ < (n); k_++) app_sysex_byte((b)[k_])
+        #define BACK_() do { n_ = 0; for (t_ = 0; t_ < 6; t_++) app_service(fm1_ms); while (so_r != so_w) { const unsigned q_ = sx_out_q[so_r++ % 64u], c_ = q_ & 15u, w_ = c_ == 4 || c_ == 7 ? 3 : c_ == 6 ? 2 : 1; for (k_ = 0; k_ < w_; k_++) m_[n_++] = (unsigned char)(q_ >> (8 + 8 * k_)); } } while (0)
+        usb.config = 1; ac_sv_ask = 0.f; ac_sc_st = 0; ac_page_to(ac_PG_HOME); if (ac_run) btn(ID[PLAY_]); so_r = so_w; WIRE_(IN_, sizeof IN_); WIRE_(ASK_, sizeof ASK_); BACK_();
+        ok("a phrase by SysEx: part 0 arrived, taken; what came before it was read is dropped", n_ == 14 && m_[4] == 0x12 && !m_[5] && m_[11] == 0x13 && !m_[12] && ac_page_ == ac_PG_OWN && ac_S.obeats == 5 && ac_S.own[0][0] >> 4 == 1 && ac_S.own[1][2] >> 4 == 2 && ac_S.own[2][1] >> 4 == 3);
+        WIRE_(ASK_, sizeof ASK_); BACK_(); ok("  and sent back", n_ == sizeof IN_ && m_[4] == 0x11 && m_[14] == 0 && m_[18] == 6 && m_[22] == 9);
+        { static unsigned char big_[100]; big_[0] = 0xF0; big_[1] = 0x7D; big_[2] = 'T'; big_[3] = 'P'; big_[4] = 2; big_[99] = 0xF7; WIRE_(big_, sizeof big_); BACK_(); ok("  one too long for the buffer: let be", !n_); }
+    }
     hist_check();
     app_uboot_screen("UPDATE", 0); ok("nothing written to flash", writes == 0);
     printf("     .. undo: %u B, echo and reverb: %u B\n", (unsigned)sizeof ac_U, (unsigned)(ac_WET * sizeof(short))); printf(bad ? "FAILED\n" : "all passed\n"); return bad;

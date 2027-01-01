@@ -17,12 +17,14 @@ typedef unsigned char u8; typedef unsigned int u32; typedef signed char i8;
 enum { RIBS = 9, RIB_MIN = 4, AREOLES = 4, SOUND = 10, PLANTS = 128, PLAYERS = 4, VOICES = 14, BLOCK = AC_BLOCK };
 /* An areole: bits 0-3 degree + 4, bits 4-5 spine (0 none = a rest, 3 long = loud), bit 6 mutated in this generation */
 /* crest, by its bits: CREST and MONST show when both copies have them; VARIE is the mother's to give, and sits in the first copy only */
-enum { CREST = 1, MONST = 2, VARIE = 4 };
+enum { CREST = 1, MONST = 2, VARIE = 4, GRAFTED = 8 };
+/* A GRAFT is a scion's genes, whole, and with them the rhythm of the rootstock it stands on, in bits that a plant never used, so it is no longer and an older build finds the scion: GRAFTED in the first
+ * copy's crest, over it (bits 4-6) the rootstock's ribs - 4, and bit 7 of an areole its spine there, the low bit in the first copy, the high one in the second. No gamete takes them: its seedlings are the scion's */
 typedef struct { u8 ribs, crest, dom[RIBS], step[RIBS][AREOLES], sdom, sound[SOUND]; } hap_t;      /* 58 bytes */
 typedef struct { hap_t h[2]; } plant_t;
 enum { S_RATIO, S_INDEX, S_IDEC, S_DECAY, S_ATT, S_FB, S_BODY, S_OCT, S_ACC, S_ECHO };
 enum { R_FLUTE = 7, R_STRING, RATIOS };       /* S_RATIO: below these the FM's ratio; these two are engines of their own. It is inherited whole, never blended. An older build plays them as FM */
-typedef struct { u8 ribs, crest, carries, from[RIBS], step[RIBS][AREOLES], sound[SOUND], sfrom, kind; unsigned short pale; u8 alt[SOUND]; } look_t;      /* kind: the three that show; pale: a variegated plant's ribs of the other sound, alt */
+typedef struct { u8 ribs, crest, carries, from[RIBS], step[RIBS][AREOLES], sound[SOUND], sfrom, kind; unsigned short pale; u8 alt[SOUND], graft; } look_t;      /* kind: the three that show; pale: a variegated plant's ribs of the other sound, alt */
 
 #ifdef __wasm__
 void *memcpy(void *d, const void *s, unsigned long n) { u8 *a = d; const u8 *b = s; while (n--) *a++ = *b++; return d; }
@@ -154,7 +156,7 @@ EXPORT(cross) void cross(int mother, int father, int dst, u32 seed, int mut)
     for (int b = CREST; b <= MONST; b++) if ((k.h[0].crest & k.h[1].crest & b) && !(plants[mother].h[0].crest & plants[mother].h[1].crest & b) && !(plants[father].h[0].crest & plants[father].h[1].crest & b) && !chance(33)) k.h[(rnd() >> 9) & 1].crest &= (u8)~b;
     plants[dst] = k;
 }
-static void express(const plant_t *p, look_t *l)
+static void genes_(const plant_t *p, look_t *l)              /* a plant by its own genes. A graft's are the scion's */
 {
     const hap_t *m = &p->h[0], *f = &p->h[1];
     u32 odd = 0; for (int r = 0; r < RIBS; r++) odd ^= (u32)m->dom[r] * 3u ^ (u32)f->dom[r] * 5u; odd ^= odd >> 4; odd ^= odd >> 2; odd ^= odd >> 1;
@@ -162,7 +164,7 @@ static void express(const plant_t *p, look_t *l)
     l->kind = (u8)((m->crest & f->crest & (CREST | MONST)) | (m->crest & VARIE)); l->crest = l->kind & CREST; l->carries = (m->crest ^ f->crest) & 1;                    /* crested: both copies needed */
     for (int r = 0; r < RIBS; r++) {
         int w = f->dom[r] > m->dom[r]; l->from[r] = (u8)w;
-        for (int a = 0; a < AREOLES; a++) l->step[r][a] = p->h[w].step[r][a];
+        for (int a = 0; a < AREOLES; a++) l->step[r][a] = p->h[w].step[r][a] & 0x7F;
     }
     int w = f->sdom > m->sdom; l->sfrom = (u8)w;
     for (int g = 0; g < SOUND; g++)
@@ -176,6 +178,24 @@ static void express(const plant_t *p, look_t *l)
     }
     int any = 0; for (int r = 0; r < l->ribs; r++) for (int a = 0; a < AREOLES; a++) any |= l->step[r][a] & 0x30;
     if (!any) l->step[0][0] = 0x24;                                                          /* never a silent plant */
+    l->graft = 0;
+}
+static void express(const plant_t *p, look_t *l)             /* a plant as it is heard: a graft has the scion's sound, and its pitches in order, going round, on the rootstock's rhythm */
+{
+    genes_(p, l); if (!(p->h[0].crest & GRAFTED)) return;
+    u8 deg[RIBS * AREOLES], from[RIBS]; const int was = l->ribs, pale = l->pale; int n = 0, k = 0;
+    for (int r = 0; r < was; r++) { from[r] = l->from[r]; for (int a = 0; a < AREOLES; a++) if (l->step[r][a] & 0x30) deg[n++] = l->step[r][a] & 15; }
+    l->graft = 1; l->ribs = (u8)lim(RIB_MIN + (p->h[0].crest >> 4 & 7), RIB_MIN, RIBS); l->pale = 0;
+    for (int r = 0; r < RIBS; r++) { const int q = r % was; l->from[r] = from[q]; if (r < l->ribs && pale >> q & 1) l->pale |= (unsigned short)(1 << r); }
+    for (int r = 0; r < RIBS; r++) for (int a = 0; a < AREOLES; a++) { const int v = r < l->ribs ? p->h[0].step[r][a] >> 7 | (p->h[1].step[r][a] >> 7) << 1 : 0; l->step[r][a] = v ? (u8)(v << 4 | deg[k++ % n]) : 4; }
+    if (!k) l->step[0][0] = (u8)(0x20 | deg[0]);
+}
+static plant_t scion_(const plant_t *p) { plant_t k = *p; k.h[0].crest &= CREST | MONST | VARIE; for (int c = 0; c < 2; c++) for (int r = 0; r < RIBS; r++) for (int a = 0; a < AREOLES; a++) k.h[c].step[r][a] &= 0x7F; return k; }      /* what it was before it was grafted */
+EXPORT(rooted) void rooted(int stock, int scion, int dst)    /* scion on that rootstock (GRAFT). (graft(), below, is GROW's) */
+{
+    look_t l; express(&plants[stock], &l); plant_t k = scion_(&plants[scion]); k.h[0].crest |= (u8)(GRAFTED | (l.ribs - RIB_MIN) << 4);
+    for (int r = 0; r < l.ribs; r++) for (int a = 0; a < AREOLES; a++) { const int v = l.step[r][a] >> 4 & 3; k.h[0].step[r][a] |= (u8)((v & 1) << 7); k.h[1].step[r][a] |= (u8)((v >> 1) << 7); }
+    plants[dst] = k;
 }
 /* do two plants play the same phrase? The same beats, and nothing rare that one has and the other doesn't. Their tone may differ */
 EXPORT(alike) int alike(int i, int j)
@@ -188,7 +208,7 @@ EXPORT(alike) int alike(int i, int j)
  * has fewer, to the last one not in `taken`. Answers with the beats now taken */
 EXPORT(hold) int hold(int mother, int r, int dst, int taken)
 {
-    look_t m, c; express(&plants[mother], &m); express(&plants[dst], &c); hap_t *h = plants[dst].h; int to = r;
+    look_t m, c; genes_(&plants[mother], &m); express(&plants[dst], &c); hap_t *h = plants[dst].h; int to = r;
     if (to >= c.ribs) for (to = c.ribs - 1; to > 0 && taken >> to & 1; to--) {}
     for (int a = 0; a < AREOLES; a++) h[0].step[to][a] = m.step[r][a] & 0x3F;
     if (h[0].dom[to] < h[1].dom[to]) h[0].dom[to] = h[1].dom[to];                             /* (a tie is the mother's) */
@@ -213,8 +233,9 @@ EXPORT(plant_size) int plant_size(void) { return (int)sizeof(plant_t); }
 /* A code from outside can hold anything: bring every gene into range before it is used */
 EXPORT(tidy) void tidy(int i)
 {
-    for (int c = 0; c < 2; c++) { hap_t *h = &plants[i].h[c]; h->ribs = (u8)lim(h->ribs, RIB_MIN, RIBS); h->crest &= c ? 3 : 7; if (h->sound[S_RATIO] >= RATIOS) h->sound[S_RATIO] %= 7; h->sound[S_OCT] &= 3;
-        for (int r = 0; r < RIBS; r++) for (int a = 0; a < AREOLES; a++) h->step[r][a] &= 0x7F; }
+    const int g = plants[i].h[0].crest & GRAFTED && (plants[i].h[0].crest >> 4 & 7) <= RIBS - RIB_MIN;
+    for (int c = 0; c < 2; c++) { hap_t *h = &plants[i].h[c]; h->ribs = (u8)lim(h->ribs, RIB_MIN, RIBS); h->crest &= c ? 3 : g ? 0x7F : 7; if (h->sound[S_RATIO] >= RATIOS) h->sound[S_RATIO] %= 7; h->sound[S_OCT] &= 3;
+        for (int r = 0; r < RIBS; r++) for (int a = 0; a < AREOLES; a++) if (!g) h->step[r][a] &= 0x7F; }
 }
 
 /* ---- the sound: two operators and a body, one shared pool of voices ---- */
@@ -296,7 +317,7 @@ static int pitch(int deg, int oct)
 /* the rib that sounds at a step. A monstrose plant has lost its order: after the first, its ribs come differently each time round */
 static int rib_at(const look_t *l, u32 at)
 {
-    u32 n = l->ribs, k = at / AREOLES % n, h = at / (n * AREOLES) * 0x9E3779B1u + 0x2C1B3C6Du; if (!(l->kind & MONST) || !k) return (int)k;
+    u32 n = l->ribs, k = at / AREOLES % n, h = at / (n * AREOLES) * 0x9E3779B1u + 0x2C1B3C6Du; if (!(l->kind & MONST) || l->graft || !k) return (int)k;      /* (a graft keeps its rootstock's order) */
     u8 o[RIBS]; for (u32 i = 0; i < n; i++) o[i] = (u8)i;
     for (u32 i = n - 1; i > 1; i--) { h ^= h >> 15; h *= 0x2C1B3C6Du; h ^= h >> 13; u32 j = 1 + (h >> 8) % i; u8 t = o[i]; o[i] = o[j]; o[j] = t; }
     return o[k];
@@ -351,10 +372,10 @@ static void note(const u8 *g, int deg, int spine, int p, float soft)
     o->on = 1;
 }
 /* where in its phrase a player is at a step, counted as if it had never waited (so a monstrose plant's order goes on); -1: it waits.
- * A seedling being heard on TRAY (slots 100 to 109) never waits, or choosing one could be met with silence */
+ * A seedling being heard on TRAY (slots 100 to 109), or a phrase or a graft being made (115, 116), never waits, or choosing one could be met with silence */
 static int phrase_at(int p, u32 at)
 {
-    const u32 ribs = pl[p].l.ribs, b = at >> 2, all = ribs + ((pl[p].slot >= 100 && pl[p].slot < 110) || pl[p].slot == 115 ? 0 : gap[p]), q = b % all; return q >= ribs ? -1 : (int)((b / all * ribs + q) << 2 | (at & 3));
+    const u32 ribs = pl[p].l.ribs, b = at >> 2, all = ribs + ((pl[p].slot >= 100 && pl[p].slot < 110) || pl[p].slot == 115 || pl[p].slot == 116 ? 0 : gap[p]), q = b % all; return q >= ribs ? -1 : (int)((b / all * ribs + q) << 2 | (at & 3));
 }
 /* a key of OWN PHRASE: heard at once, and made here, in the sound's own time. own_skip: the step it was put on, + 1, which that player doesn't sound again this time round */
 static volatile int own_hit; static volatile u32 own_skip; static u8 own_g[SOUND];      /* own_hit: 0, or 1 | player << 1 | loudness << 3 | the note << 5 */
