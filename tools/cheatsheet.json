@@ -72,6 +72,10 @@
       "Your phrase. Stopped: a step a key. Playing: in time"
      ],
      [
+      "GRAFT",
+      "ROOT gives the rhythm, SCION the notes and the sound. OCT+ keeps it"
+     ],
+     [
       "SCALE, on USER",
       "Each puts its note in your scale or takes it out"
      ],
@@ -218,7 +222,8 @@
     "CROSS",
     "TRAY",
     "KEPT",
-    "OWN PHRASE"
+    "OWN PHRASE",
+    "GRAFT"
    ]
   ],
   [

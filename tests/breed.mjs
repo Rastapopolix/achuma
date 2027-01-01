@@ -5,7 +5,7 @@ const M=()=>new Uint8Array(e.memory.buffer);let shots=0;
 const see=i=>{const p=e.see(i),m=M();return{ribs:m[p],from:[...m.slice(p+3,p+12)],step:[...m.slice(p+12,p+48)],snd:[...m.slice(p+48,p+58)],kind:m[p+59],pale:m[p+60]|m[p+61]<<8,alt:[...m.slice(p+62,p+72)]}};
 const raw=i=>Buffer.from(M().slice(e.plant(i),e.plant(i)+116)).toString('hex'),rib=(l,r)=>l.step.slice(r*4,r*4+4).map(v=>v&48?v&63:0).join();
 const draw=(dt=.03)=>{const p=e.draw(dt);assert.equal(e.lint(),0,'words on the screen');return M().slice(p,p+14400)},shot=n=>{const f=draw(0);if(O)fs.writeFileSync(`${O}/b${String(shots++).padStart(2,'0')}-${n}.raw`,f)};
-const press=(b,save)=>{if(save)e.btn(7,1);e.btn(b,1);e.btn(b,0);if(save)e.btn(7,0)},turn=(k,n)=>{for(let i=0;i<Math.abs(n);i++)e.enc(k,Math.sign(n))},HOME=0,PLANT=1,OPEN=6,CROSS=7,TR=8,KEPT=9,LAND=12,G=[6,4,4,2,0,1,8,9,9,9,9,5,5],go=p=>{for(let n=0;e.page_now()!==p;n++){assert(n<5);press(G[p])}},wait=()=>{for(let i=0;i<80;i++)draw()};
+const press=(b,save)=>{if(save)e.btn(7,1);e.btn(b,1);e.btn(b,0);if(save)e.btn(7,0)},turn=(k,n)=>{for(let i=0;i<Math.abs(n);i++)e.enc(k,Math.sign(n))},HOME=0,PLANT=1,OPEN=6,CROSS=7,TR=8,KEPT=9,LAND=13,G=[6,4,4,2,0,1,8,9,9,9,9,9,5,5],go=p=>{for(let n=0;e.page_now()!==p;n++){assert(n<5);press(G[p])}},wait=()=>{for(let i=0;i<80;i++)draw()};
 const start=s=>{e.go(0);e.boot(44100,s);draw(3)},pair=(a,b)=>{go(CROSS);turn(2,-40);turn(4,-40);turn(2,a);turn(4,b)},W=[0,2,4,6,7,9,11,12,14],said=()=>{const p=e.lint_text(),m=M();let c='';for(let i=0;i<380;i++)c+=m[p+i]?String.fromCharCode(m[p+i]):'|';return c};
 const MOM=108,GROWN=109,WILD=110,TRAY=100;
 // 1. twins: 400 trays of each pair, by the panel

@@ -4,7 +4,7 @@
 /* the ground; the words and lines; a flower's eye; (not used); its bud; what is chosen or sounds; its green; the sun. With bit 6, plants: P1 to P4's,
  * nobody's, and in one ink one that plays */
 enum { SW = 120, INK_BG = 0, INK_G, INK_M, INK_X = 4, INK_W, INK_L, INK_S, D75 = 8, D60 = 16, D45 = 24, D30 = 32, INK_P = 64, INK_NO = 68, INK_NOW };
-enum { PG_HOME, PG_PLANT, PG_TONE, PG_ENV, PG_LFO, PG_SCALE, PG_OPEN, PG_CROSS, PG_TRAY, PG_KEPT, PG_OWN, PG_MIX, PG_LAND, PG_MIDI, PG_SCENE, PG_ECHO, PG_VERB, PAGES };
+enum { PG_HOME, PG_PLANT, PG_TONE, PG_ENV, PG_LFO, PG_SCALE, PG_OPEN, PG_CROSS, PG_TRAY, PG_KEPT, PG_OWN, PG_GRAFT, PG_MIX, PG_LAND, PG_MIDI, PG_SCENE, PG_ECHO, PG_VERB, PAGES };
 static u8 fb[SW * SW];
 static float trn(float t) { t -= (float)(int)t; if (t < 0.f) t += 1.f; return sine[(int)(t * (float)TAB)]; }      /* sine of t turns */
 static float cosn(float t) { return trn(t + .25f); }
@@ -89,10 +89,17 @@ static void draw_crest(int cx, int cy, float R, const plant_t *p, const look_t *
 }
 /* The rest, after Theo's photographs of his own plants (2026-12-27): fat petals, a groove in every valley, all meeting at the growing point.
  * MONSTROSE: a swollen lump, ribs of any length and out of line, a crease across it. VARIEGATED: some ribs pale and some dark, with flecks where they meet. */
+/* GRAFTED, from above: the scion stands in the middle of the rootstock, whose cut shoulder shows round it, a lobe a rib */
+static float on_stock(int cx, int cy, float R, int n, int ink)      /* how large the scion is on it */
+{
+    const float z = R < 13.f ? .74f : .78f; const int all = (int)(R * 7.f); for (int i = 0; i < all; i++) { const float t = (float)i / (float)all, a = trn(t * (float)n * .5f), k = R * (.9f + .13f * (a < 0.f ? -a : a)); dot(rnd0((float)cx + trn(t) * k), rnd0((float)cy - cosn(t) * k), ink | (R < 13.f ? D60 : D45)); }
+    if (R > 13.f) for (int r = 0; r < n; r++) { const float t = ((float)r + .5f) / (float)n; ray((float)cx + trn(t) * R * z * 1.04f, (float)cy - cosn(t) * R * z * 1.04f, trn(t), -cosn(t), R * .1f, ink | D45); }
+    return R * z;
+}
 static float sway_;                                                      /* a part of a turn: the LFO page's plant */
 static void draw_plant(int cx, int cy, float R, const plant_t *p, int at, int ink)
 {
-    look_t l; express(p, &l); if (l.kind & CREST) { cx += rnd0(sway_ * 60.f); draw_crest(cx, cy, R, p, &l, at, ink); return; }
+    look_t l; express(p, &l); if (l.graft) R = on_stock(cx + rnd0(sway_ * 60.f), cy, R, l.ribs, ink); if (l.kind & CREST) { cx += rnd0(sway_ * 60.f); draw_crest(cx, cy, R, p, &l, at, ink); return; }
     int n = l.ribs, big = R > 25.f, small = R < 13.f, monst = l.kind & MONST, varie = l.kind & VARIE; { float z = size_of(&l); R *= small && monst && z < .95f ? .95f : z; }
     float ux[RIBS], uy[RIBS], tn[RIBS], ln[RIBS], lut[33];
     float body = (float)lim(l.sound[S_BODY], 0, 125), point = body < 95.f ? 0.f : (body - 95.f) / 30.f, dep = monst ? .88f : .6f + .0016f * body - .05f * point, tmax = trn(.5f / (float)n) / cosn(.5f / (float)n);

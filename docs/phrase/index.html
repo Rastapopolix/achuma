@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The travelling phrase, for the FM-1</title>
+<meta name="description" content="Carry a phrase from one FM-1 firmware to the next: breed it in Achuma, wear it out in Reel, grow it into a song in Strofa.">
+<link rel="icon" href="../img/icon.svg" type="image/svg+xml">
+<link rel="icon" href="../img/icon.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="../img/icon-180.png">
+<script src="../theme.js"></script>
+<link rel="stylesheet" href="../style.css">
+<style>
+[hidden] { display: none !important; }
+#roll { display: block; width: 100%; height: 240px; border: 2px solid var(--ink); background: var(--bg); margin: 0 0 12px; }
+#say { min-height: 3.4em; margin: 20px 0 12px; } .keep { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 16px; } main > h1 { margin-top: 12px; }
+@media (max-width: 600px) { #roll { height: 180px; } .btns .btn { flex: 1 1 100%; text-align: center; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><a class="brand" href="../"><img src="../img/brand.svg" width="32" height="32" alt="">ACHUMA</a><nav aria-label="Pages"><a href="../install/">INSTALL</a><a href="../try/">TRY</a><a href="../manual/">MANUAL</a><a href="https://github.com/Rastapopolix/achuma">SOURCE</a><button type="button" id="theme">DAY</button></nav></header>
+<main>
+<h1>The travelling phrase</h1>
+<p>The FM-1 holds one firmware at a time. This page carries a phrase between them: take it from one, install the next, and give it back.</p>
+<div class="btns"><button type="button" class="btn solid" id="take">Take the phrase</button><button type="button" class="btn" id="give" disabled>Give it the phrase</button></div>
+<p id="say" role="status">Plug the FM-1 into this computer by USB and switch it on.</p>
+<canvas id="roll" role="img" aria-label="No phrase yet"></canvas>
+<p id="what">No phrase yet.</p>
+<div class="keep"><button type="button" class="btn" id="play" disabled>Play it</button><button type="button" class="btn" id="back" hidden>The one before</button></div>
+<p class="note">The phrase stays in this browser, also after you close the page. It isn't sent anywhere.</p>
+<section><h2>The journey</h2><div class="tbl"><table>
+<tr><th>1. Achuma</th><td>Breed a phrase. ALGORITHM picks the player whose plant you want. Take it here.</td></tr>
+<tr><th>2. Reel</th><td><a href="https://rastapopolix.github.io/reel/install/">Install Reel</a>, come back, and give it the phrase. Wear it out, and take what is left.</td></tr>
+<tr><th>3. Strofa</th><td><a href="https://rastapopolix.github.io/strofa/install/">Install Strofa</a>. ALGORITHM picks the part it goes to. Give it the phrase, and grow it into a song.</td></tr></table></div>
+<p>Any order works, and any of them can be left out. Back up your garden, presets or songs on each install page first: the three keep them in the same place on the FM-1. Each firmware has to be new enough to know about phrases.</p></section>
+<section><h2>What fits</h2><p>A phrase holds 32 notes and up to 124 sixteenths, just under eight bars. Taking one is one step of undo on the FM-1.</p><div class="tbl"><table>
+<tr><th>Achuma</th><td>It arrives on the OWN page. OCT+ keeps it as a plant. A plant has nine beats at most, so it takes the first nine. A note it can't reach goes to the nearest octave that fits.</td></tr>
+<tr><th>Strofa</th><td>It goes into the part you are on, as if you had played it. If Strofa is still looking for a key, it takes the phrase's.</td></tr></table></div></section>
+</main>
+<footer><p>Works in Chrome and Edge on a computer. By <a href="https://rastapopolix.github.io/about.html">Theo Dainis</a>, made with Claude. GPL-3.0. No connection with M-VAVE.</p></footer>
+</div>
+<script type="module" src="phrase.js"></script>
+</body>
+</html>

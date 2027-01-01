@@ -1,6 +1,6 @@
 // node tests/scene.mjs [FOLDER: raw pictures]: SCEN, the scenes. The notes are read off the MIDI out; blocks of 32 samples, as the FM-1's.
 import fs from 'fs';import assert from 'assert';
-const O=process.argv[2],R=44100,N=32,S=R*15/96,W=[0,2,4,6,7,9,11,12],[HOME,CROSS,TRAY,KEPT,MIDI,SCENE]=[0,7,8,9,13,14],G=[6,4,4,2,3,1,8,9,9,9,9,5,5,5,5,0,0],mod=await WebAssembly.compile(fs.readFileSync(new URL('../build/achuma.wasm',import.meta.url)));let e,at,seen;
+const O=process.argv[2],R=44100,N=32,S=R*15/96,W=[0,2,4,6,7,9,11,12],[HOME,CROSS,TRAY,KEPT,MIDI,SCENE]=[0,7,8,9,14,15],G=[6,4,4,2,3,1,8,9,9,9,9,9,5,5,5,5,0,0],mod=await WebAssembly.compile(fs.readFileSync(new URL('../build/achuma.wasm',import.meta.url)));let e,at,seen;
 const M=()=>new Uint8Array(e.memory.buffer),boot=async(im,seed=7)=>{e=(await WebAssembly.instantiate(mod)).exports;e.boot(R,seed);e.new_tunes(seed*99);if(im)M().set(im,e.save_buf());e.save_open(1);for(let k=0;k<80;k++)e.draw(.05);at=0;seen=e.wired()};
 const news=()=>{const w=new Uint32Array(e.memory.buffer,e.wire(),256),l=[];for(;seen!==e.wired();seen++){const m=w[seen&255];l.push({t:at,st:m&255,a:m>>8&255,b:m>>16&255})}return l};
 const blk=()=>{const f=new Float32Array(e.memory.buffer,e.mix(N),2*N);for(const v of f)assert(Math.abs(v)<1);const l=news();at+=N;return l},play=s=>{const l=[];while(at<s*S-1e-6)l.push(...blk());return l};      // to that sixteenth
@@ -12,7 +12,7 @@ const image=()=>{wait(3);if(e.now()>=0)e.go(0);wait(2);press(7);wait(2);assert(e
 const outs=n=>{go(MIDI);for(let p=0;p<4;p++){player(p);turn(3,n)}player(0)};
 
 // two scenes: apart in their plants, players, knobs, octave, key and scale
-const two=async()=>{await boot();outs(2);go(HOME);turn(4,20);go(SCENE);says('A WHITE KEY.');shot('scene-none');key(0,1);says('SCENE 1 KEPT');player(1);turn(2,1);go(HOME);player(0);turn(2,3);turn(4,-30);press(13);go(5);turn(3,4);turn(4,9);go(5);turn(4,-9);turn(5,3);go(3);turn(6,2);go(4);turn(4,30);go(16);turn(3,40);go(SCENE);key(1,1);says('SCENE 2 KEPT');assert.deepEqual(lights().filter((v,i)=>W.includes(i)),[1,2,0,0,0,0,0,0])};
+const two=async()=>{await boot();outs(2);go(HOME);turn(4,20);go(SCENE);says('A WHITE KEY.');shot('scene-none');key(0,1);says('SCENE 1 KEPT');player(1);turn(2,1);go(HOME);player(0);turn(2,3);turn(4,-30);press(13);go(5);turn(3,4);turn(4,9);go(5);turn(4,-9);turn(5,3);go(3);turn(6,2);go(4);turn(4,30);go(17);turn(3,40);go(SCENE);key(1,1);says('SCENE 2 KEPT');assert.deepEqual(lights().filter((v,i)=>W.includes(i)),[1,2,0,0,0,0,0,0])};
 await two();const b=state();key(0);says('SCENE 1');const a=state();assert.notEqual(a,b);key(1);assert.equal(state(),b,'stopped: at once, and whole');key(0);assert.equal(state(),a);shot('scene');
 key(5);says('NOTHING IN IT');turn(0,-9);go(HOME);turn(0,14);go(SCENE);key(1);says('SCENE 2');go(HOME);says('110');turn(0,-14);
 // on the bar: up to it the old one's notes, from it the new one's, whatever the block

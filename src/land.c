@@ -95,7 +95,7 @@ static void monst_(int cx, int base, int h, float hw, const look_t *l, int spiny
     }
 }
 /* a plant from the side: as wide as its sound is full, its spines those of its species. grow: 0..1 */
-static void column(int cx, int base, int hh, int w, const plant_t *p, float grow, int dim)
+static void stem_of(int cx, int base, int hh, int w, const plant_t *p, float grow, int dim)
 {
     look_t l; express(p, &l); int h = (int)((float)hh * grow + .5f), n = l.ribs, sp = l.sound[S_INDEX] < 45 ? 0 : l.sound[S_INDEX] < 115 ? 1 : 2;
     int brush = sp == 2 && l.sound[S_FB] > 72, club = l.sound[S_BODY] > 110, st = club ? 8 : 9;
@@ -121,6 +121,15 @@ static void column(int cx, int base, int hh, int w, const plant_t *p, float grow
     const i8 *sh = sp < 2 ? SH : brush ? PE : BR; int ns = sh == SH ? 3 : 10;
     for (int e = -1; e <= 1 && !sunken(p); e += 2) for (int y = base - (e > 0 ? 4 : 8); y > top + 4; y -= 9) for (int q = 0; q < ns; q++) dot(cx + e * (rnd0(SIDE(y)) + sh[2 * q]), y + sh[2 * q + 1], g);
 #undef SIDE
+}
+/* grafted: the scion on its rootstock, a stouter stem cut flat, with the join between them */
+static void column(int cx, int base, int hh, int w, const plant_t *p, float grow, int dim)
+{
+    if (!(p->h[0].crest & GRAFTED)) { stem_of(cx, base, hh, w, p, grow, dim); return; }
+    const int h = (int)((float)hh * grow + .5f), st = h * 2 / 5, top = base - st, k = w / 2 + 3, g = stem_ | dim, d = stem_ | (dim ? dim : D60); if (h < 3) return;
+    for (int y = top; y <= base; y++) for (int x = cx - k; x <= cx + k; x++) { const int e = x == cx - k || x == cx + k || y == top; if (y == top && (x == cx - k || x == cx + k)) continue; dot(x, y, e ? g : (x - cx + 60) % 4 == 0 ? d : 0); }
+    for (int y = base - 4; y > top + 2; y -= 8) for (int e = -1; e <= 1; e += 2) { dot(cx + e * (k + 1), y, g); dot(cx + e * (k + 2), y - 1, g); }
+    stem_of(cx, top - 2, hh - hh * 2 / 5, w - 2 < 5 ? 5 : w - 2, p, grow, dim); rect(cx - k + 2, top - 1, 2 * k - 3, 1, INK_W | dim);      /* the join */
 }
 /* a flower, after Theo's own on the night he was pollinating them: as wide as the plant or wider, white, pointed petals round a green throat
  * with yellow stamens, at the end of a hairy tube. (x0, y0): the areole it comes from; turn: how far round its petals are; side: -1 or 1 if it

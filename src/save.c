@@ -10,6 +10,7 @@
  *   8 LFO     a player's rate, depth, shape, destination      9 REVERB  a player's send; then size, tone, level     10 TUNES a species and its tune's seed (u32), for those that play; none (an older garden): the tunes they were written with
  *  11 REST    the beats a player waits after its phrase     12 PORTS  which device is at each of the four (pt_.id), then each player's, 0 all of them     13 FADERS  whose CCs, then the links (faders.c)
  *  14 SCENES  WHEN, how long each of the eight is, then their bits (scene.c). They share what the kept plants leave: 24 of those leave 247 bytes, about 27 a scene
+ * A graft is a plant like any other here: what it remembers of its rootstock is in bits a plant had to spare (achuma.c), so it takes no more room, and an older build plays the scion.
  * FIXED: a part only grows at its end, and an unknown tag is skipped, so an older build reads what it knows. */
 enum { SAVE_N = 3840, KEPT_N = 3 + sizeof(plant_t), WILD_N = 1 + sizeof(plant_t) };                      /* (a sector but its last 256 bytes: the update loader reads those) */
 enum { SV_NONE, SV_OURS, SV_OTHER, SV_TORN };                            /* the host's place: none, empty or ours, another firmware's, ours but damaged */

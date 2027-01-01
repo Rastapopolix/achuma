@@ -63,7 +63,7 @@
 #define MIDI_TICKS_PER_MS (1000u * FM1_TICKS_PER_US)
 #include "usb.c"
 #include "midi_uart.c"
-/* F0 7D 'A' 'C' ..: the garden's backup (aca_sysex). Collected here (the USB interrupt), handled in the main loop, one at a time */
+/* F0 7D 'A' 'C' ..: the garden's backup (aca_sysex); 'T' 'P': the travelling phrase (src/travel.c). Collected here (the USB interrupt), handled in the main loop, one at a time */
 static uint8_t aca_sx[80], aca_sx_at, aca_sx_on;
 static volatile uint8_t aca_sx_n;                       /* a whole message waits: its length (0: none) */
 static void app_sysex_byte(uint8_t b)
@@ -73,7 +73,7 @@ static void app_sysex_byte(uint8_t b)
     if (!aca_sx_on) return;
     if (b == 0xF7u) {
         aca_sx_on = 0;
-        if (aca_sx_at > 3u && aca_sx[0] == 0x7Du && aca_sx[1] == 'A' && aca_sx[2] == 'C') { RING_PUBLISH(); aca_sx_n = aca_sx_at; }
+        if (aca_sx_at > 3u && aca_sx[0] == 0x7Du && ((aca_sx[1] == 'A' && aca_sx[2] == 'C') || (aca_sx[1] == 'T' && aca_sx[2] == 'P'))) { RING_PUBLISH(); aca_sx_n = aca_sx_at; }
     } else if (b & 0x80u || aca_sx_at >= sizeof aca_sx) aca_sx_on = 0;
     else aca_sx[aca_sx_at++] = b;
 }
@@ -385,7 +385,8 @@ static void aca_garden(void)                            /* each turn of the main
     if (ac_save_due()) ac_save_done(aca_put(ac_sv_im));
     if (n) {
         const uint8_t *m = aca_sx + 3;                  /* (after 7D 'A' 'C') */
-        if (m[0] == 0x01u) {
+        if (aca_sx[1] == 'T') ac_travel_in(m, (int)(n - 3u));
+        else if (m[0] == 0x01u) {
             uint8_t r[2] = {0, 0};
             memset(aca_bk, 0, sizeof aca_bk);
             aca_bk_out = AC_BK_N;
@@ -411,6 +412,7 @@ static void aca_garden(void)                            /* each turn of the main
         RING_PUBLISH();
         aca_sx_n = 0;
     }
+    if (so_w - so_r + 27u <= SXQ) { uint8_t t[80]; const int k_ = ac_travel_next(t); if (k_) (void)ota_wire_send(t, (uint32_t)k_); }      /* a phrase, a message a turn */
     while (aca_bk_out < AC_BK_N && so_w - so_r + 24u <= SXQ) {   /* 24 packets a chunk: as there is room, never waiting */
         uint8_t d[2u + 64u];
         acc = nb = 0; k = 2;
