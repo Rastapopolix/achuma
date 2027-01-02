@@ -44,7 +44,7 @@ python3 tests/app_host.py tests/app_test.c build/app_test && build/app_test     
 
 ## Credits
 
-By Theo Dainis (Rastapopolix), made with Claude. The firmware stands on [Tessera](https://github.com/Rastapopolix/tessera)'s FM-1 platform, which comes
+By Theo Dainis (Rastapopolix). Coded by Claude; designed with love and an obsessive attention to detail. The firmware stands on [Tessera](https://github.com/Rastapopolix/tessera)'s FM-1 platform, which comes
 from Melodee (keremimo) and Felucca (Leo Kuroshita, Hügelton Instruments). No connection with M-VAVE.
 
 GPL-3.0-only: see `LICENSE`.
